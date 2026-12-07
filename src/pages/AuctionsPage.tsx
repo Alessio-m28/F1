@@ -123,7 +123,7 @@ export default function AuctionsPage() {
           />
         </Panel>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+        <div className="stagger-in grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
           {shown.map((auction) => {
             const card = CARD_BY_ID.get(auction.cardId);
             if (!card) return null;

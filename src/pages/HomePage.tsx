@@ -23,6 +23,7 @@ import { PageHeader } from '../components/Layout';
 import { PackTimerCard } from '../components/PackTimer';
 import { CardVisual } from '../components/CardVisual';
 import { Badge, EmptyState, Panel, ProgressBar, btnClass, cx } from '../components/ui';
+import { AnimatedNumber } from '../components/motion';
 import { formatCredits, formatNumber, formatPct, timeAgo } from '../utils/format';
 
 export default function HomePage() {
@@ -85,7 +86,9 @@ export default function HomePage() {
             <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="eyebrow">Valeur estimée de la collection</p>
-                <p className="num mt-2 text-[34px] leading-none text-white sm:text-[40px]">{formatCredits(value)}</p>
+                <p className="num mt-2 text-[34px] leading-none text-white sm:text-[40px]">
+                  <AnimatedNumber value={value} format={(next) => formatCredits(next)} />
+                </p>
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-[11.5px] text-muted">
                   <span>{formatNumber(state.collection.length)} cartes</span>
                   <span className="text-white/20">·</span>
@@ -97,7 +100,9 @@ export default function HomePage() {
               <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end">
                 <div className="text-right">
                   <p className="eyebrow">Catalogue complété</p>
-                  <p className="num mt-1 text-[22px] text-white">{(stats.pct * 100).toFixed(1)} %</p>
+                  <p className="num mt-1 text-[22px] text-white">
+                    <AnimatedNumber value={stats.pct * 100} format={(next) => `${next.toFixed(1)} %`} />
+                  </p>
                   <p className="mt-0.5 font-mono text-[9.5px] text-[#6f7887]">
                     {formatNumber(stats.unique)} / {formatNumber(stats.total)}
                   </p>
@@ -229,7 +234,7 @@ export default function HomePage() {
                 }
               />
             ) : (
-              <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-6 sm:gap-3 sm:p-4">
+              <div className="stagger-in grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-6 sm:gap-3 sm:p-4">
                 {latest.map((card, i) => (
                   <Link key={`${card.id}-${i}`} to={`/card/${card.id}`} className="focus-ring block rounded-lg">
                     <CardVisual card={card} size="sm" price={priceOf(card, ctx)} />
@@ -253,7 +258,7 @@ export default function HomePage() {
               {rarest.length === 0 ? (
                 <p className="px-4 py-8 text-center text-[12px] text-muted">Vos cartes les plus rares apparaîtront ici.</p>
               ) : (
-                <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-5 sm:p-4">
+                <div className="stagger-in grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-5 sm:p-4">
                   {rarest.map((card) => (
                     <Link key={card.id} to={`/card/${card.id}`} className="focus-ring">
                       <CardVisual card={card} size="xs" />

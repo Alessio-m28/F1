@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import {
   ArrowLeftRight,
   Coins,
@@ -22,6 +23,7 @@ import { PACK_TIMER } from '../data/packs';
 import { msUntilNextPack } from '../services/packs';
 import { useGame, useNow } from '../hooks/useGame';
 import { formatCredits, formatDuration } from '../utils/format';
+import { AnimatedNumber } from './motion';
 import { cx } from './ui';
 
 const NAV = [
@@ -115,7 +117,11 @@ function WalletPill() {
       title="Votre portefeuille F1 Credits"
     >
       <Coins className="h-4 w-4 text-[#ffcc4d]" />
-      <span className="num text-[12px] font-semibold text-white">{formatCredits(state.credits)}</span>
+      <AnimatedNumber
+        value={state.credits}
+        format={(next) => formatCredits(next)}
+        className="num text-[12px] font-semibold text-white"
+      />
     </div>
   );
 }
@@ -123,6 +129,7 @@ function WalletPill() {
 export function Layout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const outlet = useOutlet();
   const moreActive = MORE_NAV.some((item) => pathname === item.to);
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState('');
@@ -179,6 +186,16 @@ export function Layout() {
 
   return (
     <div className="app-bg grain min-h-dvh">
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={`route-${pathname}`}
+          className="pointer-events-none fixed inset-x-0 top-0 z-[80] h-[2px] origin-left bg-gradient-to-r from-racing via-[#ff684d] to-transparent"
+          initial={{ scaleX: 0, opacity: 0.95 }}
+          animate={{ scaleX: 1, opacity: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
+        />
+      </AnimatePresence>
       <div className="relative z-[2] flex min-h-dvh">
         {/* desktop sidebar */}
         <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 border-r border-white/[0.05] bg-[#090b10] lg:block">
@@ -218,7 +235,17 @@ export function Layout() {
           </header>
 
           <main className="mx-auto w-full max-w-[1480px] flex-1 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
-            <Outlet />
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={pathname}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              >
+                {outlet}
+              </motion.div>
+            </AnimatePresence>
           </main>
 
           <footer className="hidden border-t border-white/[0.04] px-8 py-4 text-[10px] text-[#5a6270] lg:block">
@@ -236,10 +263,29 @@ export function Layout() {
       </div>
 
       {/* mobile menu sheet */}
-      {more && (
-        <div className="fixed inset-0 z-[75] lg:hidden">
-          <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setMore(false)} />
-          <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-white/10 bg-[#080a0e] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
+      <AnimatePresence>
+        {more && (
+          <motion.div
+            className="fixed inset-0 z-[75] lg:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <motion.div
+              className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+              onClick={() => setMore(false)}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            />
+            <motion.div
+              className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-white/10 bg-[#080a0e] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.8 }}
+            >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15" />
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
@@ -258,7 +304,11 @@ export function Layout() {
             <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-white/[0.07] bg-white/[0.025] p-3">
               <div>
                 <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#6f7887]">Crédits</p>
-                <p className="num mt-1 truncate text-[14px] text-white">{formatCredits(state.credits)}</p>
+                <AnimatedNumber
+                  value={state.credits}
+                  format={(next) => formatCredits(next)}
+                  className="num mt-1 block truncate text-[14px] text-white"
+                />
               </div>
               <div>
                 <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#6f7887]">Cartes</p>
@@ -296,9 +346,10 @@ export function Layout() {
             <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-[#565e6b]">
               Sauvegarde locale · jeu hors ligne
             </p>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* mobile nav */}
       <nav className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/[0.07] bg-[#090b10]/96 pb-safe backdrop-blur-xl lg:hidden">
@@ -335,16 +386,24 @@ export function Layout() {
                 {({ isActive }) => (
                   <>
                     {item.primary ? (
-                      <span
+                      <motion.span
                         className={cx(
-                          'absolute -top-4 flex h-11 w-11 items-center justify-center rounded-full border-[4px] border-[#090b10] shadow-[0_8px_20px_-8px_rgba(225,6,0,0.9)] transition-transform active:scale-95',
+                          'absolute -top-4 flex h-11 w-11 items-center justify-center rounded-full border-[4px] border-[#090b10] shadow-[0_8px_20px_-8px_rgba(225,6,0,0.9)]',
                           isActive ? 'bg-racing' : 'bg-[#1a1e27]',
                         )}
+                        animate={{ scale: isActive ? 1.08 : 1, y: isActive ? -2 : 0 }}
+                        whileTap={{ scale: 0.9 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                       >
                         <item.icon className={cx('h-5 w-5', isActive ? 'text-white' : 'text-racing')} />
-                      </span>
+                      </motion.span>
                     ) : (
-                      <item.icon className={cx('h-[19px] w-[19px]', isActive ? 'text-racing' : 'text-[#6f7887]')} />
+                      <motion.span
+                        animate={{ scale: isActive ? 1.12 : 1 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                      >
+                        <item.icon className={cx('h-[19px] w-[19px]', isActive ? 'text-racing' : 'text-[#6f7887]')} />
+                      </motion.span>
                     )}
                     <span className={cx(isActive && 'font-semibold', item.primary && 'mt-6')}>{item.label}</span>
                   </>
@@ -382,12 +441,13 @@ function SidebarLink({
     >
       {({ isActive }) => (
         <>
-          <span
-            className={cx(
-              'absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full transition-opacity',
-              isActive ? 'bg-racing opacity-100' : 'opacity-0',
-            )}
-          />
+          {isActive && (
+            <motion.span
+              layoutId="sidebar-active"
+              className="absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full bg-racing"
+              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            />
+          )}
           <Icon className={cx('h-[16px] w-[16px] transition', isActive ? 'text-white/90' : 'group-hover:text-white')} />
           <span className="truncate">{label}</span>
         </>
@@ -413,11 +473,45 @@ export function PageHeader({
   return (
     <div className={cx('mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between', className)}>
       <div className="min-w-0">
-        {showEyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <h1 className="display text-[25px] leading-none tracking-tight text-white sm:text-[33px]">{title}</h1>
-        {description && <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#8b93a1] sm:mt-2.5">{description}</p>}
+        {showEyebrow && (
+          <motion.p
+            className="eyebrow mb-2"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {eyebrow}
+          </motion.p>
+        )}
+        <motion.h1
+          className="display text-[25px] leading-none tracking-tight text-white sm:text-[33px]"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {title}
+        </motion.h1>
+        {description && (
+          <motion.p
+            className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#8b93a1] sm:mt-2.5"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, delay: 0.09, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {description}
+          </motion.p>
+        )}
       </div>
-      {actions && <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
+      {actions && (
+        <motion.div
+          className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, delay: 0.13, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {actions}
+        </motion.div>
+      )}
     </div>
   );
 }

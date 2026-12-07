@@ -86,10 +86,21 @@
 
 @layer components {
   .app-bg {
+    position: relative;
     background:
       radial-gradient(860px 480px at 12% -14%, rgba(225, 6, 0, 0.09), transparent 62%),
       radial-gradient(720px 440px at 94% -8%, rgba(88, 120, 255, 0.045), transparent 64%),
       var(--color-ink-900);
+  }
+  .app-bg::before {
+    content: '';
+    position: fixed;
+    inset: -20%;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(640px 420px at 35% 28%, rgba(225, 6, 0, 0.1), transparent 64%);
+    animation: ambient-drift 22s ease-in-out infinite alternate;
+    will-change: transform;
   }
   .grain::after {
     content: '';
@@ -169,6 +180,57 @@
   .focus-ring:focus-visible {
     outline: 2px solid #ff2d20;
     outline-offset: 2px;
+  }
+  .stagger-in > * {
+    animation: stagger-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .stagger-in > *:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .stagger-in > *:nth-child(3) {
+    animation-delay: 90ms;
+  }
+  .stagger-in > *:nth-child(4) {
+    animation-delay: 135ms;
+  }
+  .stagger-in > *:nth-child(5) {
+    animation-delay: 180ms;
+  }
+  .stagger-in > *:nth-child(6) {
+    animation-delay: 225ms;
+  }
+  .stagger-in > *:nth-child(7) {
+    animation-delay: 270ms;
+  }
+  .stagger-in > *:nth-child(8) {
+    animation-delay: 315ms;
+  }
+  .stagger-in > *:nth-child(9) {
+    animation-delay: 360ms;
+  }
+  .stagger-in > *:nth-child(10) {
+    animation-delay: 405ms;
+  }
+  .stagger-in > *:nth-child(11) {
+    animation-delay: 450ms;
+  }
+  .stagger-in > *:nth-child(12) {
+    animation-delay: 495ms;
+  }
+  .card-sheen::after {
+    content: '';
+    position: absolute;
+    inset: -20% -60%;
+    z-index: 20;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.18) 50%, transparent 58%);
+    transform: translateX(-120%) rotate(8deg);
+    transition: transform 0.8s ease;
+  }
+  @media (hover: hover) {
+    .card-sheen:hover::after {
+      transform: translateX(120%) rotate(8deg);
+    }
   }
   .pt-safe {
     padding-top: env(safe-area-inset-top);
@@ -270,6 +332,25 @@
 
 /* ---- ambient animations ------------------------------------------------- */
 
+@keyframes ambient-drift {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(0.98);
+  }
+  100% {
+    transform: translate3d(7%, 5%, 0) scale(1.08);
+  }
+}
+@keyframes stagger-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 @keyframes float-slow {
   0%,
   100% {
@@ -277,6 +358,27 @@
   }
   50% {
     transform: translate3d(0, -12px, 0);
+  }
+}
+@keyframes screen-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  15% {
+    transform: translate3d(-7px, 2px, 0) rotate(-0.3deg);
+  }
+  30% {
+    transform: translate3d(6px, -3px, 0) rotate(0.25deg);
+  }
+  45% {
+    transform: translate3d(-4px, 2px, 0);
+  }
+  60% {
+    transform: translate3d(3px, -1px, 0);
+  }
+  78% {
+    transform: translate3d(-1px, 1px, 0);
   }
 }
 @keyframes pulse-ring {
@@ -303,6 +405,9 @@
 }
 .animate-pulse-ring {
   animation: pulse-ring 2.4s ease-out infinite;
+}
+.animate-screen-shake {
+  animation: screen-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 /* ---- phone tuning ------------------------------------------------------- */
@@ -331,8 +436,14 @@
   .holo::before,
   .animate-float,
   .animate-pulse-ring,
-  .sheen::after {
+  .animate-screen-shake,
+  .sheen::after,
+  .app-bg::before,
+  .stagger-in > * {
     animation: none !important;
+  }
+  .card-sheen::after {
+    display: none;
   }
   * {
     scroll-behavior: auto !important;
@@ -340,8 +451,14 @@
 }
 .reduce-motion .holo::before,
 .reduce-motion .animate-float,
-.reduce-motion .animate-pulse-ring {
+.reduce-motion .animate-pulse-ring,
+.reduce-motion .animate-screen-shake,
+.reduce-motion .app-bg::before,
+.reduce-motion .stagger-in > * {
   animation: none !important;
+}
+.reduce-motion .card-sheen::after {
+  display: none;
 }
 
 /* range slider */

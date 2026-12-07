@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/ui';
-import { PrefsProvider } from './hooks/prefs';
+import { PrefsProvider, usePrefs } from './hooks/prefs';
 import { useGame, usePersistOnHide } from './hooks/useGame';
 import { gameStore } from './services/game';
 import HomePage from './pages/HomePage';
@@ -18,6 +19,11 @@ import SettingsPage from './pages/SettingsPage';
 import CardPage from './pages/CardPage';
 import CreditsPage from './pages/CreditsPage';
 import NotFoundPage from './pages/NotFoundPage';
+
+function MotionRoot({ children }: { children: React.ReactNode }) {
+  const { prefs } = usePrefs();
+  return <MotionConfig reducedMotion={prefs.reduceMotion ? 'always' : 'user'}>{children}</MotionConfig>;
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -78,7 +84,8 @@ function Boot() {
 export default function App() {
   return (
     <PrefsProvider>
-      <ToastProvider>
+      <MotionRoot>
+        <ToastProvider>
         <HashRouter>
           <ScrollToTop />
           <Routes>
@@ -98,8 +105,9 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
-        </HashRouter>
-      </ToastProvider>
+          </HashRouter>
+        </ToastProvider>
+      </MotionRoot>
     </PrefsProvider>
   );
 }

@@ -147,7 +147,7 @@ export default function HallPage() {
           {section.cards.length === 0 ? (
             <EmptyState icon={<Layers className="h-6 w-6" />} title="Aucune carte" description="Cette sélection est vide pour le moment." />
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+            <div className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
               {section.cards.map((card) => {
                 const entry = owned.get(card.id);
                 return (

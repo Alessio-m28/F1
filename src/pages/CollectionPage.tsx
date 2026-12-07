@@ -293,7 +293,7 @@ export default function CollectionPage() {
             </Panel>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+              <div className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                 {view === 'grid'
                   ? shown.map((row) => {
                       const { owned, card } = row as { owned: (typeof state.collection)[number]; card: (typeof CATALOG)[number] };

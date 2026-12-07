@@ -50,7 +50,7 @@ export default function PacksPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger-in grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {PACK_LIST.map((pack) => {
             const disabled = state.packs.available <= 0;
             return (
@@ -176,7 +176,7 @@ export default function PacksPage() {
                     {open.cards.length} cartes
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                <div className="stagger-in grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {open.cards.map((card, i) => (
                     <Link key={`${open.id}-${card.id}-${i}`} to={`/card/${card.id}`} className="focus-ring">
                       <CardVisual card={card} size="xs" />

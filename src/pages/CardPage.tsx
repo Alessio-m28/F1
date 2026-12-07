@@ -289,7 +289,7 @@ export default function CardPage() {
 
           {related.length > 0 && (
             <Panel title="Autres éditions" subtitle="Même sujet, variantes de collection">
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+              <div className="stagger-in grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
                 {related.map((variant) => (
                   <Link key={variant.id} to={`/card/${variant.id}`} className="focus-ring">
                     <CardVisual card={variant} size="xs" />

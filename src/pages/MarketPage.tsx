@@ -13,6 +13,7 @@ import { usePrefs } from '../hooks/prefs';
 import { buildMarketContext, feeFor, marketOverview, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { formatCredits, formatDate, timeAgo } from '../utils/format';
+import { AnimatedNumber } from '../components/motion';
 
 type SortKey = 'recent' | 'price-asc' | 'price-desc' | 'popularity' | 'value';
 
@@ -124,7 +125,11 @@ export default function MarketPage() {
           <>
             <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
               <Coins className="h-4 w-4 text-[#ffcc4d]" />
-              <span className="num text-[12px] text-white">{formatCredits(state.credits)}</span>
+              <AnimatedNumber
+                value={state.credits}
+                format={(next) => formatCredits(next)}
+                className="num text-[12px] text-white"
+              />
             </div>
             <Button variant="primary" onClick={() => setSellOpen(true)}>
               <Tag className="h-4 w-4" /> Vendre une carte
@@ -233,7 +238,7 @@ export default function MarketPage() {
             </Panel>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+              <div className="stagger-in grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
                 {listings.slice(0, visible).map(({ listing, card }) => (
                   <div key={listing.id} className="glass group overflow-hidden rounded-xl p-2">
                     <Link to={`/card/${card.id}`} className="focus-ring block">

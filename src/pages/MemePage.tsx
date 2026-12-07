@@ -134,7 +134,7 @@ export default function MemePage() {
           <EmptyState icon={<Laugh className="h-6 w-6" />} title="Aucun meme trouvé" description="Essayez un autre mot-clé ou retirez le filtre de rareté." />
         </Panel>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
+        <div className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
           {rows.map((card) => {
             const entry = owned.get(card.id);
             return (

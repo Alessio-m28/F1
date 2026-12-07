@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ChevronRight, Layers, Package, Sparkles, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PACKS, type PackId } from '../data/packs';
@@ -12,6 +12,7 @@ import { formatCredits, hashString, seededRandom } from '../utils/format';
 import { CardVisual } from './CardVisual';
 import { PackArt } from './PackArt';
 import { Button, useToast, cx } from './ui';
+import { AnimatedNumber } from './motion';
 
 type Phase = 'pack' | 'charging' | 'burst' | 'reveal' | 'summary';
 
@@ -41,6 +42,11 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   const [cards, setCards] = useState<CardDef[]>([]);
   const [index, setIndex] = useState(0);
   const timers = useRef<number[]>([]);
+  const reduce = useReducedMotion();
+
+  const vibrate = (pattern: number | number[]) => {
+    if (!reduce && 'vibrate' in navigator) navigator.vibrate(pattern);
+  };
 
   const ctx = useMemo(() => buildMarketContext(state), [state]);
   const totalValue = cards.reduce((sum, card) => sum + priceOf(card, ctx), 0);
@@ -61,6 +67,12 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       document.body.style.overflow = previous;
     };
   }, []);
+
+  useEffect(() => {
+    if (phase === 'reveal') vibrate(12);
+    // The reveal changes with each card, so the pulse fires card by card.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, index]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -84,6 +96,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
     setCards(result.data);
     setIndex(0);
     setPhase('charging');
+    vibrate([18, 35, 26]);
     clearTimers();
     timers.current.push(window.setTimeout(() => setPhase('burst'), 1250));
     timers.current.push(window.setTimeout(() => setPhase('reveal'), 1850));
@@ -103,7 +116,28 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   const rarity = active ? RARITIES[active.rarity] : RARITIES.common;
 
   return (
-    <div className="fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/96 backdrop-blur-md">
+    <motion.div
+      className={cx(
+        'fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/96 backdrop-blur-md',
+        phase === 'burst' && !reduce && 'animate-screen-shake',
+      )}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.22 }}
+    >
+      <AnimatePresence>
+        {phase === 'burst' && !reduce && (
+          <motion.div
+            className="pointer-events-none fixed inset-0 z-[25] bg-white"
+            initial={{ opacity: 0.72 }}
+            animate={{ opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.48, ease: 'easeOut' }}
+          />
+        )}
+      </AnimatePresence>
+
       {/* ambient light */}
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-colors duration-700"
@@ -312,7 +346,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 <h2 className="display mt-1 text-[26px] uppercase text-white">{pack.name}</h2>
                 <p className="mt-1 text-[12px] text-muted">
                   {cards.length} cartes ajoutées à votre collection · valeur estimée{' '}
-                  <span className="num text-white">{formatCredits(totalValue)}</span>
+                  <AnimatedNumber value={totalValue} format={(next) => formatCredits(next)} className="num text-white" />
                 </p>
               </div>
 
@@ -320,9 +354,9 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 {cards.map((card, i) => (
                   <motion.div
                     key={`${card.id}-sum-${i}`}
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.07 }}
+                    initial={{ opacity: 0, y: 20, scale: 0.9 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ delay: i * 0.07, type: 'spring', stiffness: 260, damping: 24 }}
                   >
                     <CardVisual card={card} size="sm" />
                   </motion.div>
@@ -361,7 +395,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
           )}
         </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

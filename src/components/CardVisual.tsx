@@ -91,12 +91,15 @@ export function CardVisual({
       tabIndex={onClick ? 0 : undefined}
       aria-label={`${card.name}, ${rarity.label}`}
       style={tilt ? { rotateX, rotateY, transformPerspective: 900 } : undefined}
+      whileHover={interactive ? { y: -5, scale: 1.012 } : undefined}
+      whileTap={interactive ? { scale: 0.985 } : undefined}
+      transition={{ type: 'spring', stiffness: 430, damping: 28, mass: 0.7 }}
       className={cx(
         'rarity-' + card.rarity,
-        'group relative isolate aspect-[3/4.15] w-full select-none overflow-hidden rounded-[11px]',
-        'border transition-all duration-300',
+        'card-sheen group relative isolate aspect-[3/4.15] w-full select-none overflow-hidden rounded-[11px]',
+        'border transition-shadow duration-300',
         onClick && 'cursor-pointer focus-ring',
-        interactive && onClick && 'hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-24px_rgba(0,0,0,0.9)]',
+        interactive && 'hover:shadow-[0_18px_38px_-22px_rgba(0,0,0,0.95)]',
         selected && 'ring-2 ring-white/80 ring-offset-2 ring-offset-[#06070a]',
         dimmed && 'opacity-40 saturate-50',
         className,
