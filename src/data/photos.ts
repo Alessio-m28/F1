@@ -1,5 +1,6 @@
 import type { CardDef } from './types';
 import { hashString } from '../utils/format';
+import { ENTITY_PHOTOS } from './entityPhotos';
 
 /**
  * Photographies Wikimedia Commons vérifiées (auteur, licence, page source).
@@ -22,6 +23,8 @@ export interface CardPhoto {
   sourceUrl: string;
   /** CSS object-position, chosen so the subject survives the card crop. */
   position?: string;
+  /** How the image fills the card frame. */
+  fit?: 'cover' | 'contain';
   /** True when the photo illustrates the category, not the exact entity. */
   illustrative?: boolean;
 }
@@ -289,10 +292,12 @@ export function photoForCard(card: CardDef): CardPhoto | undefined {
   const exact = PHOTOS[card.refId];
   if (exact) {
     if (TEAM_PHOTO_IDS.has(card.refId) && !card.id.endsWith('-identity')) {
-      return illustrativePhoto(card);
+      return ENTITY_PHOTOS.team?.[card.refId] ?? illustrativePhoto(card);
     }
     return exact;
   }
+  const entity = ENTITY_PHOTOS[card.category]?.[card.refId];
+  if (entity) return entity;
   return illustrativePhoto(card);
 }
 
@@ -303,3 +308,9 @@ function illustrativePhoto(card: CardDef): CardPhoto {
 }
 
 export const PHOTO_LIST: CardPhoto[] = Object.values(PHOTOS);
+export const ENTITY_PHOTO_LIST: CardPhoto[] = Object.values(ENTITY_PHOTOS).flatMap((group) => Object.values(group));
+
+/** Every local image used by the game, deduplicated by file path. */
+export const ALL_PHOTOS: CardPhoto[] = Array.from(
+  new Map([...PHOTO_LIST, ...ENTITY_PHOTO_LIST].map((photo) => [photo.src, photo])).values(),
+);

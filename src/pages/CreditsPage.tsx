@@ -1,6 +1,6 @@
 import { PageHeader } from '../components/Layout';
 import { Panel } from '../components/ui';
-import { PHOTO_LIST } from '../data/photos';
+import { ALL_PHOTOS } from '../data/photos';
 
 export default function CreditsPage() {
   return (
@@ -8,14 +8,14 @@ export default function CreditsPage() {
       <PageHeader
         eyebrow="Crédits"
         title="Crédits photos"
-        description="Les photographies utilisées sur les cartes proviennent de Wikimedia Commons. Chaque image est créditée avec son auteur, sa licence et sa page source."
+        description={`${ALL_PHOTOS.length} images locales, principalement issues de Wikimedia Commons. Chaque photo ou tracé est crédité avec son auteur, sa licence et sa page source.`}
       />
 
       <div className="grid gap-4">
         <Panel padded={false}>
           <ul className="divide-y divide-white/[0.07]">
-            {PHOTO_LIST.map((photo) => (
-              <li key={photo.sourceUrl} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+            {ALL_PHOTOS.map((photo) => (
+              <li key={photo.src} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
                 <img
                   src={photo.src}
                   alt=""

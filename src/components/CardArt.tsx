@@ -18,7 +18,9 @@ export function CardArt({ card }: { card: CardDef }) {
   if (photo) {
     // Landscape car photos are letterboxed; illustrative cards use the full
     // frame so every card has a strong visual.
-    const contain = !photo.illustrative && (card.category === 'team' || card.category === 'livery');
+    const contain = photo.fit
+      ? photo.fit === 'contain'
+      : !photo.illustrative && (card.category === 'team' || card.category === 'livery');
     return (
       <div className="flex h-full w-full items-center justify-center bg-[#0b0b0d]">
         <img
