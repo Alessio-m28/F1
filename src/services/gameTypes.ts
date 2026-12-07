@@ -1,0 +1,200 @@
+import type { CardDef, RarityKey } from '../data/types';
+
+/** Bump when the persisted shape changes in a breaking way. */
+export const SAVE_VERSION = 1;
+
+export interface OwnedCard {
+  /** Unique instance id — the same card definition can be owned many times. */
+  uid: string;
+  cardId: string;
+  acquiredAt: number;
+  source: 'pack' | 'market' | 'auction' | 'trade' | 'pack-open' | 'starter';
+  favorite: boolean;
+  /** Pack id that produced the card, when applicable. */
+  origin?: string;
+}
+
+export interface Collectors {
+  id: string;
+  name: string;
+  color: string;
+  motto: string;
+  /** Card definitions this collector owns and can trade away. */
+  inventory: string[];
+}
+
+export interface Listing {
+  id: string;
+  cardId: string;
+  /** Present when the listing belongs to the player. */
+  cardUid?: string;
+  price: number;
+  sellerId: string;
+  sellerName: string;
+  createdAt: number;
+  expiresAt: number;
+  origin: 'player' | 'npc';
+}
+
+export interface Bid {
+  id: string;
+  bidderId: string;
+  bidderName: string;
+  amount: number;
+  at: number;
+}
+
+export interface Auction {
+  id: string;
+  cardId: string;
+  cardUid?: string;
+  sellerId: string;
+  sellerName: string;
+  startPrice: number;
+  buyoutPrice?: number;
+  createdAt: number;
+  endsAt: number;
+  bids: Bid[];
+  origin: 'player' | 'npc';
+  settled: boolean;
+  winnerId?: string;
+  winnerName?: string;
+  finalPrice?: number;
+  /** Was the player already refunded / paid out? */
+  resolved?: boolean;
+}
+
+export interface TradeCardRef {
+  cardId: string;
+  /** For the player's side, the exact owned instance leaving the collection. */
+  cardUid?: string;
+  from: 'player' | 'partner';
+}
+
+export type TradeStatus = 'proposed' | 'accepted' | 'declined' | 'cancelled' | 'expired' | 'settled';
+
+export interface TradeOffer {
+  id: string;
+  partnerId: string;
+  partnerName: string;
+  partnerColor: string;
+  direction: 'incoming' | 'outgoing';
+  status: TradeStatus;
+  createdAt: number;
+  expiresAt: number;
+  /** Cards the player gives. */
+  give: TradeCardRef[];
+  /** Cards the player receives. */
+  receive: TradeCardRef[];
+  /** Credits the player gives. */
+  giveCredits: number;
+  /** Credits the player receives. */
+  receiveCredits: number;
+  message?: string;
+  /** For outgoing offers: when the partner is due to answer. */
+  respondAt?: number;
+  respondedAt?: number;
+  /** Human readable reason when a partner declines. */
+  declineReason?: string;
+}
+
+export type TradeChannel = 'market' | 'auction' | 'trade' | 'npc-market';
+
+export interface MarketTrade {
+  id: string;
+  cardId: string;
+  price: number;
+  at: number;
+  buyerId: string;
+  sellerId: string;
+  channel: TradeChannel;
+  rarity: RarityKey;
+}
+
+export type ActivityKind = 'pack' | 'market' | 'auction' | 'trade' | 'wallet' | 'system';
+
+export interface ActivityEvent {
+  id: string;
+  at: number;
+  kind: ActivityKind;
+  text: string;
+  amount?: number;
+  cardId?: string;
+}
+
+export interface PlayerStats {
+  packsOpened: number;
+  cardsObtained: number;
+  creditsEarned: number;
+  creditsSpent: number;
+  sales: number;
+  purchases: number;
+  auctionsWon: number;
+  auctionsCreated: number;
+  tradesCompleted: number;
+  bestPullId?: string;
+  bestPullRarity?: RarityKey;
+}
+
+export interface PackTimerState {
+  available: number;
+  /** Epoch ms of the last accrual anchor. */
+  lastTick: number;
+}
+
+export interface GameState {
+  version: number;
+  playerId: string;
+  playerName: string;
+  createdAt: number;
+  lastSeenAt: number;
+  credits: number;
+  packs: PackTimerState;
+  collection: OwnedCard[];
+  collectors: Collectors[];
+  listings: Listing[];
+  auctions: Auction[];
+  trades: TradeOffer[];
+  marketTrades: MarketTrade[];
+  activity: ActivityEvent[];
+  stats: PlayerStats;
+  lastMarketTick: number;
+  openedPacks: Array<{ id: string; packId: string; at: number; cardIds: string[] }>;
+}
+
+export interface GameStoreApi {
+  state: GameState;
+  ready: boolean;
+  error: string | null;
+  openPack(packId: string): CardDef[];
+  listCard(uid: string, price: number): { ok: boolean; error?: string };
+  cancelListing(id: string): { ok: boolean; error?: string };
+  buyListing(id: string): { ok: boolean; error?: string };
+  createAuction(input: {
+    uid: string;
+    startPrice: number;
+    durationHours: number;
+    buyoutPrice?: number;
+  }): { ok: boolean; error?: string };
+  placeBid(auctionId: string, amount: number): { ok: boolean; error?: string };
+  buyoutAuction(auctionId: string): { ok: boolean; error?: string };
+  cancelAuction(auctionId: string): { ok: boolean; error?: string };
+  createTrade(input: {
+    partnerId: string;
+    giveUids: string[];
+    receiveCardIds: string[];
+    giveCredits: number;
+    receiveCredits: number;
+    message?: string;
+  }): { ok: boolean; error?: string };
+  acceptTrade(id: string): { ok: boolean; error?: string };
+  declineTrade(id: string): { ok: boolean; error?: string };
+  cancelTrade(id: string): { ok: boolean; error?: string };
+  toggleFavorite(uid: string): void;
+  setPlayerName(name: string): void;
+  tick(): void;
+  exportBackup(): string;
+  importBackup(json: string): { ok: boolean; error?: string };
+  reset(): Promise<void>;
+  dismissActivity(): void;
+}

@@ -1,0 +1,129 @@
+import { safeJsonParse } from '../utils/format';
+import type { GameState } from './gameTypes';
+
+/**
+ * Persistence layer.
+ *
+ * Primary save lives in IndexedDB (large collection + market history).
+ * Preferences live in localStorage. Everything is local to this browser
+ * profile: nothing is uploaded, and two devices never see each other's saves.
+ */
+
+const DB_NAME = 'f1-legends';
+const DB_VERSION = 1;
+const STORE = 'save';
+const SAVE_KEY = 'game';
+const PREF_KEY = 'f1l:prefs';
+const BACKUP_FALLBACK_KEY = 'f1l:save-fallback';
+
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB indisponible sur ce navigateur.'));
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('Ouverture IndexedDB impossible.'));
+  });
+}
+
+export async function loadSave(): Promise<GameState | null> {
+  try {
+    const db = await openDb();
+    const value = await new Promise<GameState | null>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).get(SAVE_KEY);
+      req.onsuccess = () => resolve((req.result as GameState | undefined) ?? null);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    if (value) return value;
+    // Fallback written when IDB was unavailable in a previous session.
+    const raw = localStorage.getItem(BACKUP_FALLBACK_KEY);
+    return raw ? safeJsonParse<GameState>(raw) : null;
+  } catch {
+    const raw = localStorage.getItem(BACKUP_FALLBACK_KEY);
+    return raw ? safeJsonParse<GameState>(raw) : null;
+  }
+}
+
+export type StorageMode = 'indexeddb' | 'localstorage' | 'unknown';
+
+let storageMode: StorageMode = 'unknown';
+
+export function getStorageMode(): StorageMode {
+  return storageMode;
+}
+
+export async function saveGame(state: GameState): Promise<void> {
+  try {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(state, SAVE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+    storageMode = 'indexeddb';
+    localStorage.removeItem(BACKUP_FALLBACK_KEY);
+  } catch {
+    // Quota errors or private mode: fall back to localStorage so progress is
+    // never silently lost. Large collections may exceed the quota; the caller
+    // surfaces the error to the user.
+    localStorage.setItem(BACKUP_FALLBACK_KEY, JSON.stringify(state));
+    storageMode = 'localstorage';
+  }
+}
+
+export async function clearSave(): Promise<void> {
+  try {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).delete(SAVE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    /* ignore */
+  }
+  localStorage.removeItem(BACKUP_FALLBACK_KEY);
+}
+
+/* ---------------------------------------------------------------- preferences */
+
+export interface Prefs {
+  reduceMotion: boolean;
+  holoIntensity: number;
+  confirmPurchases: boolean;
+  showValues: boolean;
+  defaultSort: 'recent' | 'value-desc' | 'value-asc' | 'rarity' | 'name';
+  collectionView: 'grid' | 'album';
+}
+
+export const DEFAULT_PREFS: Prefs = {
+  reduceMotion: false,
+  holoIntensity: 1,
+  confirmPurchases: true,
+  showValues: true,
+  defaultSort: 'recent',
+  collectionView: 'grid',
+};
+
+export function loadPrefs(): Prefs {
+  const raw = localStorage.getItem(PREF_KEY);
+  const parsed = raw ? safeJsonParse<Partial<Prefs>>(raw) : null;
+  return { ...DEFAULT_PREFS, ...(parsed ?? {}) };
+}
+
+export function savePrefs(prefs: Prefs): void {
+  localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+}

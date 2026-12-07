@@ -1,0 +1,462 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, ChevronRight, Layers, Package, Sparkles, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { PACKS, type PackId } from '../data/packs';
+import { EDITIONS, RARITIES } from '../data/rarities';
+import type { CardDef } from '../data/types';
+import { useGame } from '../hooks/useGame';
+import { gameStore } from '../services/game';
+import { buildMarketContext, priceOf } from '../services/economy';
+import { formatCredits, hashString, seededRandom } from '../utils/format';
+import { CardVisual } from './CardVisual';
+import { PackArt } from './PackArt';
+import { Button, useToast, cx } from './ui';
+
+type Phase = 'pack' | 'charging' | 'burst' | 'reveal' | 'summary';
+
+const RARITY_HEADLINE: Record<string, string> = {
+  common: 'Nouvelle carte',
+  uncommon: 'Tirage uncommon',
+  rare: 'Tirage rare',
+  epic: 'Tirage épique',
+  legendary: 'LÉGENDAIRE',
+  mythic: 'MYTHIQUE',
+  iconic: 'ICONIC',
+};
+
+/**
+ * Booster opening ceremony.
+ *
+ * Sequence: sealed pack → charging (vibration + converging light) → burst (the
+ * wrapper tears apart) → card-by-card reveal with a rarity-specific effect →
+ * summary. Effects are layered SVG/CSS/framer-motion compositions instead of a
+ * single rotation.
+ */
+export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () => void }) {
+  const pack = PACKS[packId];
+  const { state } = useGame();
+  const { push } = useToast();
+  const [phase, setPhase] = useState<Phase>('pack');
+  const [cards, setCards] = useState<CardDef[]>([]);
+  const [index, setIndex] = useState(0);
+  const timers = useRef<number[]>([]);
+
+  const ctx = useMemo(() => buildMarketContext(state), [state]);
+  const totalValue = cards.reduce((sum, card) => sum + priceOf(card, ctx), 0);
+
+  const clearTimers = useCallback(() => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => clearTimers();
+  }, [clearTimers]);
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if ((e.key === 'ArrowRight' || e.key === ' ') && phase === 'reveal') {
+        e.preventDefault();
+        advance();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const start = () => {
+    if (phase !== 'pack') return;
+    const result = gameStore.openPack(packId);
+    if (!result.ok || !result.data) {
+      push({ tone: 'error', title: 'Ouverture impossible', description: result.error });
+      return;
+    }
+    setCards(result.data);
+    setIndex(0);
+    setPhase('charging');
+    clearTimers();
+    timers.current.push(window.setTimeout(() => setPhase('burst'), 1250));
+    timers.current.push(window.setTimeout(() => setPhase('reveal'), 1850));
+  };
+
+  const advance = () => {
+    if (index + 1 >= cards.length) {
+      setPhase('summary');
+    } else {
+      setIndex(index + 1);
+    }
+  };
+
+  const skipToSummary = () => setPhase('summary');
+
+  const active = cards[index];
+  const rarity = active ? RARITIES[active.rarity] : RARITIES.common;
+
+  return (
+    <div className="fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/96 backdrop-blur-md">
+      {/* ambient light */}
+      <div
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-colors duration-700"
+        style={{ background: phase === 'reveal' || phase === 'summary' ? `${rarity.color}22` : `${pack.accent}18` }}
+      />
+      <button
+        onClick={onClose}
+        className="focus-ring absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-white/70 transition hover:text-white"
+        aria-label="Fermer"
+      >
+        <X className="h-4 w-4" />
+      </button>
+
+      {phase !== 'summary' && (
+        <div className="absolute inset-x-0 top-5 z-20 flex justify-center">
+          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/60">
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: pack.accent }} />
+            {pack.name}
+            {phase === 'reveal' && (
+              <span className="ml-1 text-white/35">
+                · {index + 1}/{cards.length}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="relative z-10 flex h-full flex-col items-center justify-center px-4 py-16">
+        <AnimatePresence mode="wait">
+          {phase === 'pack' && (
+            <motion.div
+              key="pack"
+              className="flex w-full max-w-[290px] flex-col items-center"
+              initial={{ opacity: 0, y: 30, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ type: 'spring', stiffness: 240, damping: 24 }}
+            >
+              <motion.button
+                onClick={start}
+                className="focus-ring relative w-full"
+                whileHover={{ y: -6, scale: 1.015 }}
+                whileTap={{ scale: 0.98 }}
+                animate={{ y: [0, -8, 0] }}
+                transition={{ y: { duration: 4, repeat: Infinity, ease: 'easeInOut' } }}
+                aria-label={`Ouvrir un ${pack.name}`}
+              >
+                <PackArt pack={pack} size="lg" glowing />
+                <span className="absolute inset-0 rounded-xl ring-1 ring-white/10" />
+              </motion.button>
+
+              <p className="mt-7 text-center text-[12px] text-white/60">
+                Cliquez sur le booster pour l'ouvrir
+              </p>
+              <div className="mt-3 flex items-center gap-3">
+                <Button variant="primary" size="lg" onClick={start} className="animate-pulse-ring">
+                  <Package className="h-4 w-4" /> Ouvrir maintenant
+                </Button>
+              </div>
+              <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
+                {state.packs.available} ouverture{state.packs.available !== 1 ? 's' : ''} disponible
+                {state.packs.available !== 1 ? 's' : ''}
+              </p>
+            </motion.div>
+          )}
+
+          {(phase === 'charging' || phase === 'burst') && (
+            <motion.div
+              key="charging"
+              className="relative flex h-[420px] w-full max-w-[320px] items-center justify-center"
+              exit={{ opacity: 0 }}
+            >
+              {/* converging particles */}
+              <div className="pointer-events-none absolute inset-0">
+                {Array.from({ length: 22 }).map((_, i) => {
+                  const angle = (i / 22) * Math.PI * 2;
+                  const distance = 150 + (i % 4) * 26;
+                  return (
+                    <motion.span
+                      key={i}
+                      className="absolute left-1/2 top-1/2 h-1 w-1 rounded-full"
+                      style={{ background: i % 3 === 0 ? '#ffffff' : pack.accent }}
+                      initial={{ x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, opacity: 0 }}
+                      animate={{ x: 0, y: 0, opacity: [0, 0.9, 0] }}
+                      transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.045, ease: 'easeIn' }}
+                    />
+                  );
+                })}
+              </div>
+
+              <motion.div
+                className="relative w-[240px]"
+                animate={
+                  phase === 'charging'
+                    ? { x: [0, -3, 4, -2, 3, -1, 2, 0], y: [0, 2, -3, 2, -2, 1, -1, 0], rotate: [0, -0.7, 0.8, -0.6, 0.7, -0.4, 0.3, 0] }
+                    : { scale: 1.25, opacity: 0 }
+                }
+                transition={
+                  phase === 'charging'
+                    ? { duration: 0.55, repeat: Infinity, ease: 'linear' }
+                    : { duration: 0.45, ease: 'easeOut' }
+                }
+              >
+                <PackArt pack={pack} size="lg" glowing />
+                <div className="pointer-events-none absolute inset-0 rounded-xl bg-white" style={{ mixBlendMode: 'overlay', opacity: phase === 'charging' ? 0.18 : 0.9 }} />
+              </motion.div>
+
+              {phase === 'burst' && (
+                <>
+                  <motion.div
+                    className="pointer-events-none absolute h-40 w-40 rounded-full"
+                    style={{ background: `radial-gradient(circle, #ffffff 0%, ${pack.accent} 45%, transparent 70%)` }}
+                    initial={{ scale: 0.2, opacity: 1 }}
+                    animate={{ scale: 7, opacity: 0 }}
+                    transition={{ duration: 0.75, ease: 'easeOut' }}
+                  />
+                  {[0, 1, 2].map((i) => (
+                    <motion.div
+                      key={i}
+                      className="pointer-events-none absolute rounded-full border"
+                      style={{ borderColor: pack.accent, width: 220, height: 220 }}
+                      initial={{ scale: 0.2, opacity: 0.8 }}
+                      animate={{ scale: 3.2, opacity: 0 }}
+                      transition={{ duration: 0.9, delay: i * 0.08, ease: 'easeOut' }}
+                    />
+                  ))}
+                  {/* the wrapper tears in two */}
+                  <motion.div
+                    className="pointer-events-none absolute top-1/2 w-[240px] overflow-hidden"
+                    style={{ clipPath: 'inset(0 0 50% 0)', translateY: '-50%' }}
+                    initial={{ y: 0, rotate: 0, opacity: 1 }}
+                    animate={{ y: -260, rotate: -14, opacity: 0 }}
+                    transition={{ duration: 0.8, ease: 'easeOut' }}
+                  >
+                    <PackArt pack={pack} size="lg" />
+                  </motion.div>
+                  <motion.div
+                    className="pointer-events-none absolute top-1/2 w-[240px] overflow-hidden"
+                    style={{ clipPath: 'inset(50% 0 0 0)', translateY: '-50%' }}
+                    initial={{ y: 0, rotate: 0, opacity: 1 }}
+                    animate={{ y: 260, rotate: 12, opacity: 0 }}
+                    transition={{ duration: 0.8, ease: 'easeOut' }}
+                  >
+                    <PackArt pack={pack} size="lg" />
+                  </motion.div>
+                </>
+              )}
+            </motion.div>
+          )}
+
+          {phase === 'reveal' && active && (
+            <motion.div key={`reveal-${index}`} className="flex w-full max-w-[330px] flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <RevealBackdrop rarity={active.rarity} seed={active.id} />
+              <motion.div
+                className="relative w-[228px] sm:w-[252px]"
+                initial={{ opacity: 0, scale: 0.72, rotateY: 70, y: 24 }}
+                animate={{ opacity: 1, scale: 1, rotateY: 0, y: 0 }}
+                transition={{ type: 'spring', stiffness: 190, damping: 19, mass: 0.9 }}
+                style={{ transformPerspective: 1200 }}
+              >
+                <CardVisual card={active} size="md" price={priceOf(active, ctx)} tilt />
+              </motion.div>
+
+              <motion.div
+                className="mt-5 text-center"
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 }}
+              >
+                <p
+                  className="font-mono text-[9.5px] uppercase tracking-[0.32em]"
+                  style={{ color: RARITIES[active.rarity].color }}
+                >
+                  {RARITY_HEADLINE[active.rarity]}
+                </p>
+                <h2 className="display mt-1 text-[22px] uppercase leading-tight text-white">{active.name}</h2>
+                <p className="mt-1 text-[11px] text-white/55">
+                  {EDITIONS[active.edition].label} · {active.subtitle}
+                </p>
+              </motion.div>
+
+              <div className="mt-5 flex items-center gap-2">
+                <Button variant="secondary" size="md" onClick={skipToSummary}>
+                  Résumé
+                </Button>
+                <Button variant="primary" size="md" onClick={advance}>
+                  {index + 1 >= cards.length ? 'Terminer' : 'Carte suivante'}
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className="mt-4 flex items-center gap-1.5">
+                {cards.map((card, i) => (
+                  <span
+                    key={`${card.id}-${i}`}
+                    className={cx('h-1 rounded-full transition-all', i === index ? 'w-5 bg-white' : i < index ? 'w-1.5 bg-white/50' : 'w-1.5 bg-white/15')}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          )}
+
+          {phase === 'summary' && (
+            <motion.div key="summary" className="w-full max-w-3xl" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+              <div className="mb-4 flex flex-col items-center text-center">
+                <span className="eyebrow">Booster ouvert</span>
+                <h2 className="display mt-1 text-[26px] uppercase text-white">{pack.name}</h2>
+                <p className="mt-1 text-[12px] text-muted">
+                  {cards.length} cartes ajoutées à votre collection · valeur estimée{' '}
+                  <span className="num text-white">{formatCredits(totalValue)}</span>
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
+                {cards.map((card, i) => (
+                  <motion.div
+                    key={`${card.id}-sum-${i}`}
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.07 }}
+                  >
+                    <CardVisual card={card} size="sm" />
+                  </motion.div>
+                ))}
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setCards([]);
+                    setIndex(0);
+                    setPhase('pack');
+                  }}
+                  disabled={state.packs.available <= 0}
+                >
+                  <Package className="h-4 w-4" /> Ouvrir un autre booster
+                  {state.packs.available > 0 && <span className="num text-white/70">({state.packs.available})</span>}
+                </Button>
+                <Link to="/collection" onClick={onClose}>
+                  <Button variant="secondary">
+                    <Layers className="h-4 w-4" /> Voir ma collection
+                  </Button>
+                </Link>
+                <Button variant="ghost" onClick={onClose}>
+                  Fermer <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
+              {state.packs.available <= 0 && (
+                <p className="mt-4 text-center text-[11px] text-white/40">
+                  Plus d'ouverture disponible. Le compteur continue : 1 booster toutes les 5 minutes (max 20).
+                </p>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+/** Rarity-specific reveal backdrop: rays, shockwaves, sparkles and flash. */
+function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
+  const config = RARITIES[rarity as keyof typeof RARITIES];
+  const particles = useMemo(() => {
+    const rng = seededRandom(hashString(seed));
+    return Array.from({ length: 30 }).map(() => ({
+      angle: rng() * Math.PI * 2,
+      distance: 90 + rng() * 220,
+      size: 1 + rng() * 3,
+      delay: rng() * 0.5,
+      duration: 0.9 + rng() * 1.1,
+    }));
+  }, [seed]);
+
+  const intense = config.order >= 4;
+  const iconic = rarity === 'iconic';
+  const mythic = rarity === 'mythic';
+
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+      <motion.div
+        className="absolute h-[320px] w-[320px] rounded-full"
+        style={{ background: `radial-gradient(circle, ${config.color}55 0%, transparent 65%)` }}
+        initial={{ scale: 0.4, opacity: 0.9 }}
+        animate={{ scale: intense ? 3.4 : 2.6, opacity: 0 }}
+        transition={{ duration: 1.2, ease: 'easeOut' }}
+      />
+      {(intense || iconic) && (
+        <motion.div
+          className="absolute h-[560px] w-[560px] opacity-25"
+          style={{
+            background: iconic
+              ? 'conic-gradient(from 0deg, #ff6b6b, #ffd166, #6bffb8, #6bb8ff, #c86bff, #ff6b6b)'
+              : `conic-gradient(from 0deg, ${config.color}, transparent 22%, ${config.color}, transparent 55%, ${config.color}, transparent 78%)`,
+            maskImage: 'radial-gradient(circle, transparent 25%, black 40%, black 60%, transparent 72%)',
+            WebkitMaskImage: 'radial-gradient(circle, transparent 25%, black 40%, black 60%, transparent 72%)',
+          }}
+          animate={{ rotate: 360 }}
+          transition={{ duration: iconic ? 9 : 16, repeat: Infinity, ease: 'linear' }}
+        />
+      )}
+      {particles.map((p, i) => (
+        <motion.span
+          key={i}
+          className="absolute rounded-full"
+          style={{
+            width: p.size,
+            height: p.size,
+            background: i % 4 === 0 ? '#ffffff' : config.color,
+            boxShadow: `0 0 6px ${config.color}`,
+          }}
+          initial={{ x: 0, y: 0, opacity: 0 }}
+          animate={{
+            x: Math.cos(p.angle) * p.distance,
+            y: Math.sin(p.angle) * p.distance,
+            opacity: [0, 0.95, 0],
+          }}
+          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, repeatDelay: 0.4, ease: 'easeOut' }}
+        />
+      ))}
+      {iconic && (
+        <motion.div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.18) 45%, rgba(255,255,255,0.05) 52%, transparent 62%)',
+          }}
+          animate={{ x: ['-60%', '60%'] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+      {mythic && (
+        <motion.div
+          className="absolute inset-0 bg-white"
+          initial={{ opacity: 0.5 }}
+          animate={{ opacity: 0 }}
+          transition={{ duration: 0.5 }}
+        />
+      )}
+      {intense && (
+        <motion.div
+          className="absolute flex items-center gap-1"
+          initial={{ opacity: 0, y: 20, scale: 0.8 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ delay: 0.3, type: 'spring' }}
+          style={{ top: '16%' }}
+        >
+          <Sparkles className="h-3 w-3" style={{ color: config.color }} />
+          <span className="font-mono text-[9px] uppercase tracking-[0.3em]" style={{ color: config.color }}>
+            {iconic ? 'Holographic' : config.label}
+          </span>
+        </motion.div>
+      )}
+    </div>
+  );
+}

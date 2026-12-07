@@ -1,0 +1,286 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Clock, Layers, Package, Percent, Sparkles } from 'lucide-react';
+import { CARD_BY_ID, CATALOG } from '../data/catalog';
+import { PACK_LIST, PACK_TIMER, type PackConfig, type PackId } from '../data/packs';
+import { RARITIES, RARITY_ORDER } from '../data/rarities';
+import { PageHeader } from '../components/Layout';
+import { PackTimerCard } from '../components/PackTimer';
+import { PackArt } from '../components/PackArt';
+import { PackOpening } from '../components/PackOpening';
+import { CardVisual } from '../components/CardVisual';
+import { Badge, Button, EmptyState, Modal, Panel, btnClass, cx } from '../components/ui';
+import { useGame } from '../hooks/useGame';
+import { packPoolSize } from '../services/packs';
+import { formatCredits, formatDate } from '../utils/format';
+
+export default function PacksPage() {
+  const { state } = useGame();
+  const [activePack, setActivePack] = useState<PackId | null>(null);
+  const [oddsPack, setOddsPack] = useState<PackConfig | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+
+  const recent = useMemo(
+    () =>
+      state.openedPacks.slice(0, 3).map((open) => ({
+        ...open,
+        cards: open.cardIds.map((id) => CARD_BY_ID.get(id)).filter((c): c is NonNullable<typeof c> => Boolean(c)),
+      })),
+    [state.openedPacks],
+  );
+
+  const totalCards = CATALOG.length;
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Open Packs"
+        title="Boosters"
+        description={`${PACK_LIST.length} séries, ${totalCards.toLocaleString('fr-FR')} cartes possibles. Une ouverture gratuite toutes les 5 minutes, jusqu'à ${PACK_TIMER.maxAvailable} en réserve.`}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setRulesOpen(true)}>
+              <Clock className="h-4 w-4" /> Règles & timer
+            </Button>
+            <Link to="/collection" className={btnClass('ghost', 'md')}>
+              <Layers className="h-4 w-4" /> Ma collection
+            </Link>
+          </>
+        }
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {PACK_LIST.map((pack) => {
+            const disabled = state.packs.available <= 0;
+            return (
+              <article
+                key={pack.id}
+                className="glass group relative overflow-hidden rounded-xl p-3 transition duration-300 hover:border-white/20"
+              >
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-40"
+                  style={{ background: pack.accent }}
+                />
+                <div className="relative flex gap-3">
+                  <div className="w-[86px] shrink-0">
+                    <PackArt pack={pack} size="sm" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="display text-[15px] uppercase leading-tight text-white">{pack.name}</h2>
+                      <Badge tone="neutral">{pack.cards} cartes</Badge>
+                    </div>
+                    <p className="mt-1 line-clamp-2-safe text-[11px] leading-snug text-muted">{pack.description}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-1">
+                      {pack.guaranteed && (
+                        <span
+                          className="rounded border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider"
+                          style={{ borderColor: `${RARITIES[pack.guaranteed].color}55`, color: RARITIES[pack.guaranteed].color }}
+                        >
+                          {RARITIES[pack.guaranteed].label}+ garanti
+                        </span>
+                      )}
+                      <span className="font-mono text-[8px] uppercase tracking-wider text-[#5f6774]">
+                        {packPoolSize(pack.id)} cartes éligibles
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relative mt-3">
+                  <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    {RARITY_ORDER.map((rarity) =>
+                      pack.odds[rarity] > 0 ? (
+                        <span
+                          key={rarity}
+                          style={{ width: `${pack.odds[rarity]}%`, background: RARITIES[rarity].color }}
+                          title={`${RARITIES[rarity].label} ${pack.odds[rarity]}%`}
+                        />
+                      ) : null,
+                    )}
+                  </div>
+                  <div className="mt-3 flex items-center gap-2">
+                    <Button
+                      variant={disabled ? 'secondary' : 'primary'}
+                      size="sm"
+                      className="flex-1"
+                      disabled={disabled}
+                      onClick={() => setActivePack(pack.id)}
+                    >
+                      <Package className="h-3.5 w-3.5" />
+                      {disabled ? 'Timer en cours' : 'Ouvrir'}
+                    </Button>
+                    <button
+                      onClick={() => setOddsPack(pack)}
+                      className="focus-ring flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-[#8b93a1] transition hover:text-white"
+                      aria-label={`Probabilités ${pack.name}`}
+                      title="Voir les probabilités"
+                    >
+                      <Percent className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="space-y-4">
+          <PackTimerCard />
+          <Panel title="Comment ça marche">
+            <ul className="space-y-2.5 text-[11.5px] leading-relaxed text-muted">
+              <Rule index="01">1 ouverture gratuite toutes les 5 minutes, calculée depuis un timestamp sauvegardé.</Rule>
+              <Rule index="02">Réserve maximum de 20 ouvertures. Une fois pleine, le compteur s'arrête.</Rule>
+              <Rule index="03">Chaque booster consomme 1 ouverture, quelle que soit la série choisie.</Rule>
+              <Rule index="04">Toutes les cartes obtenues sont enregistrées immédiatement dans votre collection.</Rule>
+              <Rule index="05">Le timer continue même navigateur fermé : revenez plus tard pour cumuler.</Rule>
+            </ul>
+            <div className="mt-4 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#6f7887]">Ouverture disponible</p>
+              <p className="num mt-1 text-[18px] text-white">
+                {state.packs.available}
+                <span className="text-[12px] text-[#6f7887]"> / {PACK_TIMER.maxAvailable}</span>
+              </p>
+            </div>
+          </Panel>
+        </div>
+      </div>
+
+      <Panel
+        className="mt-4"
+        title="Historique des ouvertures"
+        subtitle="Vos trois derniers boosters"
+        action={
+          <Link to="/settings" className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8b93a1] hover:text-white">
+            Sauvegarde →
+          </Link>
+        }
+      >
+        {recent.length === 0 ? (
+          <EmptyState
+            icon={<Package className="h-6 w-6" />}
+            title="Pas encore de booster ouvert"
+            description="Choisissez une série ci-dessus. Les cartes apparaîtront une par une avec un effet propre à leur rareté."
+          />
+        ) : (
+          <div className="space-y-4">
+            {recent.map((open) => (
+              <div key={open.id}>
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-[12px] text-white">
+                    {open.packId.replace(/^\w/, (m) => m.toUpperCase())} Pack
+                    <span className="ml-2 font-mono text-[9.5px] text-[#5f6774]">{formatDate(open.at, true)}</span>
+                  </p>
+                  <span className="font-mono text-[9px] uppercase tracking-wider text-[#5f6774]">
+                    {open.cards.length} cartes
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-2">
+                  {open.cards.map((card, i) => (
+                    <Link key={`${open.id}-${card.id}-${i}`} to={`/card/${card.id}`} className="focus-ring">
+                      <CardVisual card={card} size="xs" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+
+      {activePack && <PackOpening packId={activePack} onClose={() => setActivePack(null)} />}
+
+      <Modal open={Boolean(oddsPack)} onClose={() => setOddsPack(null)} title={oddsPack ? `Probabilités — ${oddsPack.name}` : ''} size="md">
+        {oddsPack && (
+          <div>
+            <p className="mb-4 text-[12px] leading-relaxed text-muted">
+              Chances par carte tirée. Le booster contient {oddsPack.cards} cartes.
+              {oddsPack.guaranteed && (
+                <> Au moins une carte <span style={{ color: RARITIES[oddsPack.guaranteed].color }}>{RARITIES[oddsPack.guaranteed].label}</span> est garantie.</>
+              )}
+            </p>
+            <div className="overflow-hidden rounded-lg border border-white/[0.07]">
+              <table className="w-full text-[11.5px]">
+                <thead>
+                  <tr className="border-b border-white/[0.07] bg-white/[0.03] font-mono text-[9px] uppercase tracking-wider text-[#6f7887]">
+                    <th className="px-3 py-2 text-left font-normal">Rareté</th>
+                    <th className="px-3 py-2 text-right font-normal">Probabilité</th>
+                    <th className="px-3 py-2 text-right font-normal">Valeur plancher</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {RARITY_ORDER.filter((r) => oddsPack.odds[r] > 0).map((rarity) => (
+                    <tr key={rarity} className="border-b border-white/[0.04] last:border-0">
+                      <td className="px-3 py-2">
+                        <span className="inline-flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full" style={{ background: RARITIES[rarity].color }} />
+                          <span style={{ color: RARITIES[rarity].color }}>{RARITIES[rarity].label}</span>
+                        </span>
+                      </td>
+                      <td className="num px-3 py-2 text-right text-white">{oddsPack.odds[rarity].toFixed(2)} %</td>
+                      <td className="num px-3 py-2 text-right text-muted">{formatCredits(RARITIES[rarity].floor)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 flex items-start gap-2 text-[10.5px] leading-relaxed text-[#6f7887]">
+              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              Les probabilités sont configurées dans <code className="text-white/60">src/data/packs.ts</code> et peuvent être
+              ajustées sans modifier l'interface.
+            </p>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={rulesOpen} onClose={() => setRulesOpen(false)} title="Timer & économie des boosters" size="lg">
+        <div className="space-y-4 text-[12.5px] leading-relaxed text-muted">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Fact label="Intervalle" value="5 min" />
+            <Fact label="Réserve max" value="20" />
+            <Fact label="Ouvertures offertes" value="5 au départ" />
+          </div>
+          <p>
+            Le compteur repose uniquement sur des timestamps Unix enregistrés dans IndexedDB. Changer l'heure du système,
+            changer de fuseau horaire ou rafraîchir la page ne crée donc aucune ouverture supplémentaire : lorsque l'horloge
+            recule, l'ancre est simplement replacée sur l'instant courant.
+          </p>
+          <p>
+            Votre progression est stockée localement dans ce navigateur. Elle survit à la fermeture du navigateur et au
+            redémarrage de l'ordinateur, mais elle n'est pas synchronisée entre plusieurs appareils. Utilisez
+            l'export/import JSON dans les Paramètres pour transférer une sauvegarde.
+          </p>
+          <div className="rounded-lg border border-white/[0.07] bg-black/25 p-3">
+            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#6f7887]">Astuce</p>
+            <p className="mt-1.5 text-[11.5px]">
+              La série <strong className="text-white">Champions Pack</strong> ne contient que des champions du monde :
+              idéale pour compléter l'objectif « Tous les champions du monde ».
+            </p>
+          </div>
+          <Link to="/settings" className={cx(btnClass('secondary', 'md'), 'inline-flex')} onClick={() => setRulesOpen(false)}>
+            Gérer ma sauvegarde <ArrowLeft className="h-3.5 w-3.5 rotate-180" />
+          </Link>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+function Rule({ index, children }: { index: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-2.5">
+      <span className="font-mono text-[9px] text-racing">{index}</span>
+      <span>{children}</span>
+    </li>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-3">
+      <p className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#6f7887]">{label}</p>
+      <p className="display mt-1 text-[18px] text-white">{value}</p>
+    </div>
+  );
+}
