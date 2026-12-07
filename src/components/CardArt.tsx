@@ -101,7 +101,7 @@ function DriverArt({
         <path d="M44 232 H226" opacity="0.1" />
       </g>
       <text x="24" y="240" fontFamily="'JetBrains Mono', monospace" fontSize="9" letterSpacing="3" fill="#ffffff" opacity="0.45">
-        F1 LEGENDS · DRIVER
+        F1 LEGENDS · PILOTE
       </text>
     </svg>
   );
@@ -201,7 +201,7 @@ function CarArt({
         <path d="M186 112 L236 104" stroke="#ffffff" strokeWidth="2" opacity="0.2" />
       </g>
       <text x="24" y="240" fontFamily="'JetBrains Mono', monospace" fontSize="9" letterSpacing="3" fill="#ffffff" opacity="0.45">
-        F1 LEGENDS · MACHINE
+        F1 LEGENDS · MONOPLACE
       </text>
     </svg>
   );

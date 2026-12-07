@@ -1,6 +1,6 @@
 import { CARD_BY_ID, CATALOG } from '../data/catalog';
 import { RARITIES } from '../data/rarities';
-import type { CardDef, RarityKey } from '../data/types';
+import type { CardDef, CategoryKey, RarityKey } from '../data/types';
 import { clamp } from '../utils/format';
 import type { GameState, MarketTrade, OwnedCard } from './gameTypes';
 
@@ -160,7 +160,7 @@ export interface MarketMover {
 }
 
 export interface MarketOverview {
-  topValue: Array<{ cardId: string; name: string; rarity: RarityKey; price: number; category: string }>;
+  topValue: Array<{ cardId: string; name: string; rarity: RarityKey; price: number; category: CategoryKey }>;
   mostSought: Array<{ cardId: string; name: string; rarity: RarityKey; demand: number; price: number }>;
   gainers: MarketMover[];
   losers: MarketMover[];

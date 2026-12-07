@@ -63,4 +63,4 @@ bun run preview     # vérifie dist/ sur http://127.0.0.1:4173
 ## 7. Sauvegarde des joueurs
 
 Le stockage étant local, un déploiement ne transporte aucune collection. Les joueurs peuvent exporter leur
-sauvegarde JSON depuis **Settings → Exporter** et la réimporter sur un autre appareil ou une autre origine.
+sauvegarde JSON depuis **Paramètres → Exporter** et la réimporter sur un autre appareil ou une autre origine.

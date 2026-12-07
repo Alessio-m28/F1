@@ -24,23 +24,23 @@ import { formatCredits, formatDuration } from '../utils/format';
 import { cx } from './ui';
 
 const NAV = [
-  { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/packs', label: 'Open Packs', icon: Package },
-  { to: '/collection', label: 'My Collection', icon: Layers },
-  { to: '/market', label: 'Marketplace', icon: ShoppingBag },
-  { to: '/auctions', label: 'Auctions', icon: Gavel },
-  { to: '/trading', label: 'Trading', icon: ArrowLeftRight },
-  { to: '/stats', label: 'Statistics', icon: LineChart },
-  { to: '/hall', label: 'Hall of Fame', icon: Trophy },
-  { to: '/memes', label: 'Meme Collection', icon: Laugh },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/', label: 'Accueil', icon: Home, end: true },
+  { to: '/packs', label: 'Boosters', icon: Package },
+  { to: '/collection', label: 'Ma Collection', icon: Layers },
+  { to: '/market', label: 'Marché', icon: ShoppingBag },
+  { to: '/auctions', label: 'Enchères', icon: Gavel },
+  { to: '/trading', label: 'Échanges', icon: ArrowLeftRight },
+  { to: '/stats', label: 'Statistiques', icon: LineChart },
+  { to: '/hall', label: 'Panthéon', icon: Trophy },
+  { to: '/memes', label: 'Collection Meme', icon: Laugh },
+  { to: '/settings', label: 'Paramètres', icon: Settings },
 ];
 
 const MOBILE_NAV = [
-  { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/packs', label: 'Packs', icon: Package },
+  { to: '/', label: 'Accueil', icon: Home, end: true },
+  { to: '/packs', label: 'Boosters', icon: Package },
   { to: '/collection', label: 'Collection', icon: Layers },
-  { to: '/market', label: 'Market', icon: ShoppingBag },
+  { to: '/market', label: 'Marché', icon: ShoppingBag },
   { to: '/auctions', label: 'Enchères', icon: Gavel },
 ];
 
@@ -59,7 +59,7 @@ function Logo({ compact = false }: { compact?: boolean }) {
             F1 <span className="text-racing">Legends</span>
           </span>
           <span className="mt-1 block font-mono text-[7.5px] uppercase tracking-[0.28em] text-[#6f7887]">
-            Card Collection
+            Collection de cartes
           </span>
         </span>
       )}
@@ -90,7 +90,7 @@ function PackPill() {
       </span>
       <span className="hidden items-center gap-1 font-mono text-[10px] text-[#8b93a1] md:flex">
         <Timer className="h-3 w-3" />
-        {ms === null ? 'MAX' : formatDuration(ms)}
+        {ms === null ? 'PLEIN' : formatDuration(ms)}
       </span>
     </Link>
   );
@@ -145,11 +145,11 @@ export function Layout() {
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        <p className="eyebrow px-3 pb-2 pt-3">Game</p>
+        <p className="eyebrow px-3 pb-2 pt-3">Jeu</p>
         {NAV.slice(0, 7).map((item) => (
           <SidebarLink key={item.to} {...item} />
         ))}
-        <p className="eyebrow px-3 pb-2 pt-5">Universe</p>
+        <p className="eyebrow px-3 pb-2 pt-5">Univers</p>
         {NAV.slice(7).map((item) => (
           <SidebarLink key={item.to} {...item} />
         ))}

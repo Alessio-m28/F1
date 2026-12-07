@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { CARD_BY_ID } from '../data/catalog';
+import { PACKS, type PackId } from '../data/packs';
 import { RARITIES } from '../data/rarities';
 import { buildMarketContext, collectionValue, marketOverview, priceOf } from '../services/economy';
 import { buildGoals, completion, uniqueOwned } from '../services/collection';
@@ -63,7 +64,7 @@ export default function HomePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Dashboard"
+        eyebrow="Tableau de bord"
         title={`Bonjour, ${state.playerName}.`}
         description="Votre garage de collectionneur : boosters, portefeuille et activité du marché local en un coup d'œil."
         actions={
@@ -307,10 +308,10 @@ export default function HomePage() {
 
           <Panel title="Raccourcis">
             <div className="space-y-1.5">
-              <Shortcut to="/market" icon={<ShoppingIcon />} label="Marketplace" hint={`${state.listings.length} annonces`} />
-              <Shortcut to="/auctions" icon={<Gavel className="h-4 w-4" />} label="Auction House" hint={`${state.auctions.filter((a) => !a.settled).length} lots`} />
-              <Shortcut to="/trading" icon={<ArrowLeftRight className="h-4 w-4" />} label="Trading" hint={`${state.trades.filter((t) => t.status === 'proposed').length} propositions`} />
-              <Shortcut to="/hall" icon={<Star className="h-4 w-4" />} label="Hall of Fame" hint="Panthéon F1" />
+              <Shortcut to="/market" icon={<ShoppingIcon />} label="Marché" hint={`${state.listings.length} annonces`} />
+              <Shortcut to="/auctions" icon={<Gavel className="h-4 w-4" />} label="Salle des ventes" hint={`${state.auctions.filter((a) => !a.settled).length} lots`} />
+              <Shortcut to="/trading" icon={<ArrowLeftRight className="h-4 w-4" />} label="Échanges" hint={`${state.trades.filter((t) => t.status === 'proposed').length} propositions`} />
+              <Shortcut to="/hall" icon={<Star className="h-4 w-4" />} label="Panthéon" hint="Légendes F1" />
             </div>
           </Panel>
 
@@ -330,7 +331,7 @@ export default function HomePage() {
                         <Package className="h-3.5 w-3.5 text-[#8b93a1]" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[11.5px] text-white">{open.packId.replace(/^\w/, (m) => m.toUpperCase())} Pack</p>
+                        <p className="truncate text-[11.5px] text-white">{PACKS[open.packId as PackId]?.name ?? 'Booster'}</p>
                         <p className="font-mono text-[9px] text-[#5f6774]">{timeAgo(open.at)} · {open.cardIds.length} cartes</p>
                       </div>
                       {best && (

@@ -117,7 +117,7 @@ export default function MarketPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Marketplace"
+        eyebrow="Marché"
         title="Marché des cartes"
         description="Achetez, vendez et comparez les prix. Les autres vendeurs sont des collectionneurs simulés localement."
         actions={

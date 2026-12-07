@@ -68,7 +68,7 @@ export function PackTimerCard({ className }: { className?: string }) {
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <Package className={cx('h-4 w-4', full ? 'text-[#ffcc4d]' : 'text-white/70')} />
-            <span className="num mt-0.5 text-[9px] text-white/60">{full ? 'MAX' : `${Math.round(progress * 100)}%`}</span>
+            <span className="num mt-0.5 text-[9px] text-white/60">{full ? 'PLEIN' : `${Math.round(progress * 100)}%`}</span>
           </div>
         </div>
       </div>

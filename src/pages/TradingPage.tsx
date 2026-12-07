@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeftRight, Check, Coins, Handshake, Inbox, Search, Send, ShieldCheck, X } from 'lucide-react';
 import { CARD_BY_ID } from '../data/catalog';
-import type { TradeOffer } from '../services/gameTypes';
+import type { TradeOffer, TradeStatus } from '../services/gameTypes';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
 import { Badge, Button, EmptyState, Field, Modal, Panel, Segmented, inputClass, useToast, cx } from '../components/ui';
@@ -12,6 +12,15 @@ import { cardValue } from '../services/world';
 import { formatCredits, formatRelativeDeadline, formatPct, timeAgo } from '../utils/format';
 
 type Tab = 'incoming' | 'outgoing' | 'history';
+
+const STATUS_LABELS: Record<TradeStatus, string> = {
+  proposed: 'Proposé',
+  accepted: 'Accepté',
+  declined: 'Refusé',
+  cancelled: 'Annulé',
+  expired: 'Expiré',
+  settled: 'Conclu',
+};
 
 export default function TradingPage() {
   const { state } = useGame();
@@ -56,7 +65,7 @@ export default function TradingPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Trading"
+        eyebrow="Échanges"
         title="Échanges entre collectionneurs"
         description="Proposez, négociez et concluez des échanges de cartes ou de crédits. Confirmation en deux étapes avant tout transfert."
         actions={
@@ -179,10 +188,11 @@ function TradeRow({
             </span>
           </p>
           <p className="font-mono text-[8.5px] text-[#565e6b]">
-            {timeAgo(trade.createdAt, now)} · {trade.status === 'proposed' ? `expire dans ${formatRelativeDeadline(trade.expiresAt, now)}` : trade.status}
+            {timeAgo(trade.createdAt, now)} ·{' '}
+            {trade.status === 'proposed' ? `expire dans ${formatRelativeDeadline(trade.expiresAt, now)}` : STATUS_LABELS[trade.status]}
           </p>
         </div>
-        <Badge tone={statusTone as 'green' | 'red' | 'blue' | 'neutral'}>{trade.status}</Badge>
+        <Badge tone={statusTone as 'green' | 'red' | 'blue' | 'neutral'}>{STATUS_LABELS[trade.status]}</Badge>
       </div>
 
       <div className="grid gap-3 p-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">

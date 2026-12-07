@@ -140,7 +140,7 @@ export default function CollectionPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="My Collection"
+        eyebrow="Ma Collection"
         title="Ma collection"
         description="Toutes vos cartes, leurs doublons et l'album complet avec les silhouettes des cartes manquantes."
         actions={

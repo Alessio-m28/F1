@@ -81,7 +81,7 @@ export default function AuctionsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Auction House"
+        eyebrow="Salle des ventes"
         title="Enchères"
         description="Des lots rares, des offres en temps réel et un règlement automatique à la clôture."
         actions={

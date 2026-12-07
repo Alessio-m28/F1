@@ -22,7 +22,7 @@ const RARITY_HEADLINE: Record<string, string> = {
   epic: 'Tirage épique',
   legendary: 'LÉGENDAIRE',
   mythic: 'MYTHIQUE',
-  iconic: 'ICONIC',
+  iconic: 'ICONIQUE',
 };
 
 /**
@@ -453,7 +453,7 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
         >
           <Sparkles className="h-3 w-3" style={{ color: config.color }} />
           <span className="font-mono text-[9px] uppercase tracking-[0.3em]" style={{ color: config.color }}>
-            {iconic ? 'Holographic' : config.label}
+            {iconic ? 'Holographique' : config.label}
           </span>
         </motion.div>
       )}

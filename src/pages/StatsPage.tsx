@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, ArrowUpRight, BarChart3, Flame, Search, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
-import { CATALOG, cardSearchText } from '../data/catalog';
+import { CATALOG, cardSearchText, categoryLabel } from '../data/catalog';
 import { RARITIES } from '../data/rarities';
 import type { RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
@@ -29,7 +29,7 @@ export default function StatsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Statistics"
+        eyebrow="Statistiques"
         title="Statistiques du marché"
         description="Tendances, volumes et classements calculés uniquement à partir des transactions réellement enregistrées dans ce navigateur."
         actions={
@@ -85,7 +85,7 @@ export default function StatsPage() {
                 name={row.name}
                 rarity={row.rarity}
                 value={formatCredits(row.price)}
-                meta={row.category}
+                meta={categoryLabel(row.category)}
                 to={`/card/${row.cardId}`}
               />
             ))}

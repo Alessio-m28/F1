@@ -63,7 +63,7 @@ export default function SettingsPage() {
   };
 
   const reset = async () => {
-    if (resetText !== 'RESET') return;
+    if (resetText !== 'EFFACER') return;
     await gameStore.reset();
     setResetOpen(false);
     setResetText('');
@@ -74,7 +74,7 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Settings"
+        eyebrow="Paramètres"
         title="Paramètres"
         description="Profil, préférences visuelles et gestion complète de votre sauvegarde locale."
       />
@@ -111,7 +111,7 @@ export default function SettingsPage() {
                 <Switch checked={prefs.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} label="Réduire les animations" />
               </PrefRow>
 
-              <PrefRow title="Intensité holographique" description="Opacité de l'effet iridescent sur les raretés Mythic et Iconic.">
+              <PrefRow title="Intensité holographique" description="Opacité de l'effet iridescent sur les raretés Mythique et Iconique.">
                 <div className="w-40">
                   <input
                     type="range"
@@ -217,7 +217,7 @@ export default function SettingsPage() {
                     <th className="px-2.5 py-2 text-left font-normal">Série</th>
                     <th className="px-2.5 py-2 text-right font-normal">Cartes</th>
                     <th className="px-2.5 py-2 text-left font-normal">Garantie</th>
-                    <th className="px-2.5 py-2 text-right font-normal">Chance Mythic+</th>
+                    <th className="px-2.5 py-2 text-right font-normal">Chance Mythique+</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -237,7 +237,7 @@ export default function SettingsPage() {
               </table>
             </div>
             <p className="mt-2 text-[10px] text-[#5f6774]">
-              Les probabilités complètes sont visibles sur chaque booster dans Open Packs et configurables dans{' '}
+              Les probabilités complètes sont visibles sur chaque booster dans Boosters et configurables dans{' '}
               <code className="text-white/60">src/data/packs.ts</code>.
             </p>
           </Panel>
@@ -301,7 +301,7 @@ export default function SettingsPage() {
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => { setResetOpen(false); setResetText(''); }}>Annuler</Button>
-            <Button variant="danger" onClick={reset} disabled={resetText !== 'RESET'}>
+            <Button variant="danger" onClick={reset} disabled={resetText !== 'EFFACER'}>
               <AlertTriangle className="h-4 w-4" /> Tout effacer
             </Button>
           </div>
@@ -315,8 +315,8 @@ export default function SettingsPage() {
           <p className="text-[11px] text-[#ffb4ad]">
             Exportez votre sauvegarde avant de continuer si vous souhaitez pouvoir la restaurer.
           </p>
-          <Field label="Tapez RESET pour confirmer">
-            <input value={resetText} onChange={(e) => setResetText(e.target.value)} className={inputClass} placeholder="RESET" autoComplete="off" />
+          <Field label="Tapez EFFACER pour confirmer">
+            <input value={resetText} onChange={(e) => setResetText(e.target.value)} className={inputClass} placeholder="EFFACER" autoComplete="off" />
           </Field>
         </div>
       </Modal>

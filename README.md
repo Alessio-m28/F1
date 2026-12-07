@@ -25,15 +25,15 @@ Aucun compte, aucune clé API, aucun serveur : le jeu fonctionne entièrement da
 
 | Domaine | Fonctionnalités |
 | --- | --- |
-| **Dashboard** | portefeuille, valeur estimée de la collection, timer de boosters, dernières cartes, activité du marché, objectifs |
-| **Boosters** | 7 séries (Classic, Legends, Constructors, Circuit, Champions, Meme, Limited), probabilités configurables et affichées, animation d'ouverture en 4 phases avec effets par rareté |
+| **Tableau de bord** | portefeuille, valeur estimée de la collection, timer de boosters, dernières cartes, activité du marché, objectifs |
+| **Boosters** | 7 séries (Classique, Légendes, Constructeurs, Circuits, Champions, Meme, Limité), probabilités configurables et affichées, animation d'ouverture en 4 phases avec effets par rareté |
 | **Collection** | recherche, filtres rareté/catégorie/écurie, tri, favoris, doublons, album avec silhouettes manquantes, progression et objectifs |
 | **Marché** | annonces, achat, vente, annulation, commission 5 %, filtres et tris, prix issus de l'offre et de la demande |
 | **Enchères** | lots, offres minimales croissantes, achat immédiat, comptes à rebours, règlement automatique, remboursement des offres perdantes |
 | **Échanges** | propositions entrantes/sortantes, sélection multi-cartes + crédits, confirmation en deux étapes, verrouillage anti-double-transaction |
 | **Statistiques** | graphiques de prix 24 h / 7 j / 30 j / 90 j / tout, volumes, variations, classements marché |
-| **Hall of Fame** | sélections pilotes, livrées, circuits et cartes de championnat |
-| **Meme Collection** | 142 cartes humoristiques illustrées, progression et contexte factuel séparé de la blague |
+| **Panthéon** | sélections pilotes, livrées, circuits et cartes de championnat |
+| **Collection Meme** | 142 cartes humoristiques illustrées, progression et contexte factuel séparé de la blague |
 | **Sauvegarde** | IndexedDB + préférences localStorage, export/import JSON, réinitialisation avec confirmation |
 
 **Contenu** : 1 150 cartes générées à partir de **205 pilotes**, **62 écuries**, **80 circuits**, **78 livrées**

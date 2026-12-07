@@ -250,7 +250,7 @@ function buildDriverCards(): CardDef[] {
           r,
           'race-winner',
           d.wins > 0 ? `${fmt.format(d.wins)} victoires en carrière` : `${fmt.format(d.podiums)} podiums`,
-          d.wins > 0 ? 'Édition Race Winner, réservée aux vainqueurs de Grand Prix.' : undefined,
+          d.wins > 0 ? 'Édition Vainqueur de Course, réservée aux vainqueurs de Grand Prix.' : undefined,
         ),
       );
     }
@@ -262,7 +262,7 @@ function buildDriverCards(): CardDef[] {
           base,
           'world-champion',
           `${d.championships}× Champion du Monde`,
-          'Édition World Champion : le sommet de la carrière.',
+          'Édition Champion du Monde : le sommet de la carrière.',
         ),
       );
     }
@@ -273,8 +273,8 @@ function buildDriverCards(): CardDef[] {
           'hof',
           stepUp(base, 1),
           'hall-of-fame',
-          'Hall of Fame · Panthéon de la F1',
-          'Tirage Hall of Fame, attribué aux carrières qui ont défini le sport.',
+          'Panthéon de la F1 · Légendes éternelles',
+          'Tirage Panthéon, attribué aux carrières qui ont défini le sport.',
         ),
       );
     }
@@ -370,7 +370,7 @@ function buildTeamCards(): CardDef[] {
     }
     if (t.championships >= 5) {
       cards.push(
-        teamCard(t, 'limited', stepUp(base, 1), 'limited', 'Édition limitée · Livrée d\'usine', 'Tirage limité réservé au Limited Pack.'),
+        teamCard(t, 'limited', stepUp(base, 1), 'limited', 'Édition limitée · Livrée d\'usine', 'Tirage limité réservé au booster limité.'),
       );
     }
   }

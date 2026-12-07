@@ -42,7 +42,7 @@ export default function MemePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Meme Collection"
+        eyebrow="Collection Meme"
         title="La catégorie MEME"
         description={`${memeCards.length} cartes humoristiques originales, illustrées en vectoriel. Chaque blague est séparée de son contexte réel.`}
         actions={
@@ -50,7 +50,7 @@ export default function MemePage() {
             to="/packs"
             className="focus-ring inline-flex h-10 items-center gap-2 rounded-lg bg-gradient-to-b from-[#47d16c] to-[#1c7a3a] px-4 text-[13px] font-medium text-white transition hover:brightness-110"
           >
-            <Laugh className="h-4 w-4" /> Ouvrir un Meme Pack
+            <Laugh className="h-4 w-4" /> Ouvrir un booster Meme
           </Link>
         }
       />
@@ -151,7 +151,7 @@ export default function MemePage() {
         </div>
       )}
 
-      <Panel className="mt-4" title="Les memes Iconic" subtitle="Rareté holographique de la catégorie" padded={false}>
+      <Panel className="mt-4" title="Les memes iconiques" subtitle="Rareté holographique de la catégorie" padded={false}>
         <div className="grid gap-2.5 p-3 sm:grid-cols-2 lg:grid-cols-3">
           {memeCards
             .filter((c) => c.rarity === 'iconic' || c.rarity === 'mythic')

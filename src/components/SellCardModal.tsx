@@ -152,7 +152,7 @@ export function SellCardModal({
                       onClick={() => setPrice(String(Math.max(10, Math.round(suggested * (1 + delta / 100)))))}
                       className="focus-ring rounded border border-white/10 py-1 font-mono text-[9px] text-muted transition hover:border-white/25 hover:text-white"
                     >
-                      {delta > 0 ? `+${delta}%` : delta < 0 ? `${delta}%` : 'auto'}
+                      {delta > 0 ? `+${delta}%` : delta < 0 ? `${delta}%` : 'Conseillé'}
                     </button>
                   ))}
                 </div>

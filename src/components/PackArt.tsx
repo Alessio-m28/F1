@@ -54,7 +54,7 @@ export function PackArt({ pack, size = 'md', glowing = false }: { pack: PackConf
         <div className="flex items-end justify-between">
           <div>
             <p className="font-mono text-[7px] uppercase tracking-[0.16em] text-white/40">{pack.cards} cartes</p>
-            <p className="mt-0.5 font-mono text-[7px] uppercase tracking-[0.16em] text-white/30">Série Heritage</p>
+            <p className="mt-0.5 font-mono text-[7px] uppercase tracking-[0.16em] text-white/30">Booster scellé</p>
           </div>
           <div className="flex h-6 items-end gap-[2px]" aria-hidden>
             {[3, 6, 4, 8, 5, 9, 4, 7, 3, 6, 8, 5].map((h, i) => (

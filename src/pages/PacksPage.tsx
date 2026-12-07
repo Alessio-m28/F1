@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Clock, Layers, Package, Percent, Sparkles } from 'lucide-react';
 import { CARD_BY_ID, CATALOG } from '../data/catalog';
-import { PACK_LIST, PACK_TIMER, type PackConfig, type PackId } from '../data/packs';
+import { PACK_LIST, PACK_TIMER, PACKS, type PackConfig, type PackId } from '../data/packs';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import { PageHeader } from '../components/Layout';
 import { PackTimerCard } from '../components/PackTimer';
@@ -34,7 +34,7 @@ export default function PacksPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Open Packs"
+        eyebrow="Boosters"
         title="Boosters"
         description={`${PACK_LIST.length} séries, ${totalCards.toLocaleString('fr-FR')} cartes possibles. Une ouverture gratuite toutes les 5 minutes, jusqu'à ${PACK_TIMER.maxAvailable} en réserve.`}
         actions={
@@ -169,7 +169,7 @@ export default function PacksPage() {
               <div key={open.id}>
                 <div className="mb-2 flex items-center justify-between">
                   <p className="text-[12px] text-white">
-                    {open.packId.replace(/^\w/, (m) => m.toUpperCase())} Pack
+                    {PACKS[open.packId as PackId]?.name ?? 'Booster'}
                     <span className="ml-2 font-mono text-[9.5px] text-[#5f6774]">{formatDate(open.at, true)}</span>
                   </p>
                   <span className="font-mono text-[9px] uppercase tracking-wider text-[#5f6774]">
@@ -254,7 +254,7 @@ export default function PacksPage() {
           <div className="rounded-lg border border-white/[0.07] bg-black/25 p-3">
             <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#6f7887]">Astuce</p>
             <p className="mt-1.5 text-[11.5px]">
-              La série <strong className="text-white">Champions Pack</strong> ne contient que des champions du monde :
+              Le <strong className="text-white">Booster Champions</strong> ne contient que des champions du monde :
               idéale pour compléter l'objectif « Tous les champions du monde ».
             </p>
           </div>

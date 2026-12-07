@@ -12,8 +12,8 @@
 | Cartes générées | 1 150 | `src/data/catalog.ts` |
 
 Les cartes ne sont pas écrites à la main : elles sont générées à partir des enregistrements historiques.
-Une même personne peut donc avoir plusieurs variantes (carrière, First Edition, Race Winner, World Champion,
-Hall of Fame, saison de titre, édition limitée) **sans dupliquer ni inventer de statistiques**.
+Une même personne peut donc avoir plusieurs variantes (carrière, Première Édition, Vainqueur de Course, Champion du Monde,
+Panthéon, saison de titre, édition limitée) **sans dupliquer ni inventer de statistiques**.
 
 ## Règles éditoriales
 

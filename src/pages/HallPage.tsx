@@ -59,7 +59,7 @@ export default function HallPage() {
   const hero = heroPool[0];
 
   const sections = [
-    { key: 'driver' as Filter, title: 'Légendes du volant', subtitle: 'Hall of Fame & champions du monde', cards: hallDrivers },
+    { key: 'driver' as Filter, title: 'Légendes du volant', subtitle: 'Panthéon & champions du monde', cards: hallDrivers },
     { key: 'livery' as Filter, title: 'Machines de légende', subtitle: 'Livrées qui ont marqué les circuits', cards: machines },
     { key: 'circuit' as Filter, title: 'Temples de la vitesse', subtitle: 'Circuits historiques et modernes', cards: temples },
     { key: 'champion' as Filter, title: 'Galerie des titres', subtitle: 'Une carte par couronne mondiale', cards: championshipCards },
@@ -73,7 +73,7 @@ export default function HallPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Hall of Fame"
+        eyebrow="Panthéon"
         title="Le panthéon de la F1"
         description="Les cartes les plus prestigieuses du catalogue : champions, machines mythiques et circuits sacrés."
         actions={
@@ -101,7 +101,7 @@ export default function HallPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="gold"><Crown className="h-2.5 w-2.5" /> Pièce maîtresse</Badge>
-                <Badge tone="neutral">{hero.rarity.toUpperCase()}</Badge>
+                <Badge tone="neutral">{RARITIES[hero.rarity].label.toUpperCase()}</Badge>
                 <Badge tone="neutral">{owned.has(hero.id) ? 'Dans votre collection' : 'À collectionner'}</Badge>
               </div>
               <h2 className="display mt-3 text-[28px] uppercase leading-none text-white sm:text-[36px]">{hero.name}</h2>
@@ -127,7 +127,7 @@ export default function HallPage() {
       )}
 
       <div className="mb-4 grid grid-cols-3 gap-2.5">
-        <Stat label="Galerie Iconic" value={`${ownedIconic} / ${totalIconic}`} icon={<Sparkles className="h-3.5 w-3.5" />} />
+        <Stat label="Galerie iconique" value={`${ownedIconic} / ${totalIconic}`} icon={<Sparkles className="h-3.5 w-3.5" />} />
         <Stat label="Cartes du panthéon" value={formatNumber(hallDrivers.length + machines.length + temples.length + championshipCards.length)} icon={<Trophy className="h-3.5 w-3.5" />} />
         <Stat label="Champions couronnés" value={formatNumber(new Set(CHAMPIONSHIP_YEARS.map((c) => c.driverId)).size)} icon={<Crown className="h-3.5 w-3.5" />} />
       </div>

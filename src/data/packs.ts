@@ -40,7 +40,7 @@ export interface PackConfig {
 export const PACKS: Record<PackId, PackConfig> = {
   classic: {
     id: 'classic',
-    name: 'Classic Pack',
+    name: 'Booster Classique',
     tagline: 'Toute l\'histoire, un tirage à la fois.',
     description:
       'Le booster de référence : pilotes, écuries, circuits et livrées sur plus de sept décennies de Formule 1.',
@@ -59,11 +59,11 @@ export const PACKS: Record<PackId, PackConfig> = {
       iconic: 0.05,
     },
     guaranteed: 'uncommon',
-    series: 'HERITAGE SERIES',
+    series: 'SÉRIE HÉRITAGE',
   },
   legends: {
     id: 'legends',
-    name: 'Legends Pack',
+    name: 'Booster Légendes',
     tagline: 'Les dieux du paddock.',
     description:
       'Orienté pilotes : probabilités renforcées sur les légendes et les champions du monde.',
@@ -82,11 +82,11 @@ export const PACKS: Record<PackId, PackConfig> = {
       iconic: 0.3,
     },
     guaranteed: 'rare',
-    series: 'LEGENDS SERIES',
+    series: 'SÉRIE LÉGENDES',
   },
   constructors: {
     id: 'constructors',
-    name: 'Constructors Pack',
+    name: 'Booster Constructeurs',
     tagline: 'Machines, livrées, héritage.',
     description:
       'Cartes d\'écuries, de monoplaces et de livrées authentiques, de la 158 Alfetta aux monoplaces 2025.',
@@ -105,11 +105,11 @@ export const PACKS: Record<PackId, PackConfig> = {
       iconic: 0.05,
     },
     guaranteed: 'rare',
-    series: 'TECH SERIES',
+    series: 'SÉRIE TECHNIQUE',
   },
   circuit: {
     id: 'circuit',
-    name: 'Circuit Pack',
+    name: 'Booster Circuits',
     tagline: 'Chaque virage a son histoire.',
     description:
       'Circuits disparus, tracés légendaires et temples modernes de la Formule 1.',
@@ -128,11 +128,11 @@ export const PACKS: Record<PackId, PackConfig> = {
       iconic: 0.02,
     },
     guaranteed: 'uncommon',
-    series: 'TRACK SERIES',
+    series: 'SÉRIE CIRCUITS',
   },
   champions: {
     id: 'champions',
-    name: 'Champions Pack',
+    name: 'Booster Champions',
     tagline: 'Le cercle très fermé des rois.',
     description:
       'Uniquement des champions du monde et leurs monoplaces couronnées.',
@@ -151,11 +151,11 @@ export const PACKS: Record<PackId, PackConfig> = {
       iconic: 1.5,
     },
     guaranteed: 'epic',
-    series: 'CHAMPIONS SERIES',
+    series: 'SÉRIE CHAMPIONS',
   },
   meme: {
     id: 'meme',
-    name: 'Meme Pack',
+    name: 'Booster Meme',
     tagline: 'BWOAH. C\'est tout.',
     description:
       'La catégorie humoristique : radios cultes, stratégies Ferrari et autres légendes du paddock.',
@@ -174,14 +174,14 @@ export const PACKS: Record<PackId, PackConfig> = {
       iconic: 0.25,
     },
     guaranteed: 'uncommon',
-    series: 'MEME SERIES',
+    series: 'SÉRIE MEME',
   },
   limited: {
     id: 'limited',
-    name: 'Limited Pack',
+    name: 'Booster Limité',
     tagline: 'Tirages rares, cartes exclusives.',
     description:
-      'Booster premium de 3 cartes, avec des éditions limitées introuvables ailleurs et des chances accrues en Mythic et Iconic.',
+      'Booster premium de 3 cartes, avec des éditions limitées introuvables ailleurs et des chances accrues en Mythique et Iconique.',
     accent: '#e10600',
     accentSoft: 'rgba(225,6,0,0.18)',
     cards: 3,
@@ -197,7 +197,7 @@ export const PACKS: Record<PackId, PackConfig> = {
       iconic: 3,
     },
     guaranteed: 'epic',
-    series: 'LIMITED SERIES',
+    series: 'SÉRIE LIMITÉE',
   },
 };
 

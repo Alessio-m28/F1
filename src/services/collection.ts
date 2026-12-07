@@ -142,8 +142,8 @@ export function buildGoals(state: GameState): Goal[] {
     },
     {
       id: 'iconic',
-      title: 'Le cercle Iconic',
-      description: 'Obtenir toutes les cartes Iconic, la rareté holographique ultime.',
+      title: 'Le cercle iconique',
+      description: 'Obtenir toutes les cartes iconiques, la rareté holographique ultime.',
       current: countOwned(iconic),
       total: iconic.length,
       to: '/collection?rarity=iconic',
