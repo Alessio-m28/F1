@@ -143,8 +143,8 @@ export default function MarketPage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           <div className="glass mb-4 rounded-xl p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[180px] flex-1">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
+              <div className="relative col-span-2 sm:col-span-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6f7887]" />
                 <input
                   value={query}
@@ -154,25 +154,25 @@ export default function MarketPage() {
                   aria-label="Rechercher une annonce"
                 />
               </div>
-              <select value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | 'all')} className={cx(selectClass, 'w-auto min-w-[125px]')} aria-label="Catégorie">
+              <select value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | 'all')} className={selectClass} aria-label="Catégorie">
                 <option value="all">Catégories</option>
                 {(['driver', 'team', 'circuit', 'livery', 'meme'] as CategoryKey[]).map((c) => (
                   <option key={c} value={c}>{categoryLabel(c)}</option>
                 ))}
               </select>
-              <select value={rarity} onChange={(e) => setRarity(e.target.value as RarityKey | 'all')} className={cx(selectClass, 'w-auto min-w-[115px]')} aria-label="Rareté">
+              <select value={rarity} onChange={(e) => setRarity(e.target.value as RarityKey | 'all')} className={selectClass} aria-label="Rareté">
                 <option value="all">Raretés</option>
                 {RARITY_ORDER.map((r) => (
                   <option key={r} value={r}>{RARITIES[r].label}</option>
                 ))}
               </select>
-              <select value={team} onChange={(e) => setTeam(e.target.value)} className={cx(selectClass, 'w-auto min-w-[115px]')} aria-label="Écurie">
+              <select value={team} onChange={(e) => setTeam(e.target.value)} className={selectClass} aria-label="Écurie">
                 <option value="all">Écuries</option>
                 {FACETS.teams.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
               </select>
-              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={cx(selectClass, 'w-auto min-w-[130px]')} aria-label="Trier">
+              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={selectClass} aria-label="Trier">
                 <option value="recent">Plus récentes</option>
                 <option value="price-asc">Prix croissant</option>
                 <option value="price-desc">Prix décroissant</option>
@@ -386,9 +386,9 @@ export default function MarketPage() {
 
 function Mini({ label, value }: { label: string; value: string }) {
   return (
-    <div className="glass rounded-lg px-3 py-2.5">
-      <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#6f7887]">{label}</p>
-      <p className="num mt-1 truncate text-[13px] text-white">{value}</p>
+    <div className="glass rounded-lg px-3 py-3">
+      <p className="font-mono text-[8.5px] uppercase tracking-[0.1em] text-[#78808e]">{label}</p>
+      <p className="num mt-1.5 truncate text-[15px] text-white">{value}</p>
     </div>
   );
 }

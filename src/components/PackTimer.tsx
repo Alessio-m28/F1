@@ -30,8 +30,7 @@ export function PackTimerCard({ className }: { className?: string }) {
 
   return (
     <div className={cx('glass relative overflow-hidden rounded-xl p-4 sm:p-5', className)}>
-      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-racing/15 blur-3xl" />
-      <div className="relative flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow">Boosters gratuits</p>
           <div className="mt-2 flex items-end gap-1.5">
@@ -84,7 +83,7 @@ export function PackTimerCard({ className }: { className?: string }) {
       <div className="relative mt-4 flex items-center gap-2">
         <Link
           to="/packs"
-          className="focus-ring inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-racing text-[12px] font-medium text-white transition hover:bg-[#ff1a10]"
+          className="focus-ring inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-racing text-[12px] font-medium text-white transition hover:bg-[#f01a12]"
         >
           <Zap className="h-3.5 w-3.5" /> Ouvrir un booster
         </Link>

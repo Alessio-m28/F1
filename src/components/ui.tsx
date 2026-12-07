@@ -31,13 +31,13 @@ export function btnClass(variant: ButtonVariant = 'secondary', size: ButtonSize 
   };
   const variants: Record<ButtonVariant, string> = {
     primary:
-      'bg-racing text-white shadow-[0_8px_28px_-10px_rgba(225,6,0,0.9)] hover:bg-[#ff1a10] hover:shadow-[0_12px_34px_-10px_rgba(225,6,0,1)] active:scale-[0.985]',
+      'bg-racing text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] hover:bg-[#f01a12] active:scale-[0.99]',
     secondary:
-      'bg-white/[0.055] text-white border border-white/10 hover:bg-white/[0.09] hover:border-white/20 active:scale-[0.985]',
-    ghost: 'text-[#c3c9d6] hover:text-white hover:bg-white/[0.06]',
+      'bg-white/[0.045] text-white border border-white/[0.09] hover:bg-white/[0.07] hover:border-white/15 active:scale-[0.99]',
+    ghost: 'text-[#c3c9d6] hover:text-white hover:bg-white/[0.05]',
     danger:
-      'bg-[#3a0f10] text-[#ff8f86] border border-[#7a1a1a] hover:bg-[#4b1214] hover:text-[#ffb4ad]',
-    gold: 'bg-gradient-to-b from-[#ffd977] to-[#e0a92e] text-[#241a00] font-semibold hover:from-[#ffe38f] hover:to-[#eab43c] shadow-[0_10px_30px_-12px_rgba(255,204,77,0.8)]',
+      'bg-[#2c0e0f] text-[#ff9a92] border border-[#6a1a1a] hover:bg-[#3a1213] hover:text-[#ffb4ad]',
+    gold: 'bg-[#e8bd55] text-[#1f1700] font-semibold hover:bg-[#f2c96a]',
   };
   return cx(base, sizes[size], variants[variant], full && 'w-full');
 }
@@ -70,12 +70,12 @@ export function Panel({
   padded?: boolean;
 }) {
   return (
-    <section className={cx('glass rounded-xl overflow-hidden', className)}>
+    <section className={cx('glass overflow-hidden rounded-xl', className)}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 sm:px-5">
+        <header className="flex items-center justify-between gap-3 border-b border-white/[0.05] px-4 py-3.5 sm:px-5">
           <div className="min-w-0">
-            {title && <h3 className="truncate text-[13px] font-semibold tracking-wide text-white sm:text-sm">{title}</h3>}
-            {subtitle && <p className="mt-0.5 truncate text-[11px] text-muted">{subtitle}</p>}
+            {title && <h3 className="truncate text-[13px] font-semibold text-white sm:text-[14px]">{title}</h3>}
+            {subtitle && <p className="mt-1 truncate text-[11.5px] text-muted">{subtitle}</p>}
           </div>
           {action}
         </header>
@@ -97,7 +97,7 @@ export function Badge({
   className?: string;
 }) {
   const tones = {
-    neutral: 'border-white/10 bg-white/[0.05] text-[#c3c9d6]',
+    neutral: 'border-white/[0.08] bg-white/[0.04] text-[#b9c0cc]',
     red: 'border-[#e10600]/40 bg-[#e10600]/12 text-[#ff8b82]',
     green: 'border-[#47d16c]/35 bg-[#47d16c]/10 text-[#86e79e]',
     gold: 'border-[#ffcc4d]/35 bg-[#ffcc4d]/10 text-[#ffdc8a]',
@@ -107,7 +107,7 @@ export function Badge({
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em]',
+        'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em]',
         tones[tone],
         className,
       )}
@@ -172,7 +172,7 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             className={cx(
-              'glass relative z-10 w-full overflow-hidden rounded-t-2xl outline-none sm:rounded-2xl',
+              'glass relative z-10 w-full overflow-hidden rounded-t-2xl outline-none sm:rounded-xl',
               widths[size],
             )}
             initial={{ opacity: 0, y: 28, scale: 0.985 }}
@@ -180,7 +180,6 @@ export function Modal({
             exit={{ opacity: 0, y: 18, scale: 0.99 }}
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
           >
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-racing to-transparent" />
             {(title || dismissable) && (
               <header className="flex items-start justify-between gap-4 border-b border-white/[0.07] px-5 py-4">
                 <div className="text-[15px] font-semibold text-white">{title}</div>
@@ -196,7 +195,7 @@ export function Modal({
               </header>
             )}
             <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
-            {footer && <div className="border-t border-white/[0.07] bg-black/20 px-5 py-3">{footer}</div>}
+            {footer && <div className="border-t border-white/[0.06] bg-white/[0.02] px-5 py-3">{footer}</div>}
           </motion.div>
         </div>
       )}
@@ -292,7 +291,7 @@ export function EmptyState({
   return (
     <div className={cx('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
       {icon && (
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-[#8b93a1]">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.025] text-[#8b93a1]">
           {icon}
         </div>
       )}
@@ -318,7 +317,7 @@ export function Field({
 }) {
   return (
     <label className={cx('block', className)}>
-      <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.14em] text-muted">{label}</span>
+      <span className="mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#7f8795]">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-[11px] text-[#6d7583]">{hint}</span>}
     </label>
@@ -326,7 +325,7 @@ export function Field({
 }
 
 export const inputClass =
-  'h-10 w-full rounded-lg border border-white/10 bg-black/35 px-3 text-[13px] text-white outline-none transition placeholder:text-[#626a78] focus:border-racing/60 focus:bg-black/50';
+  'h-10 w-full rounded-lg border border-white/[0.08] bg-[#080a0e] px-3 text-[13px] text-white outline-none transition placeholder:text-[#5f6774] focus:border-white/25 focus:bg-[#0a0d12]';
 
 export const selectClass = cx(inputClass, 'appearance-none pr-8 cursor-pointer');
 
@@ -344,14 +343,14 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={cx('inline-flex rounded-lg border border-white/[0.08] bg-black/30 p-0.5', className)}>
+          <div className={cx('inline-flex rounded-lg border border-white/[0.07] bg-black/20 p-0.5', className)}>
       {options.map((option) => (
         <button
           key={option.value}
           onClick={() => onChange(option.value)}
           className={cx(
             'focus-ring rounded-[7px] px-3 py-1.5 text-[11.5px] font-medium transition',
-            value === option.value ? 'bg-white/[0.1] text-white shadow-sm' : 'text-[#8b93a1] hover:text-white',
+            value === option.value ? 'bg-white/[0.08] text-white' : 'text-[#8b93a1] hover:text-white',
           )}
         >
           {option.label}

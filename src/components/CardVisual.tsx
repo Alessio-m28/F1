@@ -96,7 +96,7 @@ export function CardVisual({
         'group relative isolate aspect-[3/4.15] w-full select-none overflow-hidden rounded-[11px]',
         'border transition-all duration-300',
         onClick && 'cursor-pointer focus-ring',
-        interactive && onClick && 'hover:-translate-y-1 hover:shadow-[0_24px_50px_-24px_rgba(0,0,0,0.95)]',
+        interactive && onClick && 'hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-24px_rgba(0,0,0,0.9)]',
         selected && 'ring-2 ring-white/80 ring-offset-2 ring-offset-[#06070a]',
         dimmed && 'opacity-40 saturate-50',
         className,
@@ -107,7 +107,7 @@ export function CardVisual({
         className="pointer-events-none absolute inset-0 rounded-[11px]"
         style={{
           borderColor: `color-mix(in srgb, ${rarity.color} 55%, transparent)`,
-          boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.05), 0 0 0 1px color-mix(in srgb, ${rarity.color} 28%, transparent), 0 12px 34px -22px ${rarity.color}`,
+          boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.04), 0 0 0 1px color-mix(in srgb, ${rarity.color} 24%, transparent)`,
         }}
       />
 
@@ -117,8 +117,7 @@ export function CardVisual({
       </div>
 
       {/* readability gradients */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06080c] via-[#06080c]/55 to-transparent" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.06] via-transparent to-black/30" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06080c] via-[#06080c]/50 to-transparent" />
 
       {isHolo && <div className="holo pointer-events-none absolute inset-0 rounded-[11px]" style={{ opacity: 0.9 }} />}
 
@@ -167,7 +166,7 @@ export function CardVisual({
         <p className={cx('mt-0.5 truncate text-white/55', s.sub)}>{card.subtitle}</p>
 
         {size !== 'xs' && (
-          <div className={cx('mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 border-t border-white/10 pt-1.5', s.meta)}>
+          <div className={cx('mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 border-t border-white/[0.08] pt-1.5', s.meta)}>
             {metaEntries.map(([label, value]) => (
               <div key={label} className="flex items-baseline justify-between gap-1">
                 <span className="truncate font-mono uppercase tracking-wider text-white/35">{label}</span>
@@ -187,11 +186,6 @@ export function CardVisual({
         )}
       </div>
 
-      {/* bottom accent */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-[2px] opacity-80"
-        style={{ background: `linear-gradient(90deg, transparent, ${rarity.color}, transparent)` }}
-      />
     </motion.div>
   );
 }

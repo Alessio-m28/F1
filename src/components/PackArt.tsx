@@ -8,6 +8,31 @@ import { cx } from './ui';
  */
 export function PackArt({ pack, size = 'md', glowing = false }: { pack: PackConfig; size?: 'sm' | 'md' | 'lg'; glowing?: boolean }) {
   const scale = { sm: 'p-3', md: 'p-4', lg: 'p-5' }[size];
+  const background = `linear-gradient(155deg, ${pack.accent}2e 0%, #0a0c12 38%, #06070b 70%, ${pack.accent}22 100%)`;
+
+  if (size === 'sm') {
+    return (
+      <div
+        className="relative isolate flex aspect-[3/4.3] w-full items-center justify-center overflow-hidden rounded-lg border border-white/10"
+        style={{ background }}
+      >
+        <div
+          className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl"
+          style={{ background: pack.accent, opacity: 0.22 }}
+        />
+        <div className="pointer-events-none absolute inset-0 carbon opacity-30" />
+        <div
+          className="relative flex h-11 w-11 items-center justify-center rounded-lg border"
+          style={{ borderColor: `${pack.accent}55`, background: `${pack.accent}18` }}
+        >
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill={pack.accent} aria-hidden>
+            <path d="M2.2 17.4h19.6l-2.3-4.4h-7.6l-2-2.9H4.6L2.2 17.4zm4.4 2.2a1.9 1.9 0 1 0 3.8 0 1.9 1.9 0 0 0-3.8 0zm9.9 0a1.9 1.9 0 1 0 3.8 0 1.9 1.9 0 0 0-3.8 0z" />
+          </svg>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={cx(
@@ -15,9 +40,7 @@ export function PackArt({ pack, size = 'md', glowing = false }: { pack: PackConf
         scale,
         glowing && 'shadow-[0_30px_90px_-30px_rgba(255,255,255,0.35)]',
       )}
-      style={{
-        background: `linear-gradient(155deg, ${pack.accent}2e 0%, #0a0c12 38%, #06070b 70%, ${pack.accent}22 100%)`,
-      }}
+      style={{ background }}
     >
       <div
         className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full blur-2xl"

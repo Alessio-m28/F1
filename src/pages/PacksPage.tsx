@@ -56,10 +56,10 @@ export default function PacksPage() {
             return (
               <article
                 key={pack.id}
-                className="glass group relative overflow-hidden rounded-xl p-3 transition duration-300 hover:border-white/20"
+                className="glass group relative overflow-hidden rounded-xl p-3 transition duration-300 hover:border-white/15"
               >
                 <div
-                  className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-40"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-20"
                   style={{ background: pack.accent }}
                 />
                 <div className="relative flex gap-3">
@@ -71,7 +71,7 @@ export default function PacksPage() {
                       <h2 className="display text-[15px] uppercase leading-tight text-white">{pack.name}</h2>
                       <Badge tone="neutral">{pack.cards} cartes</Badge>
                     </div>
-                    <p className="mt-1 line-clamp-2-safe text-[11px] leading-snug text-muted">{pack.description}</p>
+                    <p className="mt-1 line-clamp-2-safe text-[11.5px] leading-snug text-muted">{pack.description}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-1">
                       {pack.guaranteed && (
                         <span
@@ -102,13 +102,13 @@ export default function PacksPage() {
                   </div>
                   <div className="mt-3 flex items-center gap-2">
                     <Button
-                      variant={disabled ? 'secondary' : 'primary'}
+                      variant="secondary"
                       size="sm"
                       className="flex-1"
                       disabled={disabled}
                       onClick={() => setActivePack(pack.id)}
                     >
-                      <Package className="h-3.5 w-3.5" />
+                      <Package className={cx('h-3.5 w-3.5', !disabled && 'text-racing')} />
                       {disabled ? 'Timer en cours' : 'Ouvrir'}
                     </Button>
                     <button

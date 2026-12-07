@@ -82,12 +82,10 @@ export default function HomePage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-4">
           <section className="glass relative overflow-hidden rounded-xl p-5 sm:p-6">
-            <div className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-racing/20 blur-3xl" />
-            <div className="pointer-events-none absolute inset-0 carbon opacity-30" />
-            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="eyebrow">Valeur estimée de la collection</p>
-                <p className="num mt-2 text-[36px] leading-none text-white sm:text-[44px]">{formatCredits(value)}</p>
+                <p className="num mt-2 text-[34px] leading-none text-white sm:text-[40px]">{formatCredits(value)}</p>
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-[11.5px] text-muted">
                   <span>{formatNumber(state.collection.length)} cartes</span>
                   <span className="text-white/20">·</span>
@@ -124,7 +122,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="relative mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <MiniStat icon={<Coins className="h-3.5 w-3.5" />} label="Portefeuille" value={formatCredits(state.credits)} to="/market" />
               <MiniStat icon={<Package className="h-3.5 w-3.5" />} label="Boosters" value={`${state.packs.available} / 20`} to="/packs" />
               <MiniStat icon={<Layers className="h-3.5 w-3.5" />} label="Uniques" value={formatNumber(stats.unique)} to="/collection" />
@@ -173,7 +171,7 @@ export default function HomePage() {
                       {event.kind === 'wallet' && <Coins className="h-3 w-3" />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11.5px] leading-snug text-[#c3c9d6]">{event.text}</p>
+                      <p className="text-[12px] leading-snug text-[#c3c9d6]">{event.text}</p>
                       <p className="mt-0.5 font-mono text-[9px] text-[#5f6774]">{timeAgo(event.at)}</p>
                     </div>
                   </div>
@@ -355,7 +353,7 @@ function MiniStat({ icon, label, value, to }: { icon: React.ReactNode; label: st
   return (
     <Link
       to={to}
-      className="focus-ring group rounded-lg border border-white/[0.06] bg-black/20 p-2.5 transition hover:border-white/15 hover:bg-white/[0.04]"
+      className="focus-ring group rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition hover:border-white/12 hover:bg-white/[0.04]"
     >
       <div className="flex items-center gap-1.5 text-[#6f7887]">
         {icon}
@@ -368,7 +366,7 @@ function MiniStat({ icon, label, value, to }: { icon: React.ReactNode; label: st
 
 function MarketMetric({ label, value, tone = 'muted' }: { label: string; value: string; tone?: 'muted' | 'up' | 'down' }) {
   return (
-    <div className="px-3 py-3">
+    <div className="px-4 py-3.5">
       <p className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-[#6f7887]">{label}</p>
       <p className={cx('num mt-1 text-[13px]', tone === 'up' ? 'text-[#68e28b]' : tone === 'down' ? 'text-[#ff8b82]' : 'text-white')}>
         {value}

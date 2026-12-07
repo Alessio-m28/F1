@@ -61,9 +61,9 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #262c37;
+    background: #2a303b;
     border-radius: 99px;
-    border: 2px solid #06070a;
+    border: 2px solid #08090c;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: #39414f;
@@ -73,9 +73,8 @@
 @layer components {
   .app-bg {
     background:
-      radial-gradient(1100px 620px at 14% -10%, rgba(225, 6, 0, 0.14), transparent 62%),
-      radial-gradient(900px 560px at 92% 4%, rgba(88, 120, 255, 0.09), transparent 60%),
-      radial-gradient(700px 500px at 60% 110%, rgba(225, 6, 0, 0.06), transparent 60%),
+      radial-gradient(860px 480px at 12% -14%, rgba(225, 6, 0, 0.09), transparent 62%),
+      radial-gradient(720px 440px at 94% -8%, rgba(88, 120, 255, 0.045), transparent 64%),
       var(--color-ink-900);
   }
   .grain::after {
@@ -84,20 +83,20 @@
     inset: 0;
     pointer-events: none;
     z-index: 1;
-    opacity: 0.28;
+    opacity: 0.07;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
     mix-blend-mode: overlay;
   }
   .glass {
-    background: linear-gradient(155deg, rgba(24, 29, 38, 0.82), rgba(10, 12, 17, 0.9));
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    backdrop-filter: blur(18px) saturate(120%);
-    -webkit-backdrop-filter: blur(18px) saturate(120%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.006)), #0b0e13;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(10px) saturate(108%);
+    -webkit-backdrop-filter: blur(10px) saturate(108%);
   }
   .glass-soft {
-    background: rgba(255, 255, 255, 0.032);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(6px);
   }
   .hairline {
     border-color: rgba(255, 255, 255, 0.07);
@@ -109,10 +108,11 @@
   }
   .eyebrow {
     font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.22em;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #7f8796;
+    color: #848c9a;
   }
   .num {
     font-family: var(--font-mono);
@@ -121,8 +121,8 @@
   }
   .red-glow {
     box-shadow:
-      0 0 0 1px rgba(225, 6, 0, 0.35),
-      0 10px 40px -12px rgba(225, 6, 0, 0.55);
+      0 0 0 1px rgba(225, 6, 0, 0.26),
+      0 8px 24px -16px rgba(225, 6, 0, 0.5);
   }
   .sheen {
     position: relative;
@@ -148,8 +148,8 @@
   }
   .carbon {
     background-image:
-      linear-gradient(27deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(-27deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      linear-gradient(27deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(-27deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
     background-size: 9px 9px;
   }
   .focus-ring:focus-visible {

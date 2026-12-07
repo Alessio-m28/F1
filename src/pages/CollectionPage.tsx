@@ -172,8 +172,8 @@ export default function CollectionPage() {
           </div>
 
           <div className="glass mb-4 rounded-xl p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[160px] flex-1">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
+              <div className="relative col-span-2 sm:col-span-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6f7887]" />
                 <input
                   value={query}
@@ -183,19 +183,19 @@ export default function CollectionPage() {
                   aria-label="Rechercher dans la collection"
                 />
               </div>
-              <select value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | 'all')} className={cx(selectClass, 'w-auto min-w-[130px]')} aria-label="Catégorie">
+              <select value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | 'all')} className={selectClass} aria-label="Catégorie">
                 <option value="all">Toutes catégories</option>
                 {(['driver', 'team', 'circuit', 'livery', 'meme'] as CategoryKey[]).map((c) => (
                   <option key={c} value={c}>{categoryLabel(c)}</option>
                 ))}
               </select>
-              <select value={team} onChange={(e) => setTeam(e.target.value)} className={cx(selectClass, 'w-auto min-w-[130px]')} aria-label="Écurie">
+              <select value={team} onChange={(e) => setTeam(e.target.value)} className={selectClass} aria-label="Écurie">
                 <option value="all">Toutes écuries</option>
                 {FACETS.teams.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
               </select>
-              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={cx(selectClass, 'w-auto min-w-[120px]')} aria-label="Tri">
+              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={cx(selectClass, 'col-span-2 sm:col-span-1')} aria-label="Tri">
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
@@ -430,12 +430,12 @@ export default function CollectionPage() {
 
 function Stat({ label, value, accent }: { label: string; value: string; accent: string }) {
   return (
-    <div className="glass rounded-lg p-2.5">
-      <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#6f7887]">{label}</p>
-      <p className="num mt-1 truncate text-[13px] text-white" style={{ borderColor: accent }}>
-        {value}
+    <div className="glass rounded-lg p-3">
+      <p className="flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.12em] text-[#78808e]">
+        <span className="h-1 w-1 rounded-full" style={{ background: accent }} />
+        {label}
       </p>
-      <div className="mt-1.5 h-[2px] w-6 rounded-full" style={{ background: accent }} />
+      <p className="num mt-1.5 truncate text-[15px] text-white">{value}</p>
     </div>
   );
 }

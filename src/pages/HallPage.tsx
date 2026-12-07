@@ -176,9 +176,9 @@ function Stat({ label, value, icon }: { label: string; value: string; icon: Reac
     <div className="glass rounded-lg p-3">
       <div className="flex items-center gap-1.5 text-[#6f7887]">
         {icon}
-        <span className="font-mono text-[8px] uppercase tracking-[0.14em]">{label}</span>
+        <span className="font-mono text-[8.5px] uppercase tracking-[0.1em]">{label}</span>
       </div>
-      <p className="num mt-1.5 text-[14px] text-white">{value}</p>
+      <p className="num mt-1.5 text-[15px] text-white">{value}</p>
     </div>
   );
 }
