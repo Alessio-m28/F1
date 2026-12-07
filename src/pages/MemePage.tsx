@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Laugh, Search, Sparkles, Star } from 'lucide-react';
+import { Laugh, Package, Search, Sparkles, Star } from 'lucide-react';
 import { CATALOG, cardSearchText } from '../data/catalog';
 import { memes } from '../data/memes';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
@@ -50,7 +50,7 @@ export default function MemePage() {
             to="/packs"
             className="focus-ring inline-flex h-10 items-center gap-2 rounded-lg bg-gradient-to-b from-[#47d16c] to-[#1c7a3a] px-4 text-[13px] font-medium text-white transition hover:brightness-110"
           >
-            <Laugh className="h-4 w-4" /> Ouvrir un booster Meme
+            <Package className="h-4 w-4" /> Voir le booster
           </Link>
         }
       />

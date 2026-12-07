@@ -208,7 +208,7 @@ export default function SettingsPage() {
             <div className="grid gap-2 sm:grid-cols-3">
               <InfoTile icon={<Check className="h-3.5 w-3.5" />} label="Intervalle" value="1 / 5 minutes" />
               <InfoTile icon={<Check className="h-3.5 w-3.5" />} label="Réserve" value={`${PACK_TIMER.maxAvailable} max`} />
-              <InfoTile icon={<Check className="h-3.5 w-3.5" />} label="Séries" value={`${PACK_LIST.length} boosters`} />
+              <InfoTile icon={<Check className="h-3.5 w-3.5" />} label="Type" value={`${PACK_LIST.length} booster`} />
             </div>
             <div className="mt-4 overflow-hidden rounded-lg border border-white/[0.07]">
               <table className="w-full text-[10.5px]">
@@ -237,7 +237,7 @@ export default function SettingsPage() {
               </table>
             </div>
             <p className="mt-2 text-[10px] text-[#5f6774]">
-              Les probabilités complètes sont visibles sur chaque booster dans Boosters et configurables dans{' '}
+              Les probabilités complètes sont visibles sur le booster dans Boosters et configurables dans{' '}
               <code className="text-white/60">src/data/packs.ts</code>.
             </p>
           </Panel>

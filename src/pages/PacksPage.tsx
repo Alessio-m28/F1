@@ -35,8 +35,8 @@ export default function PacksPage() {
     <div>
       <PageHeader
         eyebrow="Boosters"
-        title="Boosters"
-        description={`${PACK_LIST.length} séries, ${totalCards.toLocaleString('fr-FR')} cartes possibles. Une ouverture gratuite toutes les 5 minutes, jusqu'à ${PACK_TIMER.maxAvailable} en réserve.`}
+        title="Booster"
+        description={`${PACK_LIST.length} série${PACK_LIST.length > 1 ? 's' : ''}, ${totalCards.toLocaleString('fr-FR')} cartes possibles. Une ouverture gratuite toutes les 5 minutes, jusqu'à ${PACK_TIMER.maxAvailable} en réserve.`}
         actions={
           <>
             <Button variant="secondary" onClick={() => setRulesOpen(true)}>
@@ -50,7 +50,7 @@ export default function PacksPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="stagger-in grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger-in grid gap-4 sm:max-w-[560px]">
           {PACK_LIST.map((pack) => {
             const disabled = state.packs.available <= 0;
             return (
@@ -132,7 +132,7 @@ export default function PacksPage() {
             <ul className="space-y-2.5 text-[11.5px] leading-relaxed text-muted">
               <Rule index="01">1 ouverture gratuite toutes les 5 minutes, calculée depuis un timestamp sauvegardé.</Rule>
               <Rule index="02">Réserve maximum de 20 ouvertures. Une fois pleine, le compteur s'arrête.</Rule>
-              <Rule index="03">Chaque booster consomme 1 ouverture, quelle que soit la série choisie.</Rule>
+              <Rule index="03">Chaque ouverture consomme 1 crédit de booster.</Rule>
               <Rule index="04">Toutes les cartes obtenues sont enregistrées immédiatement dans votre collection.</Rule>
               <Rule index="05">Le timer continue même navigateur fermé : revenez plus tard pour cumuler.</Rule>
             </ul>
@@ -160,8 +160,8 @@ export default function PacksPage() {
         {recent.length === 0 ? (
           <EmptyState
             icon={<Package className="h-6 w-6" />}
-            title="Pas encore de booster ouvert"
-            description="Choisissez une série ci-dessus. Les cartes apparaîtront une par une avec un effet propre à leur rareté."
+                            title="Pas encore de booster ouvert"
+                description="Ouvrez le booster ci-dessus. Les cartes apparaîtront une par une avec un effet propre à leur rareté."
           />
         ) : (
           <div className="space-y-4">
@@ -254,8 +254,8 @@ export default function PacksPage() {
           <div className="rounded-lg border border-white/[0.07] bg-black/25 p-3">
             <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#6f7887]">Astuce</p>
             <p className="mt-1.5 text-[11.5px]">
-              Le <strong className="text-white">Booster Champions</strong> ne contient que des champions du monde :
-              idéale pour compléter l'objectif « Tous les champions du monde ».
+              Le <strong className="text-white">Booster Classique</strong> couvre les pilotes, écuries, circuits et
+              livrées : une seule série pour bâtir toute votre collection.
             </p>
           </div>
           <Link to="/settings" className={cx(btnClass('secondary', 'md'), 'inline-flex')} onClick={() => setRulesOpen(false)}>

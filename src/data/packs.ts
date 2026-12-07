@@ -201,7 +201,12 @@ export const PACKS: Record<PackId, PackConfig> = {
   },
 };
 
-export const PACK_LIST: PackConfig[] = Object.values(PACKS);
+/**
+ * Boosters offered to the player. The other definitions stay available for
+ * save compatibility and for reading old opening history, but the game now
+ * only sells the Classic booster.
+ */
+export const PACK_LIST: PackConfig[] = [PACKS.classic];
 
 export const rarityOddsRows = (pack: PackConfig) =>
   (Object.keys(pack.odds) as RarityKey[])
@@ -211,7 +216,7 @@ export const rarityOddsRows = (pack: PackConfig) =>
 /** Verify the pack table is internally consistent (used by tests/dev checks). */
 export function validatePackOdds(): string[] {
   const errors: string[] = [];
-  for (const pack of PACK_LIST) {
+  for (const pack of Object.values(PACKS)) {
     const total = Object.values(pack.odds).reduce((sum, v) => sum + v, 0);
     if (Math.abs(total - 100) > 0.001) {
       errors.push(`${pack.id}: odds sum to ${total}, expected 100`);
