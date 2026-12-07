@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
   Coins,
   Gavel,
   Home,
+  Image as ImageIcon,
   Layers,
   Laugh,
+  LayoutGrid,
   LineChart,
-  Menu,
   Package,
   Search,
   Settings,
@@ -38,10 +39,20 @@ const NAV = [
 
 const MOBILE_NAV = [
   { to: '/', label: 'Accueil', icon: Home, end: true },
-  { to: '/packs', label: 'Boosters', icon: Package },
-  { to: '/collection', label: 'Collection', icon: Layers },
+  { to: '/collection', label: 'Cartes', icon: Layers },
+  { to: '/packs', label: 'Jouer', icon: Package, primary: true },
   { to: '/market', label: 'Marché', icon: ShoppingBag },
+  { label: 'Plus', icon: LayoutGrid, more: true },
+];
+
+const MORE_NAV = [
   { to: '/auctions', label: 'Enchères', icon: Gavel },
+  { to: '/trading', label: 'Échanges', icon: ArrowLeftRight },
+  { to: '/stats', label: 'Stats', icon: LineChart },
+  { to: '/hall', label: 'Panthéon', icon: Trophy },
+  { to: '/memes', label: 'Memes', icon: Laugh },
+  { to: '/settings', label: 'Réglages', icon: Settings },
+  { to: '/credits', label: 'Crédits', icon: ImageIcon },
 ];
 
 function Logo({ compact = false }: { compact?: boolean }) {
@@ -74,7 +85,7 @@ function PackPill() {
   return (
     <Link
       to="/packs"
-      className="focus-ring group flex h-8 items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 transition hover:bg-white/[0.06]"
+      className="focus-ring group flex h-9 items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 transition hover:bg-white/[0.06] sm:h-8"
       title="Boosters disponibles et prochaine ouverture"
     >
       <span className="relative flex h-6 w-6 items-center justify-center">
@@ -100,7 +111,7 @@ function WalletPill() {
   const { state } = useGame();
   return (
     <div
-      className="flex h-8 items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5"
+      className="flex h-9 items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 sm:h-8"
       title="Votre portefeuille F1 Credits"
     >
       <Coins className="h-4 w-4 text-[#ffcc4d]" />
@@ -110,22 +121,12 @@ function WalletPill() {
 }
 
 export function Layout() {
-  const location = useLocation();
   const navigate = useNavigate();
-  const [drawer, setDrawer] = useState(false);
+  const { pathname } = useLocation();
+  const moreActive = MORE_NAV.some((item) => pathname === item.to);
+  const [more, setMore] = useState(false);
   const [search, setSearch] = useState('');
   const { state } = useGame();
-
-  useEffect(() => {
-    setDrawer(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (!drawer) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false);
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [drawer]);
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,11 +138,8 @@ export function Layout() {
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between px-4">
+      <div className="flex h-16 items-center px-4">
         <Logo />
-        <button className="focus-ring rounded-md p-1 text-muted lg:hidden" onClick={() => setDrawer(false)} aria-label="Fermer le menu">
-          <X className="h-5 w-5" />
-        </button>
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-2">
@@ -180,35 +178,18 @@ export function Layout() {
   );
 
   return (
-    <div className="app-bg grain min-h-screen">
-      <div className="relative z-[2] flex min-h-screen">
+    <div className="app-bg grain min-h-dvh">
+      <div className="relative z-[2] flex min-h-dvh">
         {/* desktop sidebar */}
         <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 border-r border-white/[0.05] bg-[#090b10] lg:block">
           {sidebar}
         </aside>
 
-        {/* mobile drawer */}
-        {drawer && (
-          <div className="fixed inset-0 z-[70] lg:hidden">
-            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setDrawer(false)} />
-            <aside className="absolute left-0 top-0 h-full w-[280px] border-r border-white/10 bg-[#080a0e] shadow-2xl">
-              {sidebar}
-            </aside>
-          </div>
-        )}
-
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-[50] border-b border-white/[0.05] bg-[#080a0e]/85 backdrop-blur-xl">
-            <div className="flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-5">
-              <button
-                className="focus-ring -ml-1 rounded-lg p-2 text-[#c3c9d6] hover:bg-white/[0.06] lg:hidden"
-                onClick={() => setDrawer(true)}
-                aria-label="Ouvrir le menu"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-              <div className="lg:hidden">
-                <Logo compact />
+          <header className="sticky top-0 z-[50] border-b border-white/[0.05] bg-[#080a0e]/88 pt-safe backdrop-blur-xl">
+            <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5">
+              <div className="min-w-0 lg:hidden">
+                <Logo />
               </div>
 
               <form onSubmit={submitSearch} className="relative ml-1 hidden max-w-xs flex-1 md:block">
@@ -236,7 +217,7 @@ export function Layout() {
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
+          <main className="mx-auto w-full max-w-[1480px] flex-1 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
             <Outlet />
           </main>
 
@@ -254,29 +235,123 @@ export function Layout() {
         </div>
       </div>
 
-      {/* mobile nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/[0.06] bg-[#090b10]/95 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-5 px-1 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5">
-          {MOBILE_NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                cx(
-                  'flex flex-col items-center gap-1 rounded-lg py-1.5 text-[9.5px] transition',
-                  isActive ? 'text-white' : 'text-[#6f7887]',
-                )
-              }
+      {/* mobile menu sheet */}
+      {more && (
+        <div className="fixed inset-0 z-[75] lg:hidden">
+          <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setMore(false)} />
+          <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-white/10 bg-[#080a0e] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15" />
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <p className="eyebrow">Menu du jeu</p>
+                <h2 className="display mt-1 text-[24px] uppercase leading-none text-white">Tout F1 Legends</h2>
+              </div>
+              <button
+                onClick={() => setMore(false)}
+                className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 text-white/60"
+                aria-label="Fermer le menu"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-white/[0.07] bg-white/[0.025] p-3">
+              <div>
+                <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#6f7887]">Crédits</p>
+                <p className="num mt-1 truncate text-[14px] text-white">{formatCredits(state.credits)}</p>
+              </div>
+              <div>
+                <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#6f7887]">Cartes</p>
+                <p className="num mt-1 truncate text-[14px] text-white">{state.collection.length}</p>
+              </div>
+              <div>
+                <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#6f7887]">Boosters</p>
+                <p className="num mt-1 truncate text-[14px] text-white">{state.packs.available}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {MORE_NAV.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMore(false)}
+                  className="focus-ring flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-1 text-[10px] text-[#c3c9d6] transition active:scale-[0.98] active:bg-white/[0.06]"
+                >
+                  <item.icon className="h-5 w-5 text-[#8b93a1]" />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              ))}
+            </div>
+
+            <Link
+              to="/collection"
+              onClick={() => setMore(false)}
+              className="mt-3 flex items-center justify-between rounded-xl border border-racing/30 bg-racing/[0.08] px-4 py-3 text-[12px] text-white"
             >
-              {({ isActive }) => (
-                <>
-                  <item.icon className={cx('h-[18px] w-[18px]', isActive ? 'text-racing' : 'text-[#6f7887]')} />
-                  <span className={cx(isActive && 'font-medium')}>{item.label}</span>
-                </>
-              )}
-            </NavLink>
-          ))}
+              <span className="flex items-center gap-2"><Layers className="h-4 w-4 text-racing" /> Ouvrir ma collection complète</span>
+              <span className="num text-[11px] text-white/50">{state.collection.length}</span>
+            </Link>
+
+            <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-[#565e6b]">
+              Sauvegarde locale · jeu hors ligne
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* mobile nav */}
+      <nav className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/[0.07] bg-[#090b10]/96 pb-safe backdrop-blur-xl lg:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-5 items-end px-1 pt-1.5">
+          {MOBILE_NAV.map((item) => {
+            if (item.more) {
+              return (
+                <button
+                  key="more"
+                  onClick={() => setMore(true)}
+                  className={cx(
+                    'focus-ring flex min-h-[54px] flex-col items-center justify-end gap-1 rounded-lg pb-1.5 text-[9px] transition-colors',
+                    moreActive ? 'text-white' : 'text-[#6f7887]',
+                  )}
+                  aria-label="Ouvrir tout le menu"
+                >
+                  <item.icon className={cx('h-[19px] w-[19px]', moreActive && 'text-racing')} />
+                  <span className={cx(moreActive && 'font-semibold')}>{item.label}</span>
+                </button>
+              );
+            }
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to!}
+                end={item.end}
+                className={({ isActive }) =>
+                  cx(
+                    'focus-ring relative flex min-h-[54px] flex-col items-center justify-end gap-1 rounded-lg pb-1.5 text-[9px] transition-colors',
+                    isActive ? 'text-white' : 'text-[#6f7887]',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {item.primary ? (
+                      <span
+                        className={cx(
+                          'absolute -top-4 flex h-11 w-11 items-center justify-center rounded-full border-[4px] border-[#090b10] shadow-[0_8px_20px_-8px_rgba(225,6,0,0.9)] transition-transform active:scale-95',
+                          isActive ? 'bg-racing' : 'bg-[#1a1e27]',
+                        )}
+                      >
+                        <item.icon className={cx('h-5 w-5', isActive ? 'text-white' : 'text-racing')} />
+                      </span>
+                    ) : (
+                      <item.icon className={cx('h-[19px] w-[19px]', isActive ? 'text-racing' : 'text-[#6f7887]')} />
+                    )}
+                    <span className={cx(isActive && 'font-semibold', item.primary && 'mt-6')}>{item.label}</span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
         </div>
       </nav>
     </div>
@@ -336,13 +411,13 @@ export function PageHeader({
 }) {
   const showEyebrow = Boolean(eyebrow && eyebrow.trim().toLowerCase() !== title.trim().toLowerCase());
   return (
-    <div className={cx('mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between', className)}>
+    <div className={cx('mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between', className)}>
       <div className="min-w-0">
         {showEyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <h1 className="display text-[27px] leading-none tracking-tight text-white sm:text-[33px]">{title}</h1>
-        {description && <p className="mt-2.5 max-w-xl text-[13px] leading-relaxed text-[#8b93a1]">{description}</p>}
+        <h1 className="display text-[25px] leading-none tracking-tight text-white sm:text-[33px]">{title}</h1>
+        {description && <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#8b93a1] sm:mt-2.5">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
     </div>
   );
 }

@@ -113,7 +113,7 @@ export default function PacksPage() {
                     </Button>
                     <button
                       onClick={() => setOddsPack(pack)}
-                      className="focus-ring flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-[#8b93a1] transition hover:text-white"
+                      className="focus-ring flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-[#8b93a1] transition hover:text-white sm:h-8 sm:w-8"
                       aria-label={`Probabilités ${pack.name}`}
                       title="Voir les probabilités"
                     >
@@ -176,7 +176,7 @@ export default function PacksPage() {
                     {open.cards.length} cartes
                   </span>
                 </div>
-                <div className="grid grid-cols-5 gap-2">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {open.cards.map((card, i) => (
                     <Link key={`${open.id}-${card.id}-${i}`} to={`/card/${card.id}`} className="focus-ring">
                       <CardVisual card={card} size="xs" />

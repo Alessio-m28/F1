@@ -188,7 +188,7 @@ export default function MarketPage() {
                   onChange={(e) => setMinPrice(e.target.value)}
                   type="number"
                   placeholder="min"
-                  className={cx(inputClass, 'h-8 w-20 text-[11px]')}
+                  className={cx(inputClass, 'h-10 w-20 text-[11px] sm:h-8')}
                   aria-label="Prix minimum"
                 />
                 <span className="text-[#5f6774]">–</span>
@@ -197,7 +197,7 @@ export default function MarketPage() {
                   onChange={(e) => setMaxPrice(e.target.value)}
                   type="number"
                   placeholder="max"
-                  className={cx(inputClass, 'h-8 w-20 text-[11px]')}
+                  className={cx(inputClass, 'h-10 w-20 text-[11px] sm:h-8')}
                   aria-label="Prix maximum"
                 />
               </div>

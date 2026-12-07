@@ -111,14 +111,14 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       />
       <button
         onClick={onClose}
-        className="focus-ring absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-white/70 transition hover:text-white"
+        className="focus-ring absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-white/70 transition hover:text-white sm:right-4 sm:top-4"
         aria-label="Fermer"
       >
         <X className="h-4 w-4" />
       </button>
 
       {phase !== 'summary' && (
-        <div className="absolute inset-x-0 top-5 z-20 flex justify-center">
+        <div className="absolute inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-20 flex justify-center px-14 sm:top-5">
           <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/60">
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: pack.accent }} />
             {pack.name}
@@ -131,7 +131,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
         </div>
       )}
 
-      <div className="relative z-10 flex h-full flex-col items-center justify-center px-4 py-16">
+      <div className="relative z-10 flex h-full flex-col items-center justify-center overflow-y-auto px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-20 sm:px-4 sm:py-16">
         <AnimatePresence mode="wait">
           {phase === 'pack' && (
             <motion.div
@@ -156,7 +156,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
               </motion.button>
 
               <p className="mt-7 text-center text-[12px] text-white/60">
-                Cliquez sur le booster pour l'ouvrir
+                Touchez le booster pour l'ouvrir
               </p>
               <div className="mt-3 flex items-center gap-3">
                 <Button variant="primary" size="lg" onClick={start} className="animate-pulse-ring">
@@ -285,11 +285,11 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 </p>
               </motion.div>
 
-              <div className="mt-5 flex items-center gap-2">
-                <Button variant="secondary" size="md" onClick={skipToSummary}>
+              <div className="mt-5 flex w-full max-w-[300px] items-center justify-center gap-2">
+                <Button variant="secondary" size="md" onClick={skipToSummary} className="flex-1">
                   Résumé
                 </Button>
-                <Button variant="primary" size="md" onClick={advance}>
+                <Button variant="primary" size="md" onClick={advance} className="flex-1">
                   {index + 1 >= cards.length ? 'Terminer' : 'Carte suivante'}
                   <ChevronRight className="h-4 w-4" />
                 </Button>
@@ -329,7 +329,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 ))}
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+              <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button
                   variant="primary"
                   onClick={() => {
@@ -338,16 +338,17 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     setPhase('pack');
                   }}
                   disabled={state.packs.available <= 0}
+                  className="w-full sm:w-auto"
                 >
                   <Package className="h-4 w-4" /> Ouvrir un autre booster
                   {state.packs.available > 0 && <span className="num text-white/70">({state.packs.available})</span>}
                 </Button>
-                <Link to="/collection" onClick={onClose}>
-                  <Button variant="secondary">
+                <Link to="/collection" onClick={onClose} className="w-full sm:w-auto">
+                  <Button variant="secondary" className="w-full sm:w-auto">
                     <Layers className="h-4 w-4" /> Voir ma collection
                   </Button>
                 </Link>
-                <Button variant="ghost" onClick={onClose}>
+                <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto">
                   Fermer <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>

@@ -59,7 +59,7 @@ export function CardVisual({
   const rotateY = useSpring(useTransform(px, [-1, 1], [-9, 9]), { stiffness: 220, damping: 22 });
 
   const handleMove = (e: React.PointerEvent) => {
-    if (!tilt || !ref.current) return;
+    if (!tilt || !ref.current || e.pointerType === 'touch') return;
     const rect = ref.current.getBoundingClientRect();
     px.set(((e.clientX - rect.left) / rect.width) * 2 - 1);
     py.set(((e.clientY - rect.top) / rect.height) * 2 - 1);

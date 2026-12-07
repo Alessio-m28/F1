@@ -69,10 +69,10 @@ export default function HomePage() {
         description="Votre garage de collectionneur : boosters, portefeuille et activité du marché local en un coup d'œil."
         actions={
           <>
-            <Link to="/packs" className={btnClass('primary', 'md')}>
+            <Link to="/packs" className={cx(btnClass('primary', 'md'), 'flex-1 sm:flex-none')}>
               <Package className="h-4 w-4" /> Ouvrir un booster
             </Link>
-            <Link to="/stats" className={btnClass('secondary', 'md')}>
+            <Link to="/stats" className={cx(btnClass('secondary', 'md'), 'flex-1 sm:flex-none')}>
               <LineChart className="h-4 w-4" /> Marché
             </Link>
           </>
@@ -94,7 +94,7 @@ export default function HomePage() {
                   <span>{stats.duplicates} doublons</span>
                 </p>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end">
                 <div className="text-right">
                   <p className="eyebrow">Catalogue complété</p>
                   <p className="num mt-1 text-[22px] text-white">{(stats.pct * 100).toFixed(1)} %</p>
@@ -229,7 +229,7 @@ export default function HomePage() {
                 }
               />
             ) : (
-              <div className="grid grid-cols-3 gap-2.5 p-3 sm:grid-cols-6 sm:gap-3 sm:p-4">
+              <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-6 sm:gap-3 sm:p-4">
                 {latest.map((card, i) => (
                   <Link key={`${card.id}-${i}`} to={`/card/${card.id}`} className="focus-ring block rounded-lg">
                     <CardVisual card={card} size="sm" price={priceOf(card, ctx)} />

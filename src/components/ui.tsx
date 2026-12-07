@@ -23,10 +23,10 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export function btnClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', full = false): string {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-200 focus-ring disabled:cursor-not-allowed disabled:opacity-40 select-none';
+    'inline-flex touch-manipulation items-center justify-center gap-2 rounded-lg font-medium transition-all duration-200 focus-ring disabled:cursor-not-allowed disabled:opacity-40 select-none';
   const sizes: Record<ButtonSize, string> = {
-    sm: 'h-8 px-3 text-[12px]',
-    md: 'h-10 px-4 text-[13px]',
+    sm: 'h-11 px-3 text-[12px] sm:h-8',
+    md: 'h-11 px-4 text-[13px] sm:h-10',
     lg: 'h-12 px-6 text-sm',
   };
   const variants: Record<ButtonVariant, string> = {
@@ -172,7 +172,7 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             className={cx(
-              'glass relative z-10 w-full overflow-hidden rounded-t-2xl outline-none sm:rounded-xl',
+              'glass relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl outline-none sm:max-h-[86dvh] sm:rounded-xl',
               widths[size],
             )}
             initial={{ opacity: 0, y: 28, scale: 0.985 }}
@@ -181,12 +181,12 @@ export function Modal({
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
           >
             {(title || dismissable) && (
-              <header className="flex items-start justify-between gap-4 border-b border-white/[0.07] px-5 py-4">
+              <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.07] px-4 py-3.5 sm:px-5 sm:py-4">
                 <div className="text-[15px] font-semibold text-white">{title}</div>
                 {dismissable && (
                   <button
                     onClick={onClose}
-                    className="focus-ring -mr-1 rounded-md p-1 text-muted transition hover:bg-white/10 hover:text-white"
+                    className="focus-ring -mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white"
                     aria-label="Fermer"
                   >
                     <X className="h-4 w-4" />
@@ -194,8 +194,12 @@ export function Modal({
                 )}
               </header>
             )}
-            <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
-            {footer && <div className="border-t border-white/[0.06] bg-white/[0.02] px-5 py-3">{footer}</div>}
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
+            {footer && (
+              <div className="shrink-0 border-t border-white/[0.06] bg-white/[0.02] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pb-3">
+                {footer}
+              </div>
+            )}
           </motion.div>
         </div>
       )}
@@ -236,7 +240,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[95] flex flex-col items-center gap-2 px-4 sm:bottom-6 sm:items-end">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[95] flex flex-col items-center gap-2 px-4 sm:bottom-6 sm:items-end">
         <AnimatePresence>
           {items.map((t) => (
             <motion.div
@@ -325,7 +329,7 @@ export function Field({
 }
 
 export const inputClass =
-  'h-10 w-full rounded-lg border border-white/[0.08] bg-[#080a0e] px-3 text-[13px] text-white outline-none transition placeholder:text-[#5f6774] focus:border-white/25 focus:bg-[#0a0d12]';
+  'h-11 w-full touch-manipulation rounded-lg border border-white/[0.08] bg-[#080a0e] px-3 text-[13px] text-white outline-none transition placeholder:text-[#5f6774] focus:border-white/25 focus:bg-[#0a0d12] sm:h-10';
 
 export const selectClass = cx(inputClass, 'appearance-none pr-8 cursor-pointer');
 
@@ -343,13 +347,13 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-          <div className={cx('inline-flex rounded-lg border border-white/[0.07] bg-black/20 p-0.5', className)}>
+          <div className={cx('inline-flex max-w-full touch-manipulation overflow-x-auto rounded-lg border border-white/[0.07] bg-black/20 p-0.5', className)}>
       {options.map((option) => (
         <button
           key={option.value}
           onClick={() => onChange(option.value)}
           className={cx(
-            'focus-ring rounded-[7px] px-3 py-1.5 text-[11.5px] font-medium transition',
+            'focus-ring min-h-11 shrink-0 rounded-[7px] px-3 py-2 text-[11.5px] font-medium transition sm:min-h-0 sm:py-1.5',
             value === option.value ? 'bg-white/[0.08] text-white' : 'text-[#8b93a1] hover:text-white',
           )}
         >

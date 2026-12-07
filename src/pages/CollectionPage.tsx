@@ -313,7 +313,7 @@ export default function CollectionPage() {
                               gameStore.toggleFavorite(owned.uid);
                             }}
                             className={cx(
-                              'focus-ring absolute bottom-2 right-2 z-20 flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-black/60 backdrop-blur transition',
+                              'focus-ring absolute bottom-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-black/60 backdrop-blur transition',
                               owned.favorite ? 'text-[#ffcc4d]' : 'text-white/50 hover:text-white',
                             )}
                             aria-label={owned.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}

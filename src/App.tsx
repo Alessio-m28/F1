@@ -46,7 +46,7 @@ function Boot() {
 
   if (!ready) {
     return (
-      <div className="app-bg flex min-h-screen flex-col items-center justify-center gap-5">
+      <div className="app-bg flex min-h-dvh flex-col items-center justify-center gap-5">
         <div className="relative flex h-16 w-16 items-center justify-center">
           <div className="absolute inset-0 animate-ping rounded-2xl bg-racing/20" />
           <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff1a10] to-[#8f0400] shadow-[0_16px_40px_-12px_rgba(225,6,0,0.9)]">

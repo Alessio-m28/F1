@@ -23,7 +23,11 @@
   html,
   body,
   #root {
-    height: 100%;
+    min-height: 100%;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
     margin: 0;
@@ -33,6 +37,16 @@
     font-feature-settings: 'ss01', 'cv11';
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: none;
+    overflow-x: clip;
+  }
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+    -webkit-user-drag: none;
+  }
+  img {
+    -webkit-user-drag: none;
   }
   ::selection {
     background: rgba(225, 6, 0, 0.35);
@@ -155,6 +169,12 @@
   .focus-ring:focus-visible {
     outline: 2px solid #ff2d20;
     outline-offset: 2px;
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe {
+    padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
   }
   .line-clamp-2-safe {
     display: -webkit-box;
@@ -283,6 +303,27 @@
 }
 .animate-pulse-ring {
   animation: pulse-ring 2.4s ease-out infinite;
+}
+
+/* ---- phone tuning ------------------------------------------------------- */
+
+@media (max-width: 767px) {
+  /* iOS zooms the page when a focused field is smaller than 16px. */
+  input:not([type='range']):not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .grain::after {
+    opacity: 0.045;
+  }
+  /* Keep the card shine but stop the expensive animation on small GPUs. */
+  .holo::before {
+    animation: none !important;
+  }
+  .sheen:hover::after {
+    transform: translateX(-90%);
+  }
 }
 
 /* reduced motion */
