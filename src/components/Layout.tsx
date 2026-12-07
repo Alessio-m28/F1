@@ -251,7 +251,7 @@ export function Layout() {
           <footer className="hidden border-t border-white/[0.04] px-8 py-4 text-[10px] text-[#5a6270] lg:block">
             <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2">
               <p>
-                F1 LEGENDS — jeu de collection non officiel. Données historiques compilées, aucun logo officiel.{" "}
+                F1 LEGENDS — jeu de collection non officiel. Données historiques compilées, logos utilisés pour identifier les écuries.{" "}
                 <Link to="/credits" className="underline transition hover:text-white">
                   Crédits photos
                 </Link>

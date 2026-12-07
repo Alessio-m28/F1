@@ -1,8 +1,7 @@
 # Crédits des images
 
 Toutes les images sont stockées localement dans `public/cards/`.
-Elles proviennent de Wikimedia Commons et ont été vérifiées comme réutilisables (CC0, CC BY, CC BY-SA, domaine public).
-Aucune image officielle de Formula 1, de la FIA ou d’une écurie n’est utilisée sans licence libre.
+Elles proviennent de Wikimedia Commons et ont été vérifiées comme réutilisables (CC0, CC BY, CC BY-SA, domaine public) lorsque leur licence est indiquée. Les logos d’écuries sont des marques déposées, utilisées uniquement pour identifier les constructeurs dans ce projet de fan non officiel.
 
 ## Règles
 
@@ -10,6 +9,50 @@ Aucune image officielle de Formula 1, de la FIA ou d’une écurie n’est utili
 - Les crédits (auteur, licence, source) sont affichés sur la fiche de chaque carte et sur la page « Crédits photos ».
 - Les cartes sans photo exacte utilisent un visuel d’illustration de la même catégorie ; la fiche le signale.
 - Les tracés de circuits sont des fichiers libres utilisés en `contain` pour rester lisibles.
+
+## Logos d’écuries
+
+37 logos ont été téléchargés depuis Wikipédia ou Wikimedia Commons, puis redimensionnés et convertis en PNG locaux dans `public/cards/teams/`. Les écuries sans fichier exploitable utilisent un wordmark typographique dessiné dans la carte ; aucun logo officiel n’est alors revendiqué. Les marques restent la propriété de leurs écuries.
+
+| Fichier | Écurie | Page source |
+|---|---|---|
+| `cards/teams/ferrari.png` | Ferrari | https://fr.wikipedia.org/wiki/Fichier:Scuderia_Ferrari_1950-1964_Logo.svg |
+| `cards/teams/maserati.png` | Maserati | https://commons.wikimedia.org/wiki/File:Maserati_logo_2.svg |
+| `cards/teams/alfa-romeo.png` | Alfa Romeo | https://commons.wikimedia.org/wiki/File:Alfa_Romeo_F1_Team_Stake_Logo.svg |
+| `cards/teams/cooper.png` | Cooper | https://fr.wikipedia.org/wiki/Fichier:Cooper.gif |
+| `cards/teams/gordini.png` | Gordini | https://fr.wikipedia.org/wiki/Fichier:Logo_of_Gordini.svg |
+| `cards/teams/brm.png` | BRM | https://en.wikipedia.org/wiki/File:BritishRacingMotorsLogo.png |
+| `cards/teams/vanwall.png` | Vanwall | https://fr.wikipedia.org/wiki/Fichier:Vanwall_logo.jpg |
+| `cards/teams/mercedes.png` | Mercedes | https://commons.wikimedia.org/wiki/File:Mercedes-AMG_Petronas_F1_Team_logo_(2026).svg |
+| `cards/teams/porsche.png` | Porsche | https://commons.wikimedia.org/wiki/File:Porsche_wordmark.svg |
+| `cards/teams/lotus.png` | Team Lotus | https://fr.wikipedia.org/wiki/Fichier:Lotus_Racing_logo.svg |
+| `cards/teams/aston-martin.png` | Aston Martin | https://fr.wikipedia.org/wiki/Fichier:Logo_Aston_Martin_Aramco_F1_Team_(2025).svg |
+| `cards/teams/brabham.png` | Brabham | https://fr.wikipedia.org/wiki/Fichier:Brabham_Racing_Organisation_logo.svg |
+| `cards/teams/honda.png` | Honda | https://fr.wikipedia.org/wiki/Fichier:Logo_Honda_F1_Racing.svg |
+| `cards/teams/eagle.png` | Eagle | https://fr.wikipedia.org/wiki/Fichier:EagleAAR.gif |
+| `cards/teams/mclaren.png` | McLaren | https://commons.wikimedia.org/wiki/File:McLaren_Racing_logo.png |
+| `cards/teams/matra.png` | Matra | https://fr.wikipedia.org/wiki/Fichier:Matra_Sports_logo.png |
+| `cards/teams/march.png` | March | https://fr.wikipedia.org/wiki/Fichier:March.jpg |
+| `cards/teams/tyrrell.png` | Tyrrell | https://commons.wikimedia.org/wiki/File:Tyrrell.svg |
+| `cards/teams/williams.png` | Williams | https://fr.wikipedia.org/wiki/Fichier:Logo_Atlassian_Williams_F1_Team_(2026).svg |
+| `cards/teams/shadow.png` | Shadow | https://fr.wikipedia.org/wiki/Fichier:Shadow_Racing_Cars_logo.jpg |
+| `cards/teams/ensign.png` | Ensign | https://fr.wikipedia.org/wiki/Fichier:Ensign.gif |
+| `cards/teams/penske.png` | Penske | https://commons.wikimedia.org/wiki/File:Team_Penske_logo.svg |
+| `cards/teams/hesketh.png` | Hesketh | https://fr.wikipedia.org/wiki/Fichier:Hesketh_Racing.gif |
+| `cards/teams/fittipaldi.png` | Fittipaldi | https://fr.wikipedia.org/wiki/Fichier:Copersucar.gif |
+| `cards/teams/wolf.png` | Wolf | https://fr.wikipedia.org/wiki/Fichier:Logo_wolf_racing.png |
+| `cards/teams/arrows.png` | Arrows | https://fr.wikipedia.org/wiki/Fichier:Arrows2.gif |
+| `cards/teams/benetton.png` | Benetton | https://fr.wikipedia.org/wiki/Fichier:Benetton_F1_Logo.svg |
+| `cards/teams/bar.png` | BAR | https://fr.wikipedia.org/wiki/Fichier:British_american_racing_logo.png |
+| `cards/teams/super-aguri.png` | Super Aguri | https://commons.wikimedia.org/wiki/File:Super_Aguri_logo.svg |
+| `cards/teams/toro-rosso.png` | Toro Rosso | https://fr.wikipedia.org/wiki/Fichier:Scuderia_Toro_Rosso_2018-2019_Logo.svg |
+| `cards/teams/bmw-sauber.png` | BMW Sauber | https://fr.wikipedia.org/wiki/Fichier:BMW_Sauber_F1_Team_logo.svg |
+| `cards/teams/force-india.png` | Force India | https://fr.wikipedia.org/wiki/Fichier:Force_India.svg |
+| `cards/teams/brawn-gp.png` | Brawn GP | https://commons.wikimedia.org/wiki/File:Brawngplogo.png |
+| `cards/teams/caterham.png` | Caterham | https://fr.wikipedia.org/wiki/Fichier:Caterham_F1_Team_logo_2014.png |
+| `cards/teams/haas.png` | Haas | https://commons.wikimedia.org/wiki/File:TGR_Haas_F1_Team_Logo_(2026).svg |
+| `cards/teams/racing-point.png` | Racing Point | https://commons.wikimedia.org/wiki/File:BWT_Racing_Point_Logo.svg |
+| `cards/teams/manor.png` | Manor | https://commons.wikimedia.org/wiki/File:Manor_F1_Team_logo.png |
 
 ## Images
 

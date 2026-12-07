@@ -110,8 +110,9 @@ Elle survit à la fermeture du navigateur et au redémarrage du PC, mais :
 - **Ce ne sont pas de vraies transactions entre personnes** et il n'y a pas d'argent réel.
 - Les visuels sont des **photographies Wikimedia Commons sous licence** (CC BY / CC BY-SA), créditées avec
   auteur, licence et source sur la page **Crédits photos**, ou des illustrations originales. Les cartes sans
-  photo exacte utilisent une photo d'illustration signalée sur la fiche. Aucun logo officiel ni sponsor n'est
-  reproduit graphiquement.
+  photo exacte utilisent une photo d'illustration signalée sur la fiche. Les logos d'écuries disponibles sont
+  téléchargés depuis Wikipédia / Wikimedia Commons et utilisés uniquement pour identifier les constructeurs ; les
+  écuries sans fichier exploitable reçoivent un wordmark typographique. Aucun sponsor n'est reproduit graphiquement.
 - Les données historiques sont compilées depuis des archives publiques et peuvent contenir des arrondis sur
   les périodes anciennes (voir `docs/DATA.md`).
 

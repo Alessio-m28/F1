@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { CardDef } from '../data/types';
 import { photoForCard } from '../data/photos';
+import { TEAM_LOGOS, type TeamLogo } from '../data/teamLogos';
 import { MemeArt } from './MemeArt';
 
 /**
@@ -14,6 +15,19 @@ export function CardArt({ card }: { card: CardDef }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const candidate = photoForCard(card);
   const photo = candidate && candidate.src !== failedSrc ? candidate : undefined;
+  const logo = card.category === 'team' ? TEAM_LOGOS[card.refId] : undefined;
+
+  if (logo) {
+    return (
+      <TeamLogoArt
+        logo={logo}
+        name={card.name}
+        colors={[card.theme.primary, card.theme.secondary, card.theme.accent]}
+        failed={!!logo.src && failedSrc === logo.src}
+        onError={() => logo.src && setFailedSrc(logo.src)}
+      />
+    );
+  }
 
   if (photo) {
     // Landscape car photos are letterboxed; illustrative cards use the full
@@ -50,6 +64,81 @@ export function CardArt({ card }: { card: CardDef }) {
     return <CarArt colors={[card.art.colors[0], card.art.colors[1], c]} id={id} label={card.name} />;
   }
   return <CarArt colors={[card.art.colors[0], card.art.colors[1], card.art.colors[2]]} id={id} label={card.name} sponsors={card.art.sponsors} />;
+}
+
+/* --------------------------------------------------------------- team logo */
+
+function TeamLogoArt({
+  logo,
+  name,
+  colors,
+  failed,
+  onError,
+}: {
+  logo: TeamLogo;
+  name: string;
+  colors: [string, string, string];
+  failed: boolean;
+  onError: () => void;
+}) {
+  const [primary, secondary] = colors;
+
+  if (logo.generated || !logo.src || failed) {
+    return <TeamWordmark name={name} colors={colors} />;
+  }
+
+  const light = logo.tone === 'light';
+  return (
+    <div className="relative flex h-full w-full items-start justify-center overflow-hidden bg-[#080a0e] pt-[13%]">
+      <div
+        className="absolute inset-0 opacity-80"
+        style={{
+          background: `radial-gradient(circle at 18% 4%, ${primary}66, transparent 58%), radial-gradient(circle at 92% 100%, ${secondary}4d, transparent 58%)`,
+        }}
+      />
+      <div className="absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.045)_1px,transparent_1px)] bg-[size:28px_28px] opacity-40" />
+      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/65 to-transparent" />
+      <div
+        className={`relative flex h-[47%] w-[80%] items-center justify-center rounded-xl border p-3 shadow-[0_18px_45px_rgba(0,0,0,0.45)] ${
+          light ? 'border-black/10 bg-white' : 'border-white/15 bg-[#090b10]/95'
+        }`}
+      >
+        <img
+          src={logo.src}
+          alt={logo.alt}
+          decoding="async"
+          draggable={false}
+          onError={onError}
+          className="max-h-full max-w-full object-contain"
+        />
+      </div>
+      <span className="absolute bottom-3 left-4 font-mono text-[7px] uppercase tracking-[0.28em] text-white/45">Constructeur</span>
+      <span className="absolute bottom-3 right-4 h-1.5 w-6 rounded-full" style={{ background: primary }} />
+    </div>
+  );
+}
+
+function TeamWordmark({ name, colors }: { name: string; colors: [string, string, string] }) {
+  const [primary, secondary, accent] = colors;
+  const size = name.length > 14 ? 'text-[1.35rem]' : name.length > 10 ? 'text-[1.65rem]' : 'text-[2rem]';
+  return (
+    <div className="relative flex h-full w-full flex-col justify-start overflow-hidden bg-[#080a0e] px-5 pt-[26%]">
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `radial-gradient(circle at 12% 0%, ${primary}70, transparent 60%), radial-gradient(circle at 100% 90%, ${secondary}40, transparent 58%)`,
+        }}
+      />
+      <div className="absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:24px_24px] opacity-35" />
+      <div className="absolute -right-10 -top-12 h-40 w-40 rounded-full border-[12px]" style={{ borderColor: `${accent}2e` }} />
+      <div className="relative flex items-center gap-2">
+        <span className="h-1.5 w-10 rounded-full" style={{ background: primary }} />
+        <span className="font-mono text-[7px] uppercase tracking-[0.3em] text-white/50">Écurie</span>
+      </div>
+      <p className={`relative mt-3 font-display font-bold uppercase leading-[0.9] tracking-tight text-white ${size}`}>{name}</p>
+      <p className="relative mt-3 font-mono text-[7px] uppercase tracking-[0.28em] text-white/40">Constructeur</p>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ driver */

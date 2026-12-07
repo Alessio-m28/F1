@@ -15,6 +15,7 @@ import { CARD_BY_ID, CATALOG, categoryLabel } from '../data/catalog';
 import { EDITIONS, RARITIES } from '../data/rarities';
 import { memes } from '../data/memes';
 import { photoForCard } from '../data/photos';
+import { TEAM_LOGOS } from '../data/teamLogos';
 import { CardVisual } from '../components/CardVisual';
 import { PriceChart } from '../components/PriceChart';
 import { SellCardModal } from '../components/SellCardModal';
@@ -67,6 +68,7 @@ export default function CardPage() {
   const trend = cardTrend(state, card.id, activeRange.ms, now);
   const meme = card.category === 'meme' ? memes.find((m) => m.id === card.refId) : undefined;
   const photo = photoForCard(card);
+  const logo = card.category === 'team' ? TEAM_LOGOS[card.refId] : undefined;
   const availableOwned = owned.find((o) => !committed.has(o.uid));
   const buyListing = buyId ? state.listings.find((l) => l.id === buyId) : undefined;
 
@@ -176,15 +178,33 @@ export default function CardPage() {
 
             <p className="mt-4 flex items-start gap-1.5 text-[10px] leading-relaxed text-[#5f6774]">
               <Crosshair className="mt-0.5 h-3 w-3 shrink-0" />
-              {photo
-                ? photo.illustrative
-                  ? 'Visuel d’illustration, crédité ci-dessous.'
-                  : 'Photographie sous licence, créditée ci-dessous.'
-                : 'Illustration originale générée par le jeu.'}{' '}
-              Données historiques compilées ; aucun logo officiel n'est utilisé. Les tracés de circuits sont stylisés, non
-              géoréférencés.
+              {logo
+                ? logo.generated
+                  ? 'Wordmark typographique original, sans source externe.'
+                  : 'Logo de l’écurie, source ci-dessous.'
+                : photo
+                  ? photo.illustrative
+                    ? 'Visuel d’illustration, crédité ci-dessous.'
+                    : 'Photographie sous licence, créditée ci-dessous.'
+                  : 'Illustration originale générée par le jeu.'}{' '}
+              Données historiques compilées ; les logos servent uniquement à identifier les écuries. Les tracés de circuits
+              sont stylisés, non géoréférencés.
             </p>
-            {photo && (
+            {logo && !logo.generated && logo.sourceUrl && (
+              <p className="mt-2 text-[10px] leading-relaxed text-[#7c7c85]">
+                Logo : page source sur{' '}
+                <a href={logo.sourceUrl} target="_blank" rel="noreferrer" className="underline hover:text-white">
+                  Wikipédia / Wikimedia Commons
+                </a>
+                . Marque utilisée uniquement pour identifier l’écurie.
+              </p>
+            )}
+            {logo?.generated && (
+              <p className="mt-2 text-[10px] leading-relaxed text-[#7c7c85]">
+                Logo : wordmark typographique dessiné par le jeu, aucune source externe.
+              </p>
+            )}
+            {!logo && photo && (
               <p className="mt-2 text-[10px] leading-relaxed text-[#7c7c85]">
                 {photo.illustrative ? 'Visuel d’illustration' : 'Photo'} : {photo.author}, « {photo.title} »,{' '}
                 <a href={photo.licenseUrl} target="_blank" rel="noreferrer" className="underline hover:text-white">

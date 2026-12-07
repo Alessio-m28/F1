@@ -22,11 +22,13 @@ Panthéon, saison de titre, édition limitée) **sans dupliquer ni inventer de s
    réel (ou précise qu'il s'agit d'une blague communautaire sans événement précis).
 2. **Aucune donnée présentée comme historique n'est inventée.** Les variantes réutilisent les totaux de
    carrière enregistrés (victoires, podiums, poles, titres, années).
-3. **Visuels identifiés.** Aucun logo officiel, aucune livrée reproduite comme « authentique ». Les cartes
-   utilisent des photographies Wikimedia Commons sous licence CC BY / CC BY-SA, créditées dans
-   `src/data/photos.ts` et sur la page « Crédits photos », ou des illustrations vectorielles originales
-   (casque, monoplace stylisée, tracé de circuit et 18 motifs de memes). Une carte sans photo exacte reçoit
-   une photo d'illustration de sa catégorie, signalée comme telle sur sa fiche.
+3. **Visuels identifiés.** Les cartes utilisent des photographies Wikimedia Commons sous licence CC BY / CC BY-SA,
+   créditées dans `src/data/photos.ts` et sur la page « Crédits photos », ou des illustrations vectorielles
+   originales (casque, monoplace stylisée, tracé de circuit et 18 motifs de memes). Les logos d'écuries sont des
+   marques téléchargées depuis Wikipédia / Wikimedia Commons, référencées dans `src/data/teamLogos.ts` et utilisées
+   uniquement pour identifier les constructeurs ; les écuries sans fichier exploitable reçoivent un wordmark
+   typographique. Une carte sans photo exacte reçoit une photo d'illustration de sa catégorie, signalée comme telle
+   sur sa fiche.
 4. **Tracés stylisés.** Les silhouettes de circuits sont des dessins dans une boîte 0–100, pas des données
    géographiques. L'interface l'indique (« tracé stylisé »).
 5. **Aucun historique de prix simulé.** Les graphiques n'affichent que les transactions réellement

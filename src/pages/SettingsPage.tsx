@@ -282,8 +282,9 @@ export default function SettingsPage() {
               </p>
               <p>
                 Les statistiques sont fournies à titre informatif et peuvent contenir des arrondis sur les périodes
-                anciennes. Aucun logo, photographie ou livrée protégée n'est reproduit : les visuels sont des illustrations
-                vectorielles originales.
+                anciennes. Lorsqu'un logo est disponible, il provient de Wikipédia / Wikimedia Commons et sert uniquement
+                à identifier le constructeur ; les autres écuries reçoivent un wordmark typographique. Les autres visuels
+                sont des photographies créditées ou des illustrations originales.
               </p>
               <p className="text-[10px] text-[#5f6774]">
                 Projet de fan non officiel, sans affiliation avec la FIA, la Formula One Group ou les écuries citées.
