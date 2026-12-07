@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ChevronRight, Layers, Package, Sparkles, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PACKS, type PackId } from '../data/packs';
-import { EDITIONS, RARITIES } from '../data/rarities';
+import { EDITIONS, RARITIES, rarityAtLeast } from '../data/rarities';
 import type { CardDef } from '../data/types';
 import { useGame } from '../hooks/useGame';
 import { gameStore } from '../services/game';
@@ -15,6 +15,8 @@ import { Button, useToast, cx } from './ui';
 import { AnimatedNumber } from './motion';
 
 type Phase = 'pack' | 'charging' | 'burst' | 'reveal' | 'summary';
+
+const isBigPull = (card?: CardDef) => Boolean(card && rarityAtLeast(card.rarity, 'legendary'));
 
 const RARITY_HEADLINE: Record<string, string> = {
   common: 'Nouvelle carte',
@@ -31,7 +33,8 @@ const RARITY_HEADLINE: Record<string, string> = {
  *
  * Sequence: sealed pack → charging (vibration + converging light) → burst (the
  * wrapper tears apart) → card-by-card reveal with a rarity-specific effect →
- * summary. Effects are layered SVG/CSS/framer-motion compositions instead of a
+ * summary. Legendary and above pulls open with their stat sheet first, then the
+ * artwork. Effects are layered SVG/CSS/framer-motion compositions instead of a
  * single rotation.
  */
 export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () => void }) {
@@ -41,6 +44,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   const [phase, setPhase] = useState<Phase>('pack');
   const [cards, setCards] = useState<CardDef[]>([]);
   const [index, setIndex] = useState(0);
+  const [statsOpen, setStatsOpen] = useState(false);
   const timers = useRef<number[]>([]);
   const reduce = useReducedMotion();
 
@@ -50,6 +54,8 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
 
   const ctx = useMemo(() => buildMarketContext(state), [state]);
   const totalValue = cards.reduce((sum, card) => sum + priceOf(card, ctx), 0);
+  const active = cards[index];
+  const rarity = active ? RARITIES[active.rarity] : RARITIES.common;
 
   const clearTimers = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -75,11 +81,23 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   }, [phase, index]);
 
   useEffect(() => {
+    if (phase !== 'reveal' || !active) return;
+    if (!rarityAtLeast(active.rarity, 'legendary')) {
+      setStatsOpen(false);
+      return;
+    }
+    setStatsOpen(true);
+    const timer = window.setTimeout(() => setStatsOpen(false), 1650);
+    return () => window.clearTimeout(timer);
+  }, [phase, index, active?.id]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if ((e.key === 'ArrowRight' || e.key === ' ') && phase === 'reveal') {
         e.preventDefault();
-        advance();
+        if (statsOpen) setStatsOpen(false);
+        else advance();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -95,6 +113,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
     }
     setCards(result.data);
     setIndex(0);
+    setStatsOpen(isBigPull(result.data[0]));
     setPhase('charging');
     vibrate([18, 35, 26]);
     clearTimers();
@@ -104,16 +123,18 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
 
   const advance = () => {
     if (index + 1 >= cards.length) {
+      setStatsOpen(false);
       setPhase('summary');
     } else {
+      setStatsOpen(isBigPull(cards[index + 1]));
       setIndex(index + 1);
     }
   };
 
-  const skipToSummary = () => setPhase('summary');
-
-  const active = cards[index];
-  const rarity = active ? RARITIES[active.rarity] : RARITIES.common;
+  const skipToSummary = () => {
+    setStatsOpen(false);
+    setPhase('summary');
+  };
 
   return (
     <motion.div
@@ -289,53 +310,72 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
           )}
 
           {phase === 'reveal' && active && (
-            <motion.div key={`reveal-${index}`} className="flex w-full max-w-[330px] flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key={`reveal-${index}`} className="relative flex w-full max-w-[330px] flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <RevealBackdrop rarity={active.rarity} seed={active.id} />
-              <motion.div
-                className="relative w-[228px] sm:w-[252px]"
-                initial={{ opacity: 0, scale: 0.72, rotateY: 70, y: 24 }}
-                animate={{ opacity: 1, scale: 1, rotateY: 0, y: 0 }}
-                transition={{ type: 'spring', stiffness: 190, damping: 19, mass: 0.9 }}
-                style={{ transformPerspective: 1200 }}
-              >
-                <CardVisual card={active} size="md" price={priceOf(active, ctx)} tilt />
-              </motion.div>
 
-              <motion.div
-                className="mt-5 text-center"
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 }}
-              >
-                <p
-                  className="font-mono text-[9.5px] uppercase tracking-[0.32em]"
-                  style={{ color: RARITIES[active.rarity].color }}
-                >
-                  {RARITY_HEADLINE[active.rarity]}
-                </p>
-                <h2 className="display mt-1 text-[22px] uppercase leading-tight text-white">{active.name}</h2>
-                <p className="mt-1 text-[11px] text-white/55">
-                  {EDITIONS[active.edition].label} · {active.subtitle}
-                </p>
-              </motion.div>
-
-              <div className="mt-5 flex w-full max-w-[300px] items-center justify-center gap-2">
-                <Button variant="secondary" size="md" onClick={skipToSummary} className="flex-1">
-                  Résumé
-                </Button>
-                <Button variant="primary" size="md" onClick={advance} className="flex-1">
-                  {index + 1 >= cards.length ? 'Terminer' : 'Carte suivante'}
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="mt-4 flex items-center gap-1.5">
-                {cards.map((card, i) => (
-                  <span
-                    key={`${card.id}-${i}`}
-                    className={cx('h-1 rounded-full transition-all', i === index ? 'w-5 bg-white' : i < index ? 'w-1.5 bg-white/50' : 'w-1.5 bg-white/15')}
+              <AnimatePresence mode="wait">
+                {statsOpen ? (
+                  <LegendaryStatsPanel
+                    key="stats"
+                    card={active}
+                    onReveal={() => setStatsOpen(false)}
                   />
-                ))}
-              </div>
+                ) : (
+                  <motion.div
+                    key="card"
+                    className="flex w-full flex-col items-center"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                  >
+                    <motion.div
+                      className="relative w-[228px] sm:w-[252px]"
+                      initial={{ opacity: 0, scale: 0.72, rotateY: 70, y: 24 }}
+                      animate={{ opacity: 1, scale: 1, rotateY: 0, y: 0 }}
+                      transition={{ type: 'spring', stiffness: 190, damping: 19, mass: 0.9 }}
+                      style={{ transformPerspective: 1200 }}
+                    >
+                      <CardVisual card={active} size="md" price={priceOf(active, ctx)} tilt />
+                    </motion.div>
+
+                    <motion.div
+                      className="mt-5 text-center"
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.25 }}
+                    >
+                      <p
+                        className="font-mono text-[9.5px] uppercase tracking-[0.32em]"
+                        style={{ color: RARITIES[active.rarity].color }}
+                      >
+                        {RARITY_HEADLINE[active.rarity]}
+                      </p>
+                      <h2 className="display mt-1 text-[22px] uppercase leading-tight text-white">{active.name}</h2>
+                      <p className="mt-1 text-[11px] text-white/55">
+                        {EDITIONS[active.edition].label} · {active.subtitle}
+                      </p>
+                    </motion.div>
+
+                    <div className="mt-5 flex w-full max-w-[300px] items-center justify-center gap-2">
+                      <Button variant="secondary" size="md" onClick={skipToSummary} className="flex-1">
+                        Résumé
+                      </Button>
+                      <Button variant="primary" size="md" onClick={advance} className="flex-1">
+                        {index + 1 >= cards.length ? 'Terminer' : 'Carte suivante'}
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="mt-4 flex items-center gap-1.5">
+                      {cards.map((card, i) => (
+                        <span
+                          key={`${card.id}-${i}`}
+                          className={cx('h-1 rounded-full transition-all', i === index ? 'w-5 bg-white' : i < index ? 'w-1.5 bg-white/50' : 'w-1.5 bg-white/15')}
+                        />
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </motion.div>
           )}
 
@@ -395,6 +435,97 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
           )}
         </AnimatePresence>
       </div>
+    </motion.div>
+  );
+}
+
+/**
+ * Legendary-and-above pre-reveal: the card's headline stats land first, then
+ * the artwork flips in. This gives the big pulls a dedicated “fiche” moment.
+ */
+function LegendaryStatsPanel({ card, onReveal }: { card: CardDef; onReveal: () => void }) {
+  const rarity = RARITIES[card.rarity];
+  const edition = EDITIONS[card.edition];
+  const stats = Object.entries(card.meta).slice(0, 4);
+  const subtitle = card.subtitle.toLowerCase().includes(edition.label.toLowerCase())
+    ? card.subtitle
+    : `${edition.label} · ${card.subtitle}`;
+
+  return (
+    <motion.div
+      className="relative w-full overflow-hidden rounded-2xl border p-5 text-center"
+      style={{
+        borderColor: `color-mix(in srgb, ${rarity.color} 42%, transparent)`,
+        background: `radial-gradient(circle at 50% 0%, ${rarity.color}20, transparent 58%), rgba(7,9,14,0.94)`,
+        boxShadow: `0 24px 70px -30px ${rarity.color}80, inset 0 0 0 1px rgba(255,255,255,0.03)`,
+      }}
+      initial={{ opacity: 0, scale: 0.92, y: 18 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95, y: -10 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+      role="status"
+      aria-label={`Statistiques de ${card.name}`}
+    >
+      <div className="absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${rarity.color}, transparent)` }} />
+
+      <motion.div
+        className="mx-auto flex h-8 w-8 items-center justify-center rounded-full border"
+        style={{ borderColor: `color-mix(in srgb, ${rarity.color} 45%, transparent)`, background: `${rarity.color}14` }}
+        animate={{ rotate: [0, 8, -8, 0] }}
+        transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <Sparkles className="h-4 w-4" style={{ color: rarity.color }} />
+      </motion.div>
+
+      <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.32em]" style={{ color: rarity.color }}>
+        Fiche {rarity.label}
+      </p>
+      <h2 className="display mt-1 text-[24px] uppercase leading-[1.05] text-white">{card.name}</h2>
+      <p className="mt-1 text-[10.5px] text-white/50">{subtitle}</p>
+
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        {stats.map(([label, value], i) => (
+          <motion.div
+            key={label}
+            className="rounded-lg border border-white/[0.07] bg-white/[0.035] px-3 py-2.5 text-left"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.12 + i * 0.07, type: 'spring', stiffness: 300, damping: 24 }}
+          >
+            <span className="block truncate font-mono text-[7.5px] uppercase tracking-[0.14em] text-white/35">{label}</span>
+            <span className="num mt-0.5 block truncate text-[19px] font-semibold leading-tight text-white">
+              {/^\d[\d\s]*$/.test(value) && !/saison|année/i.test(label) ? (
+                <AnimatedNumber
+                  value={Number(value.replace(/\s/g, ''))}
+                  format={(next) => Math.round(next).toLocaleString('fr-FR')}
+                />
+              ) : (
+                value
+              )}
+            </span>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="mt-4 text-left">
+        <div className="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-white/40">
+          <span>La carte se dévoile</span>
+          <span>{stats.length} stats</span>
+        </div>
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
+          <motion.div
+            className="h-full origin-left rounded-full"
+            style={{ background: `linear-gradient(90deg, ${rarity.color}, #fff)` }}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 1.55, ease: 'linear' }}
+          />
+        </div>
+      </div>
+
+      <Button variant="primary" size="md" onClick={onReveal} className="mt-4 w-full">
+        Voir la carte <ChevronRight className="h-4 w-4" />
+      </Button>
     </motion.div>
   );
 }
