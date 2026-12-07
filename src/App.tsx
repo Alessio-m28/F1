@@ -16,6 +16,7 @@ import HallPage from './pages/HallPage';
 import MemePage from './pages/MemePage';
 import SettingsPage from './pages/SettingsPage';
 import CardPage from './pages/CardPage';
+import CreditsPage from './pages/CreditsPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 function ScrollToTop() {
@@ -92,6 +93,7 @@ export default function App() {
               <Route path="hall" element={<HallPage />} />
               <Route path="memes" element={<MemePage />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="credits" element={<CreditsPage />} />
               <Route path="card/:cardId" element={<CardPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

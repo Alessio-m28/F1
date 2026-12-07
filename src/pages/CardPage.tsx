@@ -14,6 +14,7 @@ import {
 import { CARD_BY_ID, CATALOG, categoryLabel } from '../data/catalog';
 import { EDITIONS, RARITIES } from '../data/rarities';
 import { memes } from '../data/memes';
+import { photoForCard } from '../data/photos';
 import { CardVisual } from '../components/CardVisual';
 import { PriceChart } from '../components/PriceChart';
 import { SellCardModal } from '../components/SellCardModal';
@@ -65,6 +66,7 @@ export default function CardPage() {
   const activeRange = RANGES.find((r) => r.value === range)!;
   const trend = cardTrend(state, card.id, activeRange.ms, now);
   const meme = card.category === 'meme' ? memes.find((m) => m.id === card.refId) : undefined;
+  const photo = photoForCard(card);
   const availableOwned = owned.find((o) => !committed.has(o.uid));
   const buyListing = buyId ? state.listings.find((l) => l.id === buyId) : undefined;
 
@@ -174,9 +176,27 @@ export default function CardPage() {
 
             <p className="mt-4 flex items-start gap-1.5 text-[10px] leading-relaxed text-[#5f6774]">
               <Crosshair className="mt-0.5 h-3 w-3 shrink-0" />
-              Illustrations originales générées par le jeu. Données historiques compilées ; aucun logo officiel n'est
-              utilisé. Les tracés de circuits sont stylisés, non géoréférencés.
+              {photo
+                ? photo.illustrative
+                  ? 'Visuel d’illustration, crédité ci-dessous.'
+                  : 'Photographie sous licence, créditée ci-dessous.'
+                : 'Illustration originale générée par le jeu.'}{' '}
+              Données historiques compilées ; aucun logo officiel n'est utilisé. Les tracés de circuits sont stylisés, non
+              géoréférencés.
             </p>
+            {photo && (
+              <p className="mt-2 text-[10px] leading-relaxed text-[#7c7c85]">
+                {photo.illustrative ? 'Visuel d’illustration' : 'Photo'} : {photo.author}, « {photo.title} »,{' '}
+                <a href={photo.licenseUrl} target="_blank" rel="noreferrer" className="underline hover:text-white">
+                  {photo.license}
+                </a>
+                , via{' '}
+                <a href={photo.sourceUrl} target="_blank" rel="noreferrer" className="underline hover:text-white">
+                  Wikimedia Commons
+                </a>
+                .{photo.illustrative ? ' Il ne représente pas nécessairement le sujet de la carte.' : ''}
+              </p>
+            )}
           </div>
 
           <Panel

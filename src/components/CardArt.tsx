@@ -1,16 +1,38 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { CardDef } from '../data/types';
+import { photoForCard } from '../data/photos';
 import { MemeArt } from './MemeArt';
 
 /**
- * Category-specific vector artwork.
+ * Category-specific artwork.
  *
- * Driver portraits use an original helmet composition (never a photograph),
- * team/livery cards use a drawn 2020s-style car silhouette with the period
- * colours, and circuit cards draw the stylised layout from the dataset.
+ * A verified photo (or a clearly flagged illustrative photo) is used first;
+ * the hand-drawn vector art remains the fallback for memes and failed loads.
  */
 export function CardArt({ card }: { card: CardDef }) {
   const id = useId().replace(/[:]/g, '');
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const candidate = photoForCard(card);
+  const photo = candidate && candidate.src !== failedSrc ? candidate : undefined;
+
+  if (photo) {
+    // Landscape car photos are letterboxed; illustrative cards use the full
+    // frame so every card has a strong visual.
+    const contain = !photo.illustrative && (card.category === 'team' || card.category === 'livery');
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-[#0b0b0d]">
+        <img
+          src={photo.src}
+          alt={photo.alt}
+          decoding="async"
+          draggable={false}
+          onError={() => setFailedSrc(candidate?.src ?? null)}
+          className={`h-full w-full ${contain ? 'object-contain p-1.5' : 'object-cover'}`}
+          style={{ objectPosition: photo.position ?? 'center' }}
+        />
+      </div>
+    );
+  }
   const [a, b, c] = [card.theme.primary, card.theme.secondary, card.theme.accent];
 
   if (card.art.kind === 'meme') {

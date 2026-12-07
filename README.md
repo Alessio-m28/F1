@@ -2,7 +2,7 @@
 
 Un jeu de cartes à collectionner consacré à toute l'histoire de la Formule 1 (1950 → 2025) :
 boosters, marché, enchères, échanges, statistiques de prix et collection personnelle.
-Interface sombre premium, cartes holographiques, illustrations vectorielles originales.
+Interface sombre premium, cartes à collectionner, photos Wikimedia Commons et illustrations originales.
 
 **Stack** : React 18 · TypeScript · Vite 6 · Tailwind CSS 4 · Framer Motion · Recharts · IndexedDB
 
@@ -108,8 +108,10 @@ Elle survit à la fermeture du navigateur et au redémarrage du PC, mais :
   leurs offres et leurs réponses aux échanges sont **simulés localement** par le moteur du jeu. L'interface
   l'indique clairement.
 - **Ce ne sont pas de vraies transactions entre personnes** et il n'y a pas d'argent réel.
-- Les illustrations sont **originales et vectorielles** : aucun logo officiel, aucune photographie, aucun
-  sponsor reproduit graphiquement.
+- Les visuels sont des **photographies Wikimedia Commons sous licence** (CC BY / CC BY-SA), créditées avec
+  auteur, licence et source sur la page **Crédits photos**, ou des illustrations originales. Les cartes sans
+  photo exacte utilisent une photo d'illustration signalée sur la fiche. Aucun logo officiel ni sponsor n'est
+  reproduit graphiquement.
 - Les données historiques sont compilées depuis des archives publiques et peuvent contenir des arrondis sur
   les périodes anciennes (voir `docs/DATA.md`).
 
