@@ -56,6 +56,11 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   const totalValue = cards.reduce((sum, card) => sum + priceOf(card, ctx), 0);
   const active = cards[index];
   const rarity = active ? RARITIES[active.rarity] : RARITIES.common;
+  const bestCard = cards.reduce<CardDef | undefined>(
+    (best, card) => (!best || RARITIES[card.rarity].order > RARITIES[best.rarity].order ? card : best),
+    undefined,
+  );
+  const lightColor = bestCard ? RARITIES[bestCard.rarity].color : pack.accent;
 
   const clearTimers = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -150,7 +155,8 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       <AnimatePresence>
         {phase === 'burst' && !reduce && (
           <motion.div
-            className="pointer-events-none fixed inset-0 z-[25] bg-white"
+            className="pointer-events-none fixed inset-0 z-[25]"
+            style={{ background: `radial-gradient(circle at 50% 50%, #ffffff 0%, ${lightColor} 42%, ${lightColor} 100%)` }}
             initial={{ opacity: 0.72 }}
             animate={{ opacity: 0 }}
             exit={{ opacity: 0 }}
@@ -162,7 +168,14 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       {/* ambient light */}
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-colors duration-700"
-        style={{ background: phase === 'reveal' || phase === 'summary' ? `${rarity.color}22` : `${pack.accent}18` }}
+        style={{
+          background:
+            phase === 'reveal'
+              ? `${rarity.color}22`
+              : phase === 'summary'
+                ? `${lightColor}22`
+                : `${lightColor}18`,
+        }}
       />
       <button
         onClick={onClose}
@@ -240,7 +253,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     <motion.span
                       key={i}
                       className="absolute left-1/2 top-1/2 h-1 w-1 rounded-full"
-                      style={{ background: i % 3 === 0 ? '#ffffff' : pack.accent }}
+                      style={{ background: i % 3 === 0 ? '#ffffff' : lightColor }}
                       initial={{ x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, opacity: 0 }}
                       animate={{ x: 0, y: 0, opacity: [0, 0.9, 0] }}
                       transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.045, ease: 'easeIn' }}
@@ -262,7 +275,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     : { duration: 0.45, ease: 'easeOut' }
                 }
               >
-                <PackArt pack={pack} size="lg" glowing />
+                <PackArt pack={pack} size="lg" glowing glowColor={lightColor} />
                 <div className="pointer-events-none absolute inset-0 rounded-xl bg-white" style={{ mixBlendMode: 'overlay', opacity: phase === 'charging' ? 0.18 : 0.9 }} />
               </motion.div>
 
@@ -270,7 +283,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 <>
                   <motion.div
                     className="pointer-events-none absolute h-40 w-40 rounded-full"
-                    style={{ background: `radial-gradient(circle, #ffffff 0%, ${pack.accent} 45%, transparent 70%)` }}
+                    style={{ background: `radial-gradient(circle, #ffffff 0%, ${lightColor} 45%, transparent 70%)` }}
                     initial={{ scale: 0.2, opacity: 1 }}
                     animate={{ scale: 7, opacity: 0 }}
                     transition={{ duration: 0.75, ease: 'easeOut' }}
@@ -279,7 +292,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     <motion.div
                       key={i}
                       className="pointer-events-none absolute rounded-full border"
-                      style={{ borderColor: pack.accent, width: 220, height: 220 }}
+                      style={{ borderColor: lightColor, width: 220, height: 220 }}
                       initial={{ scale: 0.2, opacity: 0.8 }}
                       animate={{ scale: 3.2, opacity: 0 }}
                       transition={{ duration: 0.9, delay: i * 0.08, ease: 'easeOut' }}

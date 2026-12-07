@@ -6,7 +6,18 @@ import { cx } from './ui';
  * The physical booster artwork. Purely CSS/SVG so it stays crisp at any size
  * and can be re-used by the opening ceremony.
  */
-export function PackArt({ pack, size = 'md', glowing = false }: { pack: PackConfig; size?: 'sm' | 'md' | 'lg'; glowing?: boolean }) {
+export function PackArt({
+  pack,
+  size = 'md',
+  glowing = false,
+  glowColor,
+}: {
+  pack: PackConfig;
+  size?: 'sm' | 'md' | 'lg';
+  glowing?: boolean;
+  /** Override the halo colour, e.g. with the best card's rarity colour. */
+  glowColor?: string;
+}) {
   const scale = { sm: 'p-3', md: 'p-4', lg: 'p-5' }[size];
   const background = `linear-gradient(155deg, ${pack.accent}2e 0%, #0a0c12 38%, #06070b 70%, ${pack.accent}22 100%)`;
 
@@ -38,9 +49,11 @@ export function PackArt({ pack, size = 'md', glowing = false }: { pack: PackConf
       className={cx(
         'relative isolate flex aspect-[3/4.3] w-full flex-col overflow-hidden rounded-xl border border-white/12',
         scale,
-        glowing && 'shadow-[0_30px_90px_-30px_rgba(255,255,255,0.35)]',
       )}
-      style={{ background }}
+      style={{
+        background,
+        boxShadow: glowing ? `0 30px 90px -30px ${glowColor ?? 'rgba(255,255,255,0.35)'}` : undefined,
+      }}
     >
       <div
         className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full blur-2xl"
