@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  UserPlus,
   Users,
   Wifi,
   WifiOff,
@@ -24,10 +25,11 @@ import { RARITIES } from '../data/rarities';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
 import { Badge, Button, EmptyState, Modal, Panel, cx, inputClass, useToast } from '../components/ui';
-import { useNow } from '../hooks/useGame';
+import { useGame, useNow } from '../hooks/useGame';
 import { usePaddockContext } from '../hooks/paddockContext';
 import { paddockStatusLabel } from '../hooks/usePaddock';
 import { PADDOCK_MAX_TEXT, type PaddockEvent, type PaddockEventKind, type PaddockMessage, type PaddockProfile } from '../services/paddock';
+import { gameStore } from '../services/game';
 import { formatCredits, formatNumber, timeAgo } from '../utils/format';
 
 function clock(at: number): string {
@@ -184,8 +186,32 @@ function ProfileModal({
   onClose: () => void;
 }) {
   const now = useNow(30_000);
+  const { state } = useGame();
+  const { push } = useToast();
   if (!profile) return null;
   const favorite = profile.favoriteCardId ? CARD_BY_ID.get(profile.favoriteCardId) : undefined;
+  const isSelf = profile.id === selfId;
+  const isFriend = Boolean(profile.code && state.friends.some((friend) => friend.code === profile.code));
+
+  const addToFriends = () => {
+    if (!profile.code) return;
+    const result = gameStore.addFriendByCode(profile.code, profile.name);
+    if (!result.ok) {
+      push({ tone: 'error', title: 'Ajout impossible', description: result.error });
+      return;
+    }
+    push({ tone: 'success', title: 'Ami ajouté', description: `${profile.name} rejoint votre cercle d’amis.` });
+  };
+
+  const copyCode = async () => {
+    if (!profile.code) return;
+    try {
+      await navigator.clipboard.writeText(profile.code);
+      push({ tone: 'success', title: 'Identifiant copié', description: profile.code });
+    } catch {
+      push({ tone: 'info', title: 'Identifiant', description: profile.code });
+    }
+  };
   return (
     <Modal
       open
@@ -198,7 +224,13 @@ function ProfileModal({
       }
       size="md"
       footer={
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          {profile.kind === 'player' && profile.code && !isSelf && (
+            <Button variant="primary" onClick={addToFriends} disabled={isFriend}>
+              {isFriend ? <ShieldCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+              {isFriend ? 'Déjà dans mes amis' : 'Ajouter en ami'}
+            </Button>
+          )}
           <Button variant="secondary" onClick={onClose}>Fermer</Button>
         </div>
       }
@@ -225,6 +257,18 @@ function ProfileModal({
           <ProfileStat label="Uniques" value={formatNumber(profile.uniqueCount)} />
           <ProfileStat label="Vitrine" value={formatCredits(profile.collectionValue, true)} />
         </div>
+
+        {profile.kind === 'player' && profile.code && !isSelf && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
+            <div>
+              <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#5f6774]">Identifiant joueur</p>
+              <p className="num mt-0.5 text-[13px] tracking-[0.06em] text-white">{profile.code}</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={copyCode}>
+              <Copy className="h-3.5 w-3.5" /> Copier
+            </Button>
+          </div>
+        )}
 
         <div>
           <p className="mb-2 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#6f7887]">Carte fétiche</p>

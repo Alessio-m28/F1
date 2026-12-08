@@ -23,6 +23,7 @@ import {
   type TradeStatus,
 } from './gameTypes';
 import { duplicateSaleGroups } from './collection';
+import { friendCode, normalizeFriendCode } from './friends';
 import { accruePacks, consumePack, drawPack } from './packs';
 import { clearSave, loadSave, saveGame, saveGameMirror } from './storage';
 import {
@@ -174,17 +175,32 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
   const collectorIds = new Set(state.collectors.map((collector) => collector.id));
   const friendIds = new Set<string>();
   state.friends = (Array.isArray(input.friends) ? input.friends : [])
-    .filter((friend): friend is FriendLink =>
-      Boolean(friend && typeof friend.collectorId === 'string' && collectorIds.has(friend.collectorId)),
-    )
+    .filter((friend): friend is FriendLink => {
+      if (!friend || typeof friend.collectorId !== 'string') return false;
+      if (collectorIds.has(friend.collectorId)) return !friend.code;
+      // Real players are kept through their friend code, not a collector row.
+      return Boolean(normalizeFriendCode(typeof friend.code === 'string' ? friend.code : ''));
+    })
+    .map((friend) => {
+      const code = friend.code ? normalizeFriendCode(friend.code) ?? undefined : undefined;
+      if (!code) return friend;
+      return {
+        collectorId: `real:${code}`,
+        since: Number.isFinite(friend.since) ? friend.since : now,
+        code,
+        name: typeof friend.name === 'string' ? friend.name.slice(0, 24) : code,
+      };
+    })
     .filter((friend) => {
-      if (friendIds.has(friend.collectorId)) return false;
-      friendIds.add(friend.collectorId);
+      const key = friend.code ?? friend.collectorId;
+      if (friendIds.has(key)) return false;
+      friendIds.add(key);
       return true;
     })
     .map((friend) => ({
       collectorId: friend.collectorId,
       since: Number.isFinite(friend.since) ? friend.since : now,
+      ...(friend.code ? { code: friend.code, name: friend.name ?? friend.code } : {}),
     }));
   state.listings = (Array.isArray(input.listings) ? input.listings : []).filter(
     (l): l is Listing => Boolean(l && CARD_BY_ID.has(l.cardId) && Number.isFinite(l.price)),
@@ -754,6 +770,37 @@ class GameStore {
     const next = clone(state);
     next.friends.push({ collectorId, since: Date.now() });
     addActivity(next, 'friend', `${collector.name} a rejoint votre cercle d'amis.`);
+    this.commit(next);
+    return { ok: true };
+  }
+
+  addFriendByCode(rawCode: string, name?: string): ActionResult {
+    const state = this.snapshot.state;
+    const code = normalizeFriendCode(rawCode);
+    if (!code) return { ok: false, error: 'Identifiant invalide : utilisez le format F1-XXXXXX.' };
+    if (code === friendCode(state.playerId)) {
+      return { ok: false, error: 'C’est votre propre identifiant.' };
+    }
+    if (state.friends.some((friend) => friend.code === code)) {
+      return { ok: false, error: 'Ce joueur fait déjà partie de vos amis.' };
+    }
+    const label = (name ?? '').trim().slice(0, 24) || code;
+    const next = clone(state);
+    next.friends.push({ collectorId: `real:${code}`, since: Date.now(), code, name: label });
+    addActivity(next, 'friend', `${label} a rejoint votre cercle d'amis.`);
+    this.commit(next);
+    return { ok: true };
+  }
+
+  removeFriendLink(collectorId: string): ActionResult {
+    const state = this.snapshot.state;
+    if (!state.friends.some((friend) => friend.collectorId === collectorId)) {
+      return { ok: false, error: 'Ce contact ne fait pas partie de vos amis.' };
+    }
+    const next = clone(state);
+    const removed = state.friends.find((friend) => friend.collectorId === collectorId);
+    next.friends = next.friends.filter((friend) => friend.collectorId !== collectorId);
+    addActivity(next, 'friend', `${removed?.name ?? 'Un contact'} a quitté votre cercle d'amis.`);
     this.commit(next);
     return { ok: true };
   }

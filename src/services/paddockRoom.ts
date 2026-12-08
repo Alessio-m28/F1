@@ -198,6 +198,7 @@ export class PaddockRoom {
     const previous = guest.profile;
     guest.profile = {
       ...previous,
+      code: profile.code,
       name: profile.name,
       color: profile.color,
       title: profile.title,

@@ -5,6 +5,7 @@ import { uniqueOwned } from './collection';
 import { buildMarketContext, collectionValue } from './economy';
 import type { GameState } from './gameTypes';
 import { hashString, seededRandom } from '../utils/format';
+import { friendCode, normalizeFriendCode } from './friends';
 
 /**
  * Shared contracts and bot behaviour for the Paddock, the game's live room.
@@ -31,6 +32,8 @@ export type PaddockEventKind = 'pack' | 'market' | 'trade' | 'auction' | 'join';
 
 export interface PaddockProfile {
   id: string;
+  /** Shareable friend code (real players only); bots have none. */
+  code?: string;
   name: string;
   color: string;
   kind: 'player' | 'bot';
@@ -151,6 +154,7 @@ export function buildPaddockProfile(
   const name = cleanPaddockName(options.name ?? state.playerName);
   return {
     id: options.id,
+    code: friendCode(state.playerId),
     name,
     color: options.color ?? paddockColor(state.playerId),
     kind: options.kind ?? 'player',
@@ -182,6 +186,7 @@ export function sanitizePaddockProfile(raw: unknown, assignedId: string, now = D
     typeof input.color === 'string' && /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : undefined;
   return {
     id: assignedId,
+    code: typeof input.code === 'string' ? normalizeFriendCode(input.code) ?? undefined : undefined,
     name: cleanPaddockName(input.name),
     color: requestedColor ?? paddockColor(assignedId),
     kind: 'player',

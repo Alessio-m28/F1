@@ -3,13 +3,40 @@ import { RARITIES } from '../data/rarities';
 import type { CardDef } from '../data/types';
 import { hashString } from '../utils/format';
 import { priceOf, type CardMarketContext } from './economy';
-import type { Collectors, GameState } from './gameTypes';
+import type { Collectors, FriendLink, GameState } from './gameTypes';
 
 /**
  * Friends are local relationships with the game's simulated collectors.
  * There is no account system: the circle is saved with the collection and
  * presence is deterministic, clearly labelled as simulated in the UI.
  */
+
+export const FRIEND_CODE_PREFIX = 'F1';
+
+/**
+ * Stable, shareable player code derived from the local player id. Two players
+ * can add each other by typing this code; no account or server is involved.
+ */
+export function friendCode(playerId: string): string {
+  const body = hashString(`friend-code:${playerId}`)
+    .toString(36)
+    .toUpperCase()
+    .padStart(6, '0')
+    .slice(-6);
+  return `${FRIEND_CODE_PREFIX}-${body}`;
+}
+
+/** Accepts `F1-ABC123`, `f1 abc123`, `abc123` and returns `F1-ABC123`. */
+export function normalizeFriendCode(raw: string): string | null {
+  const cleaned = raw.trim().toUpperCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-');
+  const match = cleaned.match(/^(?:F1-?)?([A-Z0-9]{4,10})$/);
+  return match ? `${FRIEND_CODE_PREFIX}-${match[1]}` : null;
+}
+
+/** A friend added by code instead of a simulated collector profile. */
+export function isRealFriend(friend: FriendLink): boolean {
+  return typeof friend.code === 'string' && friend.code.length > 0;
+}
 
 export const FRIEND_TRADE_RATIO = 0.97;
 export const STANDARD_TRADE_RATIO = 1.03;

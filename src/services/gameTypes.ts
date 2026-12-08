@@ -26,6 +26,10 @@ export interface Collectors {
 export interface FriendLink {
   collectorId: string;
   since: number;
+  /** Set for a real player added by code; `collectorId` is then `real:<code>`. */
+  code?: string;
+  /** Display name of the real player (their paddock pseudo). */
+  name?: string;
 }
 
 export interface Listing {
@@ -200,7 +204,9 @@ export interface GameStoreApi {
   declineTrade(id: string): { ok: boolean; error?: string };
   cancelTrade(id: string): { ok: boolean; error?: string };
   addFriend(collectorId: string): { ok: boolean; error?: string };
+  addFriendByCode(code: string, name?: string): { ok: boolean; error?: string };
   removeFriend(collectorId: string): { ok: boolean; error?: string };
+  removeFriendLink(collectorId: string): { ok: boolean; error?: string };
   toggleFavorite(uid: string): void;
   setPlayerName(name: string): void;
   tick(): void;

@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, Check, Search, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Search, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import type { CardDef } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
 import { Badge, Button, EmptyState, Modal, Panel, Segmented, btnClass, inputClass, useToast, cx } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
+import { usePaddockContext } from '../hooks/paddockContext';
 import { buildMarketContext } from '../services/economy';
 import { gameStore } from '../services/game';
-import type { Collectors } from '../services/gameTypes';
+import type { Collectors, FriendLink } from '../services/gameTypes';
+import type { PaddockProfile } from '../services/paddock';
 import {
   FRIEND_PRESENCE,
   FRIEND_TRADE_RATIO,
@@ -17,7 +19,10 @@ import {
   collectorTitle,
   collectorUniqueCards,
   collectorValue,
+  friendCode,
   friendPresence,
+  isRealFriend,
+  normalizeFriendCode,
   type FriendPresence,
 } from '../services/friends';
 import { formatCredits, formatNumber } from '../utils/format';
@@ -35,6 +40,12 @@ interface CollectorView {
 }
 
 const PRESENCE_ORDER: Record<FriendPresence, number> = { online: 0, away: 1, offline: 2 };
+
+interface RealFriendView {
+  link: FriendLink;
+  player: PaddockProfile | null;
+  presence: FriendPresence;
+}
 
 function makeView(
   collector: Collectors,
@@ -60,7 +71,29 @@ export default function FriendsPage() {
   const [tab, setTab] = useState<Tab>('friends');
   const [query, setQuery] = useState('');
   const [profileId, setProfileId] = useState<string | null>(null);
+  const [friendInput, setFriendInput] = useState('');
+  const [copied, setCopied] = useState(false);
   const ctx = useMemo(() => buildMarketContext(state), [state]);
+  const paddock = usePaddockContext();
+  const myCode = useMemo(() => friendCode(state.playerId), [state.playerId]);
+
+  // The paddock is the only live channel in a static app: opening it here lets
+  // a typed pseudo resolve to the real player behind it and keeps presence true.
+  useEffect(() => {
+    paddock.activate();
+  }, [paddock.activate]);
+
+  const realViews = useMemo<RealFriendView[]>(() => {
+    const players = paddock.snapshot?.players ?? [];
+    return state.friends.filter(isRealFriend).map((link) => {
+      const player =
+        players.find(
+          (candidate) => candidate.kind === 'player' && candidate.code === link.code && candidate.code !== myCode,
+        ) ?? null;
+      const presence: FriendPresence = player ? (player.status === 'away' ? 'away' : 'online') : 'offline';
+      return { link, player, presence };
+    });
+  }, [state.friends, paddock.snapshot, myCode]);
 
   const friendViews = useMemo(() => {
     const views = state.friends.flatMap((friend) => {
@@ -138,12 +171,72 @@ export default function FriendsPage() {
     });
   };
 
+  const submitFriend = (event: React.FormEvent) => {
+    event.preventDefault();
+    const raw = friendInput.trim();
+    if (!raw) return;
+    const parsed = normalizeFriendCode(raw);
+    const live =
+      paddock.snapshot?.players.find(
+        (player) =>
+          player.kind === 'player' &&
+          player.code !== myCode &&
+          ((parsed !== null && player.code === parsed) || player.name.toLowerCase() === raw.toLowerCase()),
+      ) ?? null;
+    const code = parsed ?? live?.code ?? null;
+    if (!code) {
+      push({
+        tone: 'error',
+        title: 'Joueur introuvable',
+        description: 'Ce pseudo n’est pas connecté au paddock. Demandez son identifiant F1-XXXXXX pour l’ajouter hors ligne.',
+      });
+      return;
+    }
+    if (code === myCode) {
+      push({ tone: 'error', title: 'C’est votre propre identifiant', description: 'Partagez-le pour que quelqu’un vous ajoute.' });
+      return;
+    }
+    const result = gameStore.addFriendByCode(code, live?.name ?? code);
+    if (!result.ok) {
+      push({ tone: 'error', title: 'Ajout impossible', description: result.error });
+      return;
+    }
+    setFriendInput('');
+    push({
+      tone: 'success',
+      title: 'Joueur ajouté',
+      description: `${live?.name ?? code} rejoint votre cercle. Sa présence est suivie dans le paddock.`,
+    });
+  };
+
+  const copyMyId = async () => {
+    try {
+      await navigator.clipboard.writeText(myCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+      push({ tone: 'success', title: 'Identifiant copié', description: `${myCode} — partagez-le pour qu’on vous ajoute.` });
+    } catch {
+      push({ tone: 'info', title: 'Votre identifiant', description: myCode });
+    }
+  };
+
+  const removeRealFriend = (link: FriendLink) => {
+    const result = gameStore.removeFriendLink(link.collectorId);
+    if (!result.ok) {
+      push({ tone: 'error', title: 'Retrait impossible', description: result.error });
+      return;
+    }
+    push({ tone: 'info', title: 'Contact retiré', description: `${link.name ?? link.code} ne fait plus partie de votre cercle.` });
+  };
+
+  const realOnline = realViews.filter((view) => view.presence === 'online').length;
+
   return (
     <div>
       <PageHeader
         eyebrow="Cercle privé"
         title="Vos amis du paddock"
-        description="Composez votre cercle, explorez les vitrines et profitez d’un seuil d’échange privilégié. Présence et inventaires sont simulés localement."
+        description="Ajoutez de vrais joueurs avec leur pseudo ou leur identifiant, suivez leur présence en direct, et composez votre cercle avec les collectionneurs historiques du jeu."
         actions={
           <Button
             variant={tab === 'discover' ? 'secondary' : 'primary'}
@@ -159,11 +252,128 @@ export default function FriendsPage() {
       />
 
       <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <FriendMetric label="Amis" value={formatNumber(friendViews.length)} />
-        <FriendMetric label="En ligne" value={formatNumber(onlineCount)} tone={onlineCount > 0 ? 'online' : undefined} />
+        <FriendMetric label="Amis" value={formatNumber(friendViews.length + realViews.length)} />
+        <FriendMetric
+          label="En ligne"
+          value={formatNumber(onlineCount + realOnline)}
+          tone={onlineCount + realOnline > 0 ? 'online' : undefined}
+        />
         <FriendMetric label="Cartes à découvrir" value={formatNumber(discoverableCards)} />
         <FriendMetric label="Échanges conclus" value={formatNumber(friendTrades)} />
       </div>
+
+      <Panel
+        className="mb-4"
+        title="Joueurs réels"
+        subtitle="Ajout par pseudo ou identifiant · présence lue dans le paddock"
+        action={<Badge tone={paddock.status === 'live' ? 'green' : 'neutral'}>{paddock.status === 'live' ? 'Paddock connecté' : 'Paddock hors ligne'}</Badge>}
+      >
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+            <p className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#6f7887]">Votre identifiant</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <span className="num text-[17px] font-semibold tracking-[0.06em] text-white">{myCode}</span>
+              <button
+                type="button"
+                onClick={copyMyId}
+                className="focus-ring inline-flex h-7 items-center gap-1 rounded-md border border-white/10 px-2 font-mono text-[9px] uppercase tracking-[0.1em] text-[#8b93a1] transition hover:border-white/20 hover:text-white"
+              >
+                <Copy className="h-3 w-3" /> {copied ? 'Copié' : 'Copier'}
+              </button>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              Pseudo : <span className="text-white">{state.playerName}</span>. Votre code ne change pas : il suit votre
+              sauvegarde, sans compte ni serveur.
+            </p>
+          </div>
+
+          <form onSubmit={submitFriend} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+            <label htmlFor="friend-code" className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#6f7887]">
+              Ajouter un joueur
+            </label>
+            <div className="mt-1 flex gap-2">
+              <input
+                id="friend-code"
+                value={friendInput}
+                onChange={(event) => setFriendInput(event.target.value)}
+                placeholder="F1-XXXXXX ou pseudo du paddock"
+                className={cx(inputClass, 'h-10 min-w-0 flex-1')}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <Button type="submit" variant="primary" className="h-10 shrink-0" disabled={!friendInput.trim()}>
+                <UserPlus className="h-4 w-4" /> Ajouter
+              </Button>
+            </div>
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-[#6f7887]">
+              Un pseudo n’est reconnu que si la personne est dans le paddock en ce moment ; son identifiant, lui,
+              fonctionne même hors ligne et sera activé à sa prochaine connexion.
+            </p>
+          </form>
+        </div>
+
+        {realViews.length > 0 && (
+          <div className="mt-3 space-y-2">
+            {realViews.map(({ link, player, presence }) => {
+              const meta = FRIEND_PRESENCE[presence];
+              const name = player?.name ?? link.name ?? link.code ?? 'Joueur';
+              return (
+                <div
+                  key={link.collectorId}
+                  className="rounded-lg border border-white/[0.06] bg-white/[0.015] px-3 py-2.5"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border font-mono text-[12px] font-bold"
+                      style={{ borderColor: `${meta.color}66`, background: `${meta.color}1a`, color: meta.color }}
+                      aria-hidden
+                    >
+                      {name.slice(0, 1).toUpperCase()}
+                      <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#090b10]" style={{ background: meta.color }} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12.5px] font-medium text-white">{name}</p>
+                      <p className="mt-0.5 flex items-center gap-1.5 truncate font-mono text-[9px] uppercase tracking-[0.1em]">
+                        <span className="shrink-0" style={{ color: meta.color }}>{meta.label}</span>
+                        <span className="truncate text-[#565e6b]">{link.code}</span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeRealFriend(link)}
+                      className="focus-ring shrink-0 rounded-md border border-white/[0.08] p-1.5 text-[#8b93a1] transition hover:border-[#ff8b82]/40 hover:text-[#ff8b82]"
+                      aria-label={`Retirer ${name} de mes amis`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="mt-2 flex items-center gap-4 border-t border-white/[0.05] pt-2 pl-12">
+                    {player ? (
+                      <>
+                        <div>
+                          <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-[#565e6b]">Cartes </span>
+                          <span className="num text-[11.5px] text-white">{formatNumber(player.uniqueCount)}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-[#565e6b]">Collection </span>
+                          <span className="num text-[11.5px] text-white">{formatCredits(player.collectionValue, true)}</span>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-[10.5px] text-[#6f7887]">En attente de connexion</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {realViews.length === 0 && (
+          <p className="mt-3 rounded-lg border border-dashed border-white/[0.08] px-3 py-2.5 text-[11px] text-[#6f7887]">
+            Aucun joueur réel pour l’instant. Ouvrez le paddock avec un ami, ou collez son identifiant ci-dessus.
+          </p>
+        )}
+      </Panel>
 
       <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <Segmented
@@ -173,7 +383,7 @@ export default function FriendsPage() {
             setQuery('');
           }}
           options={[
-            { value: 'friends', label: `Mes amis (${friendViews.length})` },
+            { value: 'friends', label: `Mes amis (${friendViews.length + realViews.length})` },
             { value: 'discover', label: `Découvrir (${discoverViews.length})` },
           ]}
         />
@@ -192,22 +402,41 @@ export default function FriendsPage() {
       {tab === 'friends' ? (
         friendViews.length === 0 ? (
           <Panel>
-            <EmptyState
-              icon={<Users className="h-6 w-6" />}
-              title="Votre cercle est encore vide"
-              description="Ajoutez des collectionneurs pour suivre leurs vitrines et négocier avec le seuil ami. Vous restez libre de retirer un profil à tout moment."
-              action={
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    setTab('discover');
-                    setQuery('');
-                  }}
-                >
-                  <UserPlus className="h-4 w-4" /> Découvrir les collectionneurs
-                </Button>
-              }
-            />
+            {realViews.length > 0 ? (
+              <EmptyState
+                icon={<Users className="h-6 w-6" />}
+                title="Vos amis réels sont listés plus haut"
+                description="Les joueurs ajoutés par identifiant apparaissent dans la carte « Joueurs réels ». Ajoutez aussi des collectionneurs du paddock pour suivre leurs vitrines."
+                action={
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      setTab('discover');
+                      setQuery('');
+                    }}
+                  >
+                    <UserPlus className="h-4 w-4" /> Découvrir les collectionneurs
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={<Users className="h-6 w-6" />}
+                title="Votre cercle est encore vide"
+                description="Ajoutez un vrai joueur avec son identifiant F1-XXXXXX, ou choisissez un collectionneur du paddock pour suivre sa vitrine."
+                action={
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      setTab('discover');
+                      setQuery('');
+                    }}
+                  >
+                    <UserPlus className="h-4 w-4" /> Découvrir les collectionneurs
+                  </Button>
+                }
+              />
+            )}
           </Panel>
         ) : shownFriends.length === 0 ? (
           <Panel>
@@ -294,8 +523,8 @@ export default function FriendsPage() {
             <p className="mb-1 flex items-center gap-1.5 font-medium text-white">
               <ShieldCheck className="h-3.5 w-3.5 text-[#86e79e]" /> Sans faux compte
             </p>
-            Les profils, présences et inventaires sont simulés localement. Aucun nom, aucune présence et aucune carte
-            ne sont envoyés à un serveur ; la liste suit votre sauvegarde.
+            Les joueurs réels sont reconnus par leur identifiant : la présence vient du paddock pair-à-pair, rien n’est
+            stocké sur un serveur. Les collectionneurs historiques restent simulés et libellés comme tels.
           </div>
         </div>
       </Panel>
