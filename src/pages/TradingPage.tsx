@@ -114,7 +114,7 @@ export default function TradingPage() {
         </div>
       )}
 
-      <Panel className="mt-4" title="Comment fonctionnent les échanges ici" subtitle="Sans compte, sans serveur">
+      <Panel className="mt-4" title="Comment fonctionnent les échanges ici" subtitle="Échanges locaux, sans compte">
         <div className="grid gap-3 text-[11.5px] leading-relaxed text-muted sm:grid-cols-3">
           <div>
             <p className="mb-1 flex items-center gap-1.5 font-medium text-white"><ShieldCheck className="h-3.5 w-3.5 text-[#86e79e]" /> Sécurité</p>
@@ -128,8 +128,8 @@ export default function TradingPage() {
           </div>
           <div>
             <p className="mb-1 flex items-center gap-1.5 font-medium text-white"><Coins className="h-3.5 w-3.5 text-[#ffcc4d]" /> Collectionneurs</p>
-            Les autres joueurs sont simulés localement par le jeu (aucun réseau). Leurs inventaires sont réels et évoluent
-            avec leurs échanges et le marché.
+            Les partenaires d'échange restent simulés localement par le jeu. Le Paddock en ligne est un salon social
+            séparé : on y discute profils et activité, mais les cartes ne s'y échangent pas encore.
           </div>
         </div>
       </Panel>

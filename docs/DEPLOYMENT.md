@@ -32,6 +32,10 @@ export default defineConfig({
 (`/repo/`), un site utilisateur (`/`) ou un sous-dossier. Le routage utilise **HashRouter**, donc aucune
 règle de réécriture 404 n'est nécessaire sur Pages.
 
+Le **Paddock** ne demande aucun secret ni variable de déploiement : il utilise le cloud public de signalisation
+PeerJS et bascule en salon local avec bots si ce service n'est pas joignable. Pour un usage à grande échelle, un
+serveur PeerJS dédié peut être configuré plus tard, mais GitHub Pages reste suffisant pour le mode actuel.
+
 Pour un domaine personnalisé servi à la racine, vous pouvez conserver `base: './'` ou forcer `base: '/'`.
 
 ## 4. Build local de contrôle

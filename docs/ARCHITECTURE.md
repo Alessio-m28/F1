@@ -5,14 +5,16 @@
 ```
 main.tsx → App.tsx (HashRouter + Providers)
               │
-              └─ Boot (Layout) ─ gameStore.init() / tick 15 s
-                    │
+              └─ Boot (PaddockProvider + Layout) ─ gameStore.init() / tick 15 s
+                    │                              │
+                    │                              └─ PaddockRoom (hôte) ◄─ PeerJS
                     ├─ pages/*          lecture via useGame()
                     └─ components/*     présentation + actions utilisateur
 ```
 
-Aucun backend. L'état complet du jeu vit dans un singleton observable (`src/services/game.ts`) exposé à React
-via `useSyncExternalStore`.
+Aucun backend de jeu. L'état complet de la collection vit dans un singleton observable
+(`src/services/game.ts`) exposé à React via `useSyncExternalStore`. Le Paddock ajoute uniquement un salon
+pair-à-pair éphémère : l'hôte relaie les snapshots, les autres clients restent maîtres de leur sauvegarde.
 
 ## Flux de données
 
@@ -53,6 +55,11 @@ via `useSyncExternalStore`.
 | `services/game.ts` | store, actions joueur, validation, persistance, import/export |
 | `services/world.ts` | churn du marché, offres NPC, enchères NPC, règlement, évaluation des échanges |
 | `services/economy.ts` | valorisation, commissions, fenêtres de prix, classements |
+| `services/paddock.ts` | contrats du salon, profils publics, presets et dialogue des bots |
+| `services/paddockRoom.ts` | moteur hôte autoritaire : présence, chat, activité, ticks et réactions des bots |
+| `services/paddockBus.ts` | bus local pour publier une activité depuis n'importe quelle page |
+| `hooks/usePaddock.ts` | cycle PeerJS hôte/invité, fallback local, heartbeat et messages |
+| `hooks/paddockContext.tsx` | activation paresseuse et maintien du salon pendant la navigation |
 | `services/packs.ts` | tirage pondéré, garanties, accrual du timer |
 | `services/storage.ts` | IndexedDB (jeu) + localStorage (préférences) |
 | `services/collection.ts` | doublons, complétion, objectifs |
@@ -125,7 +132,39 @@ Toutes les 45 secondes maximum (throttle `lastMarketTick`), `advanceWorld` :
 6. génère une proposition d'échange entrante (max 2 actives).
 
 La simulation utilise un PRNG déterministe (`mulberry32` semé par tick) : les résultats sont reproductibles et
-aucun appel réseau n'est effectué.
+aucun appel réseau n'est effectué pour le marché ou les échanges.
+
+## Paddock pair-à-pair
+
+```
+PaddockPage ──activate()──► usePaddock(on)
+                                 │
+                    ┌────────────┴────────────┐
+                    ▼                         ▼
+             PeerJS host                 PeerJS guest
+                    │                         │
+             PaddockRoom ◄──── snapshots ────┘
+             (bots + ticks)
+                    │
+             broadcast JSON ──► tous les invités
+```
+
+- **Hôte autoritaire.** Le premier client réclame un identifiant public fixe. S'il est déjà pris, il tente de
+  rejoindre l'hôte existant. Le serveur de signalisation PeerJS ne voit que la négociation WebRTC.
+- **Snapshot complet.** Chaque changement (message, présence, profil, activité, début/fin de frappe d'un bot)
+  incrémente une révision et diffuse `{players, messages, events}`. Les messages et événements sont plafonnés
+  côté hôte ; les invités ne peuvent ni forger un identifiant ni envoyer un texte arbitraire.
+- **Bots côté hôte.** `createBotRuntimes` crée huit profils déterministes ; `tick` gère les départs/retours,
+  les délais de frappe, les réponses non garanties, les réactions aux tirages et le flux d'activité. Les bots sont
+  explicitement `kind: 'bot'` et l'UI les marque **BOT**.
+- **Activité locale.** `paddockContext` observe les nouvelles `ActivityEvent` du store, filtre les actions joueur
+  et publie tirages, ventes, enchères et échanges dans le salon. Aucun inventaire n'est envoyé.
+- **Dégradation.** Si le cloud PeerJS, l'hôte ou la connexion WebRTC échoue, le hook crée un `PaddockRoom` local
+  avec les mêmes bots. Le bouton « Réessayer » relance une tentative d'hébergement.
+- **Portée honnête.** Le Paddock partage chat, présence, profils et activité ; il ne synchronise ni les collections,
+  ni les échanges de cartes, ni les prix. Les partenaires du marché restent simulés localement.
+- **Coût réseau.** PeerJS est chargé en import dynamique au premier passage dans le Paddock. Une fois activé, le
+  provider reste monté pour ne pas déconnecter les invités quand l'hôte change de page.
 
 ## Performance
 
@@ -135,7 +174,9 @@ aucun appel réseau n'est effectué.
 - pagination « Afficher plus » sur les listes longues (album, marché) ;
 - images = SVG inline, aucun asset lourd ;
 - sauvegarde debouncée (250 ms) et flush à la fermeture de l'onglet ;
-- `marketTrades` plafonné à 5 000 entrées, activité à 60, historique d'ouverture à 40.
+- `marketTrades` plafonné à 5 000 entrées, activité à 60, historique d'ouverture à 40 ;
+- Paddock : 70 messages et 32 événements conservés côté hôte, sept invités maximum, bots plafonnés par des délais
+  de frappe et un intervalle global entre deux prises de parole.
 
 ## Réglages
 

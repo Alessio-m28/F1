@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   LineChart,
   Package,
+  Radio,
   Search,
   Settings,
   ShoppingBag,
@@ -36,6 +37,7 @@ const NAV = [
   { to: '/market', label: 'Marché', icon: ShoppingBag },
   { to: '/auctions', label: 'Enchères', icon: Gavel },
   { to: '/trading', label: 'Échanges', icon: ArrowLeftRight },
+  { to: '/paddock', label: 'Paddock', icon: Radio },
   { to: '/stats', label: 'Statistiques', icon: LineChart },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Collection Meme', icon: Laugh },
@@ -54,6 +56,7 @@ const MOBILE_NAV = [
 const MORE_NAV = [
   { to: '/auctions', label: 'Enchères', icon: Gavel },
   { to: '/trading', label: 'Échanges', icon: ArrowLeftRight },
+  { to: '/paddock', label: 'Paddock', icon: Radio },
   { to: '/stats', label: 'Stats', icon: LineChart },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Memes', icon: Laugh },
@@ -218,7 +221,7 @@ export function Layout() {
           <span className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#565e6b]">v{APP_VERSION}</span>
         </div>
         <p className="mt-1 px-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#565e6b]">
-          Données locales
+          Sauvegarde locale · Paddock P2P
         </p>
       </div>
     </div>
@@ -323,7 +326,7 @@ export function Layout() {
                   Nouveautés · v{APP_VERSION}
                 </Link>
               </p>
-              <p className="font-mono text-[9.5px] uppercase tracking-[0.16em]">Sauvegarde locale · IndexedDB</p>
+              <p className="font-mono text-[9.5px] uppercase tracking-[0.16em]">Sauvegarde locale · IndexedDB · Paddock P2P</p>
             </div>
           </footer>
         </div>
@@ -411,7 +414,7 @@ export function Layout() {
             </Link>
 
             <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-[#565e6b]">
-              Sauvegarde locale · jeu hors ligne · v{APP_VERSION}
+              Sauvegarde locale · Paddock P2P · v{APP_VERSION}
             </p>
             </motion.div>
           </motion.div>

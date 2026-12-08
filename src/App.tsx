@@ -4,6 +4,7 @@ import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/ui';
 import { PrefsProvider, usePrefs } from './hooks/prefs';
+import { PaddockProvider } from './hooks/paddockContext';
 import { useGame, usePersistOnHide } from './hooks/useGame';
 import { gameStore } from './services/game';
 import HomePage from './pages/HomePage';
@@ -18,6 +19,7 @@ const CatalogPage = lazy(() => import('./pages/CatalogPage'));
 const MarketPage = lazy(() => import('./pages/MarketPage'));
 const AuctionsPage = lazy(() => import('./pages/AuctionsPage'));
 const TradingPage = lazy(() => import('./pages/TradingPage'));
+const PaddockPage = lazy(() => import('./pages/PaddockPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const HallPage = lazy(() => import('./pages/HallPage'));
 const MemePage = lazy(() => import('./pages/MemePage'));
@@ -105,7 +107,9 @@ function Boot() {
           {error}
         </div>
       )}
-      <Layout />
+      <PaddockProvider>
+        <Layout />
+      </PaddockProvider>
     </>
   );
 }
@@ -126,6 +130,7 @@ export default function App() {
               <Route path="market" element={<PageBoundary><MarketPage /></PageBoundary>} />
               <Route path="auctions" element={<PageBoundary><AuctionsPage /></PageBoundary>} />
               <Route path="trading" element={<PageBoundary><TradingPage /></PageBoundary>} />
+              <Route path="paddock" element={<PageBoundary><PaddockPage /></PageBoundary>} />
               <Route path="stats" element={<PageBoundary><StatsPage /></PageBoundary>} />
               <Route path="hall" element={<PageBoundary><HallPage /></PageBoundary>} />
               <Route path="memes" element={<PageBoundary><MemePage /></PageBoundary>} />

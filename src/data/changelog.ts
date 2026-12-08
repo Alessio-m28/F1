@@ -14,9 +14,35 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.6.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.0',
+    date: '2026-12-08',
+    title: 'Le paddock en direct',
+    summary: 'Un salon multijoueur pair-à-pair ouvre ses portes, avec du vrai monde, du chat en direct et des bots qui savent se faire oublier.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Nouvelle page Paddock accessible depuis le menu : salon en direct, présence, chat, profils et flux d’activité.',
+          'Multijoueur pair-à-pair : le premier joueur héberge le salon et les autres le rejoignent sans compte ni serveur de jeu.',
+          'Huit bots identifiés BOT, avec des personnalités, des horaires, des absences, des temps de frappe variables et des réponses parfois absentes.',
+          'Les ouvertures de boosters, ventes, enchères et échanges conclus apparaissent dans le flux du paddock.',
+          'Les profils partagent le nom, la vitrine, les statistiques de collection et la carte fétiche.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le salon reste connecté quand vous naviguez vers les boosters, le marché ou la collection.',
+          'Bascule automatique en salon local avec bots si le réseau, le cloud de signalisation ou l’hôte est indisponible.',
+          'Les sauvegardes, la collection et les transactions restent locales : le Paddock est un salon social, pas une banque de cartes.',
+        ],
+      },
+    ],
+  },
   {
     version: '1.5.0',
     date: '2026-12-08',

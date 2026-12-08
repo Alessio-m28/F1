@@ -4,7 +4,7 @@ Un jeu de cartes à collectionner consacré à toute l'histoire de la Formule 1 
 boosters, marché, enchères, échanges, statistiques de prix et collection personnelle.
 Interface sombre premium, cartes à collectionner, photos Wikimedia Commons et illustrations originales.
 
-**Stack** : React 18 · TypeScript · Vite 6 · Tailwind CSS 4 · Framer Motion · Recharts · IndexedDB
+**Stack** : React 18 · TypeScript · Vite 6 · Tailwind CSS 4 · Framer Motion · Recharts · IndexedDB · PeerJS
 
 ---
 
@@ -17,7 +17,7 @@ bun run build      # typecheck + build de production dans dist/
 bun run preview    # sert le build local
 ```
 
-Aucun compte, aucune clé API, aucun serveur : le jeu fonctionne entièrement dans le navigateur.
+Aucun compte et aucune clé API. La collection, l'économie et la sauvegarde vivent dans le navigateur ; le **Paddock** ajoute un salon multijoueur pair-à-pair pour discuter et suivre l'activité des autres joueurs.
 
 ---
 
@@ -31,6 +31,7 @@ Aucun compte, aucune clé API, aucun serveur : le jeu fonctionne entièrement da
 | **Marché** | annonces, achat, vente, annulation, commission 5 %, filtres et tris, prix issus de l'offre et de la demande |
 | **Enchères** | lots, offres minimales croissantes, achat immédiat, comptes à rebours, règlement automatique, remboursement des offres perdantes |
 | **Échanges** | propositions entrantes/sortantes, sélection multi-cartes + crédits, confirmation en deux étapes, verrouillage anti-double-transaction |
+| **Paddock** | salon pair-à-pair, présence, chat en direct, profils partagés, flux des tirages/ventes/enchères/échanges, bots identifiés et fallback local |
 | **Statistiques** | graphiques de prix 24 h / 7 j / 30 j / 90 j / tout, volumes, variations, classements marché |
 | **Panthéon** | sélections pilotes, livrées, circuits et cartes de championnat |
 | **Collection Meme** | 142 cartes humoristiques illustrées, progression et contexte factuel séparé de la blague |
@@ -76,10 +77,10 @@ Aucun prix n'est aléatoire et **aucun historique n'est inventé** : sans transa
 ```
 src/
   components/    # UI, cartes, artwork vectoriel, booster opening
-  pages/         # 11 pages (dashboard, packs, collection, marché, enchères…)
+  pages/         # pages (dashboard, packs, collection, marché, enchères, paddock…)
   data/          # datasets historiques + raretés + probabilités + catalogue
-  services/      # état, économie, marché simulé, enchères, échanges, persistance
-  hooks/         # store React, timer, préférences
+  services/      # état, économie, marché simulé, enchères, échanges, paddock, persistance
+  hooks/         # store React, timer, préférences, connexion Paddock
   utils/         # formatage, RNG déterministe
   styles/        # (tokens Tailwind dans src/index.css)
 docs/            # architecture, données, déploiement
@@ -102,12 +103,27 @@ Elle survit à la fermeture du navigateur et au redémarrage du PC, mais :
 
 ---
 
-## Limites assumées (sans serveur)
+## Le Paddock — multijoueur pair-à-pair
 
-- **Pas de comptes ni de multijoueur en ligne.** Les autres collectionneurs, leurs stocks, leurs annonces,
-  leurs offres et leurs réponses aux échanges sont **simulés localement** par le moteur du jeu. L'interface
-  l'indique clairement.
-- **Ce ne sont pas de vraies transactions entre personnes** et il n'y a pas d'argent réel.
+Le Paddock est un salon social temps réel. Le premier joueur qui l'ouvre devient **hôte** ; les suivants le
+rejoignent via le cloud public de signalisation **PeerJS**. L'hôte relaie les messages, les profils, la présence et
+le flux d'activité. Aucun serveur de jeu ni compte n'est nécessaire.
+
+- **Les bots restent présents.** Huit bots ont leur propre rythme, leurs absences et leurs réponses parfois
+  décalées. Ils sont toujours marqués **BOT** : ils ne se font pas passer pour de vrais joueurs.
+- **Le salon reste ouvert quand vous naviguez.** Une fois le Paddock activé, la connexion survit aux changements de
+  page. Si le réseau, le cloud PeerJS ou l'hôte tombe, le jeu bascule en **salon local** avec les bots.
+- **Les collections ne sont pas synchronisées.** Le salon partage le nom, la vitrine, les chiffres de collection et
+  la carte fétiche. Boosters, ventes, enchères et échanges restent calculés et sauvegardés sur votre appareil.
+
+## Limites assumées
+
+- **Le direct est éphémère et best-effort.** Il n'y a pas de compte persistant, de chat historique ni de reprise
+  après fermeture de l'hôte. Le cloud PeerJS public ne garantit pas une disponibilité permanente, et certains NAT
+  stricts peuvent empêcher la connexion ; le mode local avec bots reste disponible.
+- **Les autres collectionneurs du marché et des échanges sont simulés localement.** Le Paddock est un salon
+  social séparé : il ne transforme pas le marché ou les échanges en transactions réelles entre personnes.
+- **Pas d'argent réel.** Les crédits F1C et les cartes n'ont aucune valeur monétaire.
 - Les visuels sont des **photographies Wikimedia Commons sous licence** (CC BY / CC BY-SA), créditées avec
   auteur, licence et source sur la page **Crédits photos**, ou des illustrations originales. Les cartes sans
   photo exacte utilisent une photo d'illustration signalée sur la fiche. Les logos d'écuries disponibles sont

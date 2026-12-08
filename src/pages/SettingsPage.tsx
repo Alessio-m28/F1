@@ -99,7 +99,7 @@ export default function SettingsPage() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
-          <Panel title="Profil du collectionneur" subtitle="Affiché sur vos annonces et vos enchères">
+          <Panel title="Profil du collectionneur" subtitle="Affiché sur vos annonces, vos enchères et dans le Paddock">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex-1">
                 <Field label="Nom de collectionneur">
@@ -116,7 +116,8 @@ export default function SettingsPage() {
               <InfoTile icon={<HardDrive className="h-3.5 w-3.5" />} label="Taille du save" value={formatBytes(backupSize)} />
             </div>
             <p className="mt-3 text-[10.5px] leading-relaxed text-[#5f6774]">
-              Aucun compte n'est nécessaire et aucune donnée n'est envoyée sur un serveur. Ce nom reste sur cet appareil.
+              Aucun compte n'est nécessaire. Ce nom reste sur cet appareil, sauf dans le Paddock où il est partagé avec
+              les autres joueurs connectés au salon. Le reste de la sauvegarde ne quitte jamais le navigateur.
             </p>
           </Panel>
 
@@ -328,7 +329,7 @@ export default function SettingsPage() {
                   : 'Données conservées dans IndexedDB, préférences dans localStorage.'}
               </p>
             </div>
-            <Badge tone="green" className="mt-3">Hors ligne · aucune requête</Badge>
+            <Badge tone="green" className="mt-3">Jeu local · salon P2P optionnel</Badge>
           </Panel>
 
           <Panel title="Sources & crédits" subtitle="Transparence">
