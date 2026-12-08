@@ -66,9 +66,17 @@ export default function PacksPage() {
                   className="pointer-events-none absolute inset-x-0 top-0 h-px"
                   style={{ background: `linear-gradient(90deg, transparent, ${pack.accent}cc, transparent)` }}
                 />
+                <div
+                  className="pointer-events-none absolute inset-y-0 left-0 w-[3px]"
+                  style={{ background: `linear-gradient(180deg, ${pack.accent}, ${pack.accent}22)` }}
+                />
+                <div
+                  className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rotate-45 opacity-[0.05]"
+                  style={{ background: `repeating-linear-gradient(90deg, ${pack.accent} 0 6px, transparent 6px 15px)` }}
+                />
 
                 <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
-                  <div className="mx-auto w-[150px] shrink-0 sm:mx-0 sm:w-[176px]">
+                  <div className="mx-auto w-[156px] shrink-0 sm:mx-0 sm:w-[184px]">
                     <PackArt pack={pack} size="lg" />
                   </div>
 
@@ -81,29 +89,19 @@ export default function PacksPage() {
                         <span className="h-1.5 w-1.5 rounded-full" style={{ background: pack.accent }} />
                         {pack.series}
                       </span>
-                      <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#5f6774]">
-                        · {pack.cards} cartes
-                      </span>
                     </div>
 
                     <h2 className="display mt-1.5 text-[24px] uppercase leading-none text-white">{pack.name}</h2>
                     <p className="mt-2 max-w-[48ch] text-[12px] leading-relaxed text-muted">{pack.description}</p>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                      {pack.guaranteed && (
-                        <span
-                          className="rounded border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider"
-                          style={{
-                            borderColor: `${RARITIES[pack.guaranteed].color}55`,
-                            color: RARITIES[pack.guaranteed].color,
-                          }}
-                        >
-                          {RARITIES[pack.guaranteed].label}+ garanti
-                        </span>
-                      )}
-                      <span className="font-mono text-[8px] uppercase tracking-wider text-[#5f6774]">
-                        {packPoolSize(pack.id)} cartes éligibles
-                      </span>
+                    <div className="mt-3 grid grid-cols-3 gap-1.5">
+                      <Spec label="Cartes" value={String(pack.cards)} />
+                      <Spec
+                        label="Garantie"
+                        value={pack.guaranteed ? `${RARITIES[pack.guaranteed].label}+` : '—'}
+                        color={pack.guaranteed ? RARITIES[pack.guaranteed].color : undefined}
+                      />
+                      <Spec label="Éligibles" value={String(packPoolSize(pack.id))} />
                     </div>
 
                     <div className="mt-4">
@@ -310,6 +308,17 @@ function Fact({ label, value }: { label: string; value: string }) {
     <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-3">
       <p className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#6f7887]">{label}</p>
       <p className="display mt-1 text-[18px] text-white">{value}</p>
+    </div>
+  );
+}
+
+function Spec({ label, value, color }: { label: string; value: string; color?: string }) {
+  return (
+    <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2">
+      <p className="font-mono text-[7.5px] uppercase tracking-[0.14em] text-[#5f6774]">{label}</p>
+      <p className="num mt-0.5 truncate text-[12px] font-medium" style={{ color: color ?? '#e9ecf1' }}>
+        {value}
+      </p>
     </div>
   );
 }

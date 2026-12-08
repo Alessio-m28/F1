@@ -12,14 +12,21 @@ const shortName = (name: string) => name.replace(/^Booster\s+/i, '');
 /** Sizes are expressed in container-width units so the wrapper scales as one object. */
 const fs = (size: number) => ({ fontSize: `${size}cqw` }) as const;
 
+const CORNERS = [
+  'left-[6%] top-[6%] border-l border-t',
+  'right-[6%] top-[6%] border-r border-t',
+  'left-[6%] bottom-[6%] border-l border-b',
+  'right-[6%] bottom-[6%] border-r border-b',
+];
+
 /**
  * The physical booster wrapper.
  *
- * Art direction: a printed foil pack rather than a dark card. A tear strip
- * runs across the top, the series is printed in the accent colour, the title
- * dominates the upper third, a holographic diamond seal sits in the middle and
- * a barcode closes the bottom. Everything is sized in `cqw` so the same pack
- * stays legible from the 136 px shelf thumbnail to the 290 px opening ceremony.
+ * Art direction: a laminated foil pack with a die-cut window that shows a
+ * mystery card. A tear strip opens it, the series is foil-stamped, a
+ * holographic licence seal sits over the window and a barcode closes the
+ * bottom. Everything is sized in `cqw` so the same pack stays coherent from
+ * the shelf thumbnail to the opening ceremony.
  */
 export function PackArt({
   pack,
@@ -48,14 +55,19 @@ export function PackArt({
           : 'inset 0 0 0 1px rgba(255,255,255,0.03)',
       }}
     >
-      {/* printed accents */}
+      {/* printed layers */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ background: `linear-gradient(112deg, ${pack.accent}1f 0%, ${pack.accent}08 30%, transparent 30.4%)` }}
+      />
+      <div className="pack-grid pointer-events-none absolute inset-0" />
       <div
         className="pointer-events-none absolute inset-0"
         style={{
-          background: `linear-gradient(112deg, ${pack.accent}1f 0%, ${pack.accent}08 30%, transparent 30.4%)`,
+          background:
+            'linear-gradient(118deg, rgba(255,255,255,0.09) 0%, transparent 24%, transparent 76%, rgba(255,255,255,0.05) 100%)',
         }}
       />
-      <div className="pack-grid pointer-events-none absolute inset-0" />
       <div
         className="pointer-events-none absolute rounded-full blur-2xl"
         style={{
@@ -85,13 +97,20 @@ export function PackArt({
         </span>
       </div>
 
+      {/* microtext band */}
+      <div
+        className="relative z-10 flex shrink-0 items-center overflow-hidden border-b border-white/[0.06] bg-[#05070b]"
+        style={{ paddingInline: '4.5cqw', paddingBlock: '1.1cqw' }}
+      >
+        <p className="truncate whitespace-nowrap font-mono uppercase tracking-[0.26em] text-white/20" style={fs(1.9)}>
+          F1 Legends · Édition scellée · Ne pas ouvrir avant l'achat
+        </p>
+      </div>
+
       <div className="relative z-10 flex flex-1 flex-col" style={{ padding: `${pad}cqw` }}>
         {/* masthead */}
         <div className="flex items-start justify-between" style={{ gap: '2cqw' }}>
-          <span
-            className="display whitespace-nowrap uppercase leading-none text-white"
-            style={{ ...fs(4.4), letterSpacing: '0.04em' }}
-          >
+          <span className="display whitespace-nowrap uppercase leading-none text-white" style={{ ...fs(4.4), letterSpacing: '0.04em' }}>
             F1 <span className="text-white/35">Legends</span>
           </span>
           <span
@@ -103,86 +122,145 @@ export function PackArt({
         </div>
 
         {/* title */}
-        <div style={{ marginTop: '4.5cqw' }}>
-          <p className="font-mono uppercase leading-none tracking-[0.34em] text-white/35" style={fs(2.4)}>
+        <div style={{ marginTop: '3.6cqw' }}>
+          <p className="flex items-center font-mono uppercase leading-none tracking-[0.34em] text-white/35" style={{ ...fs(2.4), gap: '1.6cqw' }}>
+            <span style={{ width: '2.4cqw', height: '2.4cqw', background: pack.accent }} />
             Booster
           </p>
           <h3
             className="display uppercase text-white"
-            style={{ ...fs(7.8), marginTop: '1.2cqw', lineHeight: 0.92, letterSpacing: '0.015em' }}
+            style={{ ...fs(8), marginTop: '1.2cqw', lineHeight: 0.92, letterSpacing: '0.015em' }}
           >
             {shortName(pack.name)}
           </h3>
-          <div style={{ marginTop: '2.4cqw', width: '10cqw', height: '0.7cqw', background: pack.accent }} />
-          <p
-            className="hidden leading-snug text-white/45 @min-[210px]:block"
-            style={{ ...fs(3.4), marginTop: '2cqw' }}
-          >
+          <div className="flex items-center" style={{ gap: '0.9cqw', marginTop: '2.2cqw' }}>
+            {[1, 0.55, 0.28].map((opacity, i) => (
+              <span
+                key={i}
+                style={{
+                  width: `${11 - i * 2.6}cqw`,
+                  height: '1.1cqw',
+                  background: pack.accent,
+                  opacity,
+                  transform: 'skewX(-24deg)',
+                }}
+              />
+            ))}
+          </div>
+          <p className="hidden leading-snug text-white/45 @min-[210px]:block" style={{ ...fs(3.4), marginTop: '2cqw' }}>
             {pack.tagline}
           </p>
         </div>
 
-        {/* holographic seal */}
-        <div className="relative flex flex-1 items-center justify-center" style={{ paddingBlock: '2cqw' }}>
+        {/* die-cut mystery window */}
+        <div className="relative flex flex-1 items-center justify-center" style={{ paddingBlock: '2.5cqw' }}>
+          <div
+            className="pointer-events-none absolute rounded-full"
+            style={{
+              width: '58cqw',
+              height: '58cqw',
+              background: `radial-gradient(circle, ${pack.accent}3d, transparent 68%)`,
+              filter: 'blur(5cqw)',
+            }}
+          />
           <span
-            className="display pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 leading-none text-white/[0.05]"
+            className="display pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 leading-none text-white/[0.045]"
             style={fs(24)}
             aria-hidden
           >
             {String(pack.cards).padStart(2, '0')}
           </span>
-          <div
-            className="relative"
-            style={{ width: '26cqw', height: '26cqw', transform: 'rotate(45deg)' }}
-            aria-hidden
-          >
+
+          <div className="relative" style={{ width: '42cqw', transform: 'rotate(-7deg)' }}>
             <div
-              className="absolute inset-0 overflow-hidden border"
+              className="relative overflow-hidden border"
               style={{
-                borderRadius: '2.4cqw',
-                borderColor: `${pack.accent}66`,
-                background: `linear-gradient(145deg, ${pack.accent}45, #0a0d14 52%, ${pack.accent}2b)`,
+                aspectRatio: '3 / 4.15',
+                borderRadius: '2.6cqw',
+                borderColor: `${pack.accent}88`,
+                background: `linear-gradient(165deg, ${pack.accent}30 0%, #0c1018 46%, #05070b 100%)`,
+                boxShadow: `0 6cqw 14cqw -4cqw rgba(0,0,0,0.85), inset 0 0 0 0.6cqw rgba(255,255,255,0.035)`,
               }}
             >
-              <div className="pack-foil absolute inset-0 opacity-50" />
               <div
-                className="absolute inset-0 opacity-40"
-                style={{
-                  background:
-                    'conic-gradient(from 210deg, #ff5f6d, #ffd166, #6bffb8, #6bb8ff, #c86bff, #ff5f6d)',
-                  mixBlendMode: 'screen',
-                }}
+                className="absolute border border-dashed"
+                style={{ inset: '7%', borderRadius: '1.6cqw', borderColor: `${pack.accent}3d` }}
               />
-            </div>
-            <div className="absolute inset-0 flex items-center justify-center">
               <svg
                 viewBox="0 0 24 24"
-                style={{ width: '13cqw', height: '13cqw', transform: 'rotate(-45deg)' }}
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                style={{ width: '26cqw', height: '26cqw', opacity: 0.14 }}
                 fill={pack.accent}
+                aria-hidden
               >
                 <path d={CAR_PATH} />
               </svg>
+              <span
+                className="display absolute inset-0 flex items-center justify-center text-white/85"
+                style={{ ...fs(20), textShadow: `0 0 4cqw ${pack.accent}` }}
+                aria-hidden
+              >
+                ?
+              </span>
+              {pack.id === 'limited' && (
+                <div
+                  className="absolute inset-0 opacity-25"
+                  style={{
+                    background:
+                      'conic-gradient(from 210deg, #ff5f6d, #ffd166, #6bffb8, #6bb8ff, #c86bff, #ff5f6d)',
+                    mixBlendMode: 'screen',
+                  }}
+                />
+              )}
+              <div className="pack-foil absolute inset-0 opacity-25" />
+
+              <div
+                className="absolute inset-x-0 bottom-0 flex items-center justify-between"
+                style={{ padding: '2.4cqw', background: 'linear-gradient(to top, rgba(0,0,0,0.72), transparent)' }}
+              >
+                <span className="font-mono uppercase tracking-[0.22em] text-white/60" style={fs(2.1)}>
+                  Tirage aléatoire
+                </span>
+                <span className="font-mono uppercase tracking-[0.18em]" style={{ ...fs(2.1), color: pack.accent }}>
+                  {pack.cards}
+                </span>
+              </div>
+
+              {CORNERS.map((corner) => (
+                <span
+                  key={corner}
+                  className={`absolute ${corner}`}
+                  style={{ width: '4cqw', height: '4cqw', borderColor: `${pack.accent}66` }}
+                  aria-hidden
+                />
+              ))}
             </div>
-            {pack.id === 'limited' && (
-              <Sparkles
-                className="absolute text-white"
-                style={{
-                  width: '7cqw',
-                  height: '7cqw',
-                  right: '-3cqw',
-                  top: '-3cqw',
-                  transform: 'rotate(-45deg)',
-                }}
-              />
-            )}
+
+            {/* holographic licence seal */}
+            <div
+              className="absolute flex items-center justify-center overflow-hidden rounded-full border border-white/35"
+              style={{
+                width: '13cqw',
+                height: '13cqw',
+                right: '-5cqw',
+                top: '-4cqw',
+                background:
+                  pack.id === 'limited'
+                    ? 'conic-gradient(from 210deg, #ff5f6d, #ffd166, #6bffb8, #6bb8ff, #c86bff, #ff5f6d)'
+                    : `linear-gradient(140deg, ${pack.accent}, #0b0e15 52%, ${pack.accent})`,
+                boxShadow: '0 1.5cqw 4cqw rgba(0,0,0,0.5)',
+              }}
+              aria-hidden
+            >
+              <div className="absolute inset-[12%] rounded-full bg-[#07090e]/55" />
+              <Sparkles className="relative text-white" style={{ width: '6cqw', height: '6cqw' }} />
+            </div>
           </div>
         </div>
 
         {/* printed footer */}
         <div className="mt-auto">
-          <div
-            style={{ height: 1, background: `linear-gradient(90deg, ${pack.accent}aa, transparent)` }}
-          />
+          <div style={{ height: 1, background: `linear-gradient(90deg, ${pack.accent}aa, transparent)` }} />
           <div className="flex items-end justify-between" style={{ marginTop: '2.2cqw', gap: '2cqw' }}>
             <div>
               <p className="font-mono uppercase tracking-[0.2em] text-white/60" style={fs(2.7)}>
@@ -195,11 +273,7 @@ export function PackArt({
                 Édition scellée
               </p>
             </div>
-            <div
-              className="hidden items-stretch @min-[118px]:flex"
-              style={{ height: '5cqw', gap: '0.35cqw' }}
-              aria-hidden
-            >
+            <div className="hidden items-stretch @min-[118px]:flex" style={{ height: '5cqw', gap: '0.35cqw' }} aria-hidden>
               {BARS.map((w, i) => (
                 <span
                   key={i}
