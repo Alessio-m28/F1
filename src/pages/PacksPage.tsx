@@ -9,7 +9,7 @@ import { PackTimerCard } from '../components/PackTimer';
 import { PackArt } from '../components/PackArt';
 import { PackOpening } from '../components/PackOpening';
 import { CardVisual } from '../components/CardVisual';
-import { Badge, Button, EmptyState, Modal, Panel, btnClass, cx } from '../components/ui';
+import { Button, EmptyState, Modal, Panel, btnClass, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
 import { packPoolSize } from '../services/packs';
 import { formatCredits, formatDate } from '../utils/format';
@@ -50,33 +50,53 @@ export default function PacksPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="stagger-in grid gap-4 sm:max-w-[560px]">
+        <div className="stagger-in grid gap-4">
           {PACK_LIST.map((pack) => {
             const disabled = state.packs.available <= 0;
             return (
               <article
                 key={pack.id}
-                className="glass group relative overflow-hidden rounded-xl p-3 transition duration-300 hover:border-white/15"
+                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#090c12] p-4 transition duration-300 hover:border-white/20 sm:p-5"
               >
                 <div
-                  className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-20"
-                  style={{ background: pack.accent }}
+                  className="pointer-events-none absolute -left-24 -top-28 h-64 w-64 rounded-full blur-3xl"
+                  style={{ background: pack.accent, opacity: 0.13 }}
                 />
-                <div className="relative flex gap-3">
-                  <div className="w-[86px] shrink-0">
-                    <PackArt pack={pack} size="sm" />
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px"
+                  style={{ background: `linear-gradient(90deg, transparent, ${pack.accent}cc, transparent)` }}
+                />
+
+                <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+                  <div className="mx-auto w-[150px] shrink-0 sm:mx-0 sm:w-[176px]">
+                    <PackArt pack={pack} size="lg" />
                   </div>
+
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="display text-[15px] uppercase leading-tight text-white">{pack.name}</h2>
-                      <Badge tone="neutral">{pack.cards} cartes</Badge>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span
+                        className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.2em]"
+                        style={{ color: pack.accent }}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: pack.accent }} />
+                        {pack.series}
+                      </span>
+                      <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#5f6774]">
+                        · {pack.cards} cartes
+                      </span>
                     </div>
-                    <p className="mt-1 line-clamp-2-safe text-[11.5px] leading-snug text-muted">{pack.description}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-1">
+
+                    <h2 className="display mt-1.5 text-[24px] uppercase leading-none text-white">{pack.name}</h2>
+                    <p className="mt-2 max-w-[48ch] text-[12px] leading-relaxed text-muted">{pack.description}</p>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
                       {pack.guaranteed && (
                         <span
                           className="rounded border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider"
-                          style={{ borderColor: `${RARITIES[pack.guaranteed].color}55`, color: RARITIES[pack.guaranteed].color }}
+                          style={{
+                            borderColor: `${RARITIES[pack.guaranteed].color}55`,
+                            color: RARITIES[pack.guaranteed].color,
+                          }}
                         >
                           {RARITIES[pack.guaranteed].label}+ garanti
                         </span>
@@ -85,40 +105,49 @@ export default function PacksPage() {
                         {packPoolSize(pack.id)} cartes éligibles
                       </span>
                     </div>
-                  </div>
-                </div>
 
-                <div className="relative mt-3">
-                  <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                    {RARITY_ORDER.map((rarity) =>
-                      pack.odds[rarity] > 0 ? (
-                        <span
-                          key={rarity}
-                          style={{ width: `${pack.odds[rarity]}%`, background: RARITIES[rarity].color }}
-                          title={`${RARITIES[rarity].label} ${pack.odds[rarity]}%`}
-                        />
-                      ) : null,
-                    )}
-                  </div>
-                  <div className="mt-3 flex items-center gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="flex-1"
-                      disabled={disabled}
-                      onClick={() => setActivePack(pack.id)}
-                    >
-                      <Package className={cx('h-3.5 w-3.5', !disabled && 'text-racing')} />
-                      {disabled ? 'Timer en cours' : 'Ouvrir'}
-                    </Button>
-                    <button
-                      onClick={() => setOddsPack(pack)}
-                      className="focus-ring flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-[#8b93a1] transition hover:text-white sm:h-8 sm:w-8"
-                      aria-label={`Probabilités ${pack.name}`}
-                      title="Voir les probabilités"
-                    >
-                      <Percent className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="mt-4">
+                      <div className="flex items-center justify-between font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#5f6774]">
+                        <span>Chances par carte</span>
+                        <span>
+                          {pack.odds.iconic > 0
+                            ? `${pack.odds.iconic.toFixed(2)} % iconique`
+                            : `${pack.odds.mythic.toFixed(1)} % mythique`}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                        {RARITY_ORDER.map((rarity) =>
+                          pack.odds[rarity] > 0 ? (
+                            <span
+                              key={rarity}
+                              style={{ width: `${pack.odds[rarity]}%`, background: RARITIES[rarity].color }}
+                              title={`${RARITIES[rarity].label} ${pack.odds[rarity]}%`}
+                            />
+                          ) : null,
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-center gap-2">
+                      <Button
+                        variant="primary"
+                        size="md"
+                        className="flex-1 sm:max-w-[230px]"
+                        disabled={disabled}
+                        onClick={() => setActivePack(pack.id)}
+                      >
+                        <Package className="h-4 w-4" />
+                        {disabled ? 'Timer en cours' : 'Ouvrir le booster'}
+                      </Button>
+                      <button
+                        onClick={() => setOddsPack(pack)}
+                        className="focus-ring flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-[#8b93a1] transition hover:border-white/20 hover:text-white sm:h-9 sm:w-9"
+                        aria-label={`Probabilités ${pack.name}`}
+                        title="Voir les probabilités"
+                      >
+                        <Percent className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -160,8 +189,8 @@ export default function PacksPage() {
         {recent.length === 0 ? (
           <EmptyState
             icon={<Package className="h-6 w-6" />}
-                            title="Pas encore de booster ouvert"
-                description="Ouvrez le booster ci-dessus. Les cartes apparaîtront une par une avec un effet propre à leur rareté."
+            title="Pas encore de booster ouvert"
+            description="Ouvrez le booster ci-dessus. Les cartes apparaîtront une par une avec un effet propre à leur rareté."
           />
         ) : (
           <div className="space-y-4">

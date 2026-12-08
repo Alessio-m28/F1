@@ -232,6 +232,25 @@
       transform: translateX(120%) rotate(8deg);
     }
   }
+  .pack-grid {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 14px 14px;
+    mask-image: radial-gradient(120% 80% at 50% 30%, black, transparent 82%);
+    -webkit-mask-image: radial-gradient(120% 80% at 50% 30%, black, transparent 82%);
+  }
+  .pack-foil {
+    background: repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.3) 0 1px,
+      transparent 1px 5px,
+      rgba(255, 255, 255, 0.12) 5px 6px,
+      transparent 6px 11px
+    );
+    background-size: 220% 100%;
+    animation: pack-foil-sweep 9s linear infinite;
+  }
   .pt-safe {
     padding-top: env(safe-area-inset-top);
   }
@@ -392,6 +411,14 @@
     box-shadow: 0 0 0 0 rgba(225, 6, 0, 0);
   }
 }
+@keyframes pack-foil-sweep {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -220% 0;
+  }
+}
 @keyframes scan {
   0% {
     transform: translateY(-100%);
@@ -429,11 +456,15 @@
   .sheen:hover::after {
     transform: translateX(-90%);
   }
+  .pack-foil {
+    animation: none !important;
+  }
 }
 
 /* reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .holo::before,
+  .pack-foil,
   .animate-float,
   .animate-pulse-ring,
   .animate-screen-shake,
@@ -450,6 +481,7 @@
   }
 }
 .reduce-motion .holo::before,
+.reduce-motion .pack-foil,
 .reduce-motion .animate-float,
 .reduce-motion .animate-pulse-ring,
 .reduce-motion .animate-screen-shake,
