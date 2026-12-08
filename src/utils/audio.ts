@@ -1,0 +1,184 @@
+/**
+ * Tiny procedural sound engine for the booster ceremony.
+ *
+ * No audio assets: the paper tear, the burst, the card flip and the rarity
+ * chime are synthesised with the Web Audio API. Everything is wrapped in
+ * guards so a blocked AudioContext or a browser without Web Audio simply
+ * stays silent.
+ */
+
+const SOUND_KEY = 'f1l:booster-sound';
+
+let soundOn = true;
+if (typeof window !== 'undefined') {
+  try {
+    soundOn = window.localStorage.getItem(SOUND_KEY) !== '0';
+  } catch {
+    /* private mode: default on */
+  }
+}
+
+let ctx: AudioContext | null = null;
+let noiseBuffer: AudioBuffer | null = null;
+let lastTearAt = 0;
+
+function audio(): AudioContext | null {
+  if (!soundOn || typeof window === 'undefined') return null;
+  if (!ctx) {
+    const Ctor =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    try {
+      ctx = new Ctor();
+    } catch {
+      return null;
+    }
+  }
+  if (ctx.state === 'suspended') void ctx.resume();
+  return ctx;
+}
+
+export function isBoosterSoundOn(): boolean {
+  return soundOn;
+}
+
+export function setBoosterSoundOn(on: boolean): void {
+  soundOn = on;
+  try {
+    window.localStorage.setItem(SOUND_KEY, on ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+  if (!on && ctx) void ctx.suspend();
+}
+
+/** Call from a user gesture so the context can start on mobile browsers. */
+export function ensureBoosterAudio(): void {
+  audio();
+}
+
+function noise(c: AudioContext): AudioBuffer {
+  if (noiseBuffer) return noiseBuffer;
+  const length = Math.floor(c.sampleRate * 0.8);
+  const buffer = c.createBuffer(1, length, c.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+  noiseBuffer = buffer;
+  return buffer;
+}
+
+function noiseHit(
+  c: AudioContext,
+  duration: number,
+  frequency: number,
+  level: number,
+  type: BiquadFilterType = 'bandpass',
+  q = 0.7,
+): void {
+  const source = c.createBufferSource();
+  source.buffer = noise(c);
+  const filter = c.createBiquadFilter();
+  filter.type = type;
+  filter.frequency.value = frequency;
+  filter.Q.value = q;
+  const gain = c.createGain();
+  const now = c.currentTime;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(level, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  source.connect(filter).connect(gain).connect(c.destination);
+  source.start(now);
+  source.stop(now + duration + 0.02);
+}
+
+/** Short fibre snap while the finger pulls the tear strip. */
+export function playTearStart(): void {
+  const c = audio();
+  if (!c) return;
+  const now = performance.now();
+  if (now - lastTearAt < 230) return;
+  lastTearAt = now;
+  noiseHit(c, 0.16, 1900, 0.045, 'bandpass', 0.9);
+}
+
+/** The long rip when the strip gives way. */
+export function playRip(): void {
+  const c = audio();
+  if (!c) return;
+  const source = c.createBufferSource();
+  source.buffer = noise(c);
+  const filter = c.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 0.8;
+  filter.frequency.setValueAtTime(2600, c.currentTime);
+  filter.frequency.exponentialRampToValueAtTime(480, c.currentTime + 0.42);
+  const gain = c.createGain();
+  const now = c.currentTime;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.11, now + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.47);
+  source.connect(filter).connect(gain).connect(c.destination);
+  source.start(now);
+  source.stop(now + 0.5);
+}
+
+/** Wrapper bursting: a low thump plus a paper blast. */
+export function playBurst(): void {
+  const c = audio();
+  if (!c) return;
+  const now = c.currentTime;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(120, now);
+  osc.frequency.exponentialRampToValueAtTime(42, now + 0.38);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.15, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+  osc.connect(gain).connect(c.destination);
+  osc.start(now);
+  osc.stop(now + 0.46);
+  noiseHit(c, 0.38, 900, 0.07, 'lowpass', 1);
+}
+
+/** Card leaving the pack and turning over. */
+export function playFlip(): void {
+  const c = audio();
+  if (!c) return;
+  noiseHit(c, 0.14, 2800, 0.03, 'highpass', 0.6);
+  const now = c.currentTime;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(440, now);
+  osc.frequency.exponentialRampToValueAtTime(190, now + 0.085);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.045, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+  osc.connect(gain).connect(c.destination);
+  osc.start(now);
+  osc.stop(now + 0.13);
+}
+
+/** Soft arpeggio, longer for the rarest pulls (rarity order 0..6). */
+export function playReveal(order: number): void {
+  const c = audio();
+  if (!c) return;
+  const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568];
+  const count = Math.min(notes.length, 2 + Math.floor(Math.max(0, order) / 2));
+  const start = c.currentTime;
+  for (let i = 0; i < count; i += 1) {
+    const at = start + i * 0.075;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = notes[i];
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.05, at + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.52);
+    osc.connect(gain).connect(c.destination);
+    osc.start(at);
+    osc.stop(at + 0.56);
+  }
+}

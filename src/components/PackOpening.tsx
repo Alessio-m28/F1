@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, ChevronRight, Layers, Package, Sparkles, X } from 'lucide-react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { ArrowRight, ChevronRight, Layers, Package, RotateCw, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { PACKS, type PackId } from '../data/packs';
@@ -10,6 +10,16 @@ import { useGame } from '../hooks/useGame';
 import { gameStore } from '../services/game';
 import { buildMarketContext, priceOf } from '../services/economy';
 import { formatCredits, hashString, seededRandom } from '../utils/format';
+import {
+  ensureBoosterAudio,
+  isBoosterSoundOn,
+  playBurst,
+  playFlip,
+  playReveal,
+  playRip,
+  playTearStart,
+  setBoosterSoundOn,
+} from '../utils/audio';
 import { CardVisual } from './CardVisual';
 import { PackArt } from './PackArt';
 import { Button, useToast, cx } from './ui';
@@ -40,6 +50,11 @@ const RARITY_HAPTICS: Record<string, number | number[]> = {
   iconic: [24, 60, 28, 60, 28, 60, 60],
 };
 
+const TORN_TOP =
+  'polygon(0 0, 100% 0, 100% 46%, 94% 49%, 88% 45%, 82% 50%, 76% 46%, 70% 51%, 64% 47%, 58% 52%, 52% 48%, 46% 53%, 40% 49%, 34% 54%, 28% 50%, 22% 55%, 16% 51%, 10% 56%, 4% 52%, 0 55%)';
+const TORN_BOTTOM =
+  'polygon(0 55%, 4% 52%, 10% 56%, 16% 51%, 22% 55%, 28% 50%, 34% 54%, 40% 49%, 46% 53%, 52% 48%, 58% 52%, 64% 47%, 70% 51%, 76% 46%, 82% 50%, 88% 45%, 94% 49%, 100% 46%, 100% 100%, 0 100%)';
+
 const PACK_SPARKS = [
   { left: '4%', top: '22%', size: 3, delay: 0 },
   { left: '90%', top: '14%', size: 2, delay: 0.6 },
@@ -54,11 +69,10 @@ const PACK_SPARKS = [
 /**
  * Booster opening ceremony.
  *
- * Sequence: sealed pack → charging (vibration + converging light) → burst (the
- * wrapper tears apart) → card-by-card reveal with a rarity-specific effect →
- * summary. Legendary and above pulls open with their stat sheet first, then the
- * artwork. Effects are layered SVG/CSS/framer-motion compositions instead of a
- * single rotation.
+ * The pack is torn by hand (drag the printed strip, or click for a quick tear),
+ * then bursts open. Each card starts face-down and is turned over by the
+ * player; legendary-and-above pulls get their stat sheet a beat later. The
+ * paper sounds are synthesised in utils/audio.ts.
  */
 export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () => void }) {
   const pack = PACKS[packId];
@@ -70,7 +84,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   const openLabel = canOpen
     ? price > 0
       ? `Acheter et ouvrir · ${formatCredits(price)}`
-      : 'Ouvrir maintenant'
+      : 'Déchirer et ouvrir'
     : price > 0
       ? 'Crédits insuffisants'
       : 'Timer en cours';
@@ -78,8 +92,17 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   const [cards, setCards] = useState<CardDef[]>([]);
   const [index, setIndex] = useState(0);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+  const [tearing, setTearing] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => isBoosterSoundOn());
   const timers = useRef<number[]>([]);
   const openingRef = useRef(false);
+  const tearProgress = useMotionValue(0);
+  const tearX = useTransform(tearProgress, (value) => `${Math.min(100, Math.max(0, value * 100))}%`);
+  const tearEdgeOpacity = useTransform(tearProgress, [0, 0.02], [0, 1]);
+  const tearRef = useRef(0);
+  const tearDragRef = useRef<{ startX: number; width: number } | null>(null);
+  const tearTriggeredRef = useRef(false);
   const reduce = useReducedMotion();
   const [compact] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches,
@@ -98,6 +121,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
     undefined,
   );
   const lightColor = bestCard ? RARITIES[bestCard.rarity].color : pack.accent;
+  const ambientColor = phase === 'reveal' ? (flipped ? rarity.color : pack.accent) : lightColor;
 
   const clearTimers = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -117,24 +141,19 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   }, []);
 
   useEffect(() => {
-    if (phase !== 'reveal' || !active) return;
-    vibrate(RARITY_HAPTICS[active.rarity] ?? 12);
-    // The reveal changes with each card, so the pulse fires card by card.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, index]);
+    if (phase === 'burst') playBurst();
+  }, [phase]);
 
   useEffect(() => {
-    if (phase !== 'reveal' || !active) return;
+    if (phase !== 'reveal' || !active || !flipped) return;
     if (!rarityAtLeast(active.rarity, 'legendary')) {
       setStatsOpen(false);
       return;
     }
-    setStatsOpen(true);
-    const statCount = Math.min(Object.keys(active.meta).length, 4);
-    const hold = 1500 + statCount * STATS_STEP_MS + RARITIES[active.rarity].order * 140;
-    const timer = window.setTimeout(() => setStatsOpen(false), hold);
+    // Let the card finish turning over before the stat sheet takes its place.
+    const timer = window.setTimeout(() => setStatsOpen(true), 900);
     return () => window.clearTimeout(timer);
-  }, [phase, index, active?.id]);
+  }, [phase, index, flipped, active?.id]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -152,6 +171,10 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   const start = () => {
     if (phase !== 'pack' || openingRef.current) return;
     if (!canOpen) {
+      tearTriggeredRef.current = false;
+      setTearing(false);
+      animate(tearProgress, 0, { duration: 0.2 });
+      tearRef.current = 0;
       push({
         tone: 'error',
         title: price > 0 ? 'Crédits insuffisants' : 'Aucune ouverture disponible',
@@ -166,25 +189,130 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
     const result = gameStore.openPack(packId);
     if (!result.ok || !result.data) {
       openingRef.current = false;
+      tearTriggeredRef.current = false;
+      setTearing(false);
+      animate(tearProgress, 0, { duration: 0.2 });
+      tearRef.current = 0;
       push({ tone: 'error', title: 'Ouverture impossible', description: result.error });
       return;
     }
     setCards(result.data);
     setIndex(0);
-    setStatsOpen(isBigPull(result.data[0]));
+    setFlipped(false);
+    setStatsOpen(false);
     setPhase('charging');
     vibrate([22, 40, 30, 40, 60]);
     clearTimers();
-    timers.current.push(window.setTimeout(() => setPhase('burst'), 1700));
-    timers.current.push(window.setTimeout(() => setPhase('reveal'), 2750));
+    timers.current.push(window.setTimeout(() => setPhase('burst'), 520));
+    timers.current.push(window.setTimeout(() => setPhase('reveal'), 1150));
+  };
+
+  const tearToOpen = () => {
+    if (phase !== 'pack' || tearTriggeredRef.current) return;
+    if (!canOpen) {
+      push({
+        tone: 'error',
+        title: price > 0 ? 'Crédits insuffisants' : 'Aucune ouverture disponible',
+        description:
+          price > 0
+            ? `Il faut ${formatCredits(price)} pour ouvrir ce booster.`
+            : 'La prochaine ouverture gratuite arrive dans quelques minutes.',
+      });
+      return;
+    }
+    tearTriggeredRef.current = true;
+    ensureBoosterAudio();
+    playRip();
+    setTearing(true);
+    animate(tearProgress, 1, {
+      duration: reduce ? 0.05 : 0.34,
+      ease: [0.22, 1, 0.36, 1],
+    });
+    timers.current.push(
+      window.setTimeout(
+        () => {
+          tearRef.current = 1;
+          start();
+        },
+        reduce ? 70 : 360,
+      ),
+    );
+  };
+
+  const resetTear = () => {
+    tearDragRef.current = null;
+    setTearing(false);
+    if (tearTriggeredRef.current) return;
+    tearRef.current = 0;
+    animate(tearProgress, 0, { type: 'spring', stiffness: 340, damping: 32 });
+  };
+
+  const onTearDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!canOpen) {
+      push({
+        tone: 'error',
+        title: price > 0 ? 'Crédits insuffisants' : 'Aucune ouverture disponible',
+        description:
+          price > 0
+            ? `Il faut ${formatCredits(price)} pour ouvrir ce booster.`
+            : 'La prochaine ouverture gratuite arrive dans quelques minutes.',
+      });
+      return;
+    }
+    ensureBoosterAudio();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* pointer capture is a nicety */
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    tearDragRef.current = { startX: e.clientX, width: Math.max(80, rect.width * 0.72) };
+    playTearStart();
+    setTearing(true);
+  };
+
+  const onTearMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = tearDragRef.current;
+    if (!drag) return;
+    const progress = Math.min(1, Math.max(0, (e.clientX - drag.startX) / drag.width));
+    tearRef.current = progress;
+    tearProgress.set(progress);
+    if (progress > 0.35) playTearStart();
+  };
+
+  const onTearUp = () => {
+    const drag = tearDragRef.current;
+    if (!drag) return;
+    tearDragRef.current = null;
+    setTearing(false);
+    if (tearRef.current < 0.08 || tearRef.current >= 0.45) {
+      tearToOpen();
+      return;
+    }
+    tearRef.current = 0;
+    animate(tearProgress, 0, { type: 'spring', stiffness: 340, damping: 32 });
+  };
+
+  const revealCard = () => {
+    if (!active || flipped) return;
+    setFlipped(true);
+    playFlip();
+    vibrate(RARITY_HAPTICS[active.rarity] ?? 12);
+    const order = RARITIES[active.rarity].order;
+    timers.current.push(window.setTimeout(() => playReveal(order), isBigPull(active) ? 420 : 120));
   };
 
   const advance = () => {
+    if (!flipped) {
+      revealCard();
+      return;
+    }
     if (index + 1 >= cards.length) {
       setStatsOpen(false);
       setPhase('summary');
     } else {
-      setStatsOpen(isBigPull(cards[index + 1]));
+      setStatsOpen(false);
+      setFlipped(false);
       setIndex(index + 1);
     }
   };
@@ -192,6 +320,16 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   const skipToSummary = () => {
     setStatsOpen(false);
     setPhase('summary');
+  };
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    setBoosterSoundOn(next);
+    if (next) {
+      ensureBoosterAudio();
+      playFlip();
+    }
   };
 
   return createPortal(
@@ -254,7 +392,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
             style={{ background: `linear-gradient(90deg, ${pack.accent}, #ffffff)` }}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
-            transition={{ duration: phase === 'charging' ? 1.7 : 0.2, ease: [0.4, 0, 0.2, 1] }}
+            transition={{ duration: phase === 'charging' ? 0.52 : 0.2, ease: [0.4, 0, 0.2, 1] }}
           />
         </div>
       )}
@@ -263,18 +401,27 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-90 transition-colors duration-700"
         style={{
-          background: `radial-gradient(circle, ${
-            phase === 'reveal' ? rarity.color : lightColor
-          }2e 0%, ${phase === 'reveal' ? rarity.color : lightColor}12 40%, transparent 68%)`,
+          background: `radial-gradient(circle, ${ambientColor}2e 0%, ${ambientColor}12 40%, transparent 68%)`,
         }}
       />
-      <button
-        onClick={onClose}
-        className="focus-ring absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-white/70 transition hover:text-white sm:right-4 sm:top-4"
-        aria-label="Fermer"
-      >
-        <X className="h-4 w-4" />
-      </button>
+      <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex items-center gap-2 sm:right-4 sm:top-4">
+        <button
+          onClick={toggleSound}
+          className="focus-ring flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-white/60 transition hover:text-white"
+          aria-label={soundOn ? 'Couper les sons du booster' : 'Activer les sons du booster'}
+          aria-pressed={soundOn}
+          title={soundOn ? 'Sons du booster : activés' : 'Sons du booster : coupés'}
+        >
+          {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+        </button>
+        <button
+          onClick={onClose}
+          className="focus-ring flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-white/70 transition hover:text-white"
+          aria-label="Fermer"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
 
       {phase !== 'summary' && (
         <div className="absolute inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-20 flex justify-center px-14 sm:top-5">
@@ -330,21 +477,94 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 </>
               )}
               <motion.button
-                onClick={start}
+                type="button"
+                onClick={tearToOpen}
                 className="focus-ring relative w-full"
-                whileHover={{ y: -6, scale: 1.015 }}
-                whileTap={{ scale: 0.98 }}
-                animate={{ y: [0, -8, 0] }}
-                transition={{ y: { duration: 4, repeat: Infinity, ease: 'easeInOut' } }}
-                aria-label={`Ouvrir un ${pack.name}`}
+                whileHover={{ y: -4, scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+                animate={{ y: tearing ? 0 : [0, -7, 0] }}
+                transition={{ y: tearing ? { duration: 0.2 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' } }}
+                aria-label={`Déchirer et ouvrir ${pack.name}`}
+                aria-disabled={!canOpen}
               >
-                <PackArt pack={pack} size="lg" glowing />
-                <span className="absolute inset-0 rounded-xl ring-1 ring-white/10" />
+                <div className="relative overflow-hidden rounded-[11px]">
+                  <PackArt pack={pack} size="lg" glowing interactive />
+                  <div
+                    className="absolute inset-x-[4%] top-[3.4%] z-50 h-[8.4%] touch-none select-none"
+                    onPointerDown={onTearDown}
+                    onPointerMove={onTearMove}
+                    onPointerUp={onTearUp}
+                    onPointerCancel={resetTear}
+                    onClick={(e) => e.stopPropagation()}
+                    role="presentation"
+                  >
+                    {/* dark interior revealed as the strip is pulled away */}
+                    <motion.div
+                      className="absolute inset-y-[16%] left-0 overflow-hidden"
+                      style={{
+                        width: tearX,
+                        background:
+                          'linear-gradient(180deg, #191c22 0%, #4a525c 26%, #262b32 48%, #0a0c10 100%)',
+                        boxShadow:
+                          'inset -14px 0 18px rgba(0,0,0,0.9), inset 0 0 8px rgba(0,0,0,1), inset 0 -2px 6px rgba(255,255,255,0.08)',
+                      }}
+                    >
+                      <div
+                        className="absolute inset-0 opacity-30"
+                        style={{
+                          backgroundImage:
+                            'repeating-linear-gradient(115deg, rgba(255,255,255,0.18) 0 1px, transparent 1px 6px)',
+                        }}
+                      />
+                      <div className="absolute inset-x-0 top-[22%] h-px bg-white/25" />
+                    </motion.div>
+                    {/* shadow thrown by the lifted paper on the remaining strip */}
+                    <motion.div
+                      className="pointer-events-none absolute inset-y-[16%] w-5 bg-gradient-to-r from-black/65 to-transparent"
+                      style={{ left: tearX, opacity: tearEdgeOpacity }}
+                    />
+                    {/* torn paper edge, jagged along its right side */}
+                    <motion.div
+                      className="pointer-events-none absolute inset-y-[12%] w-[10px] -translate-x-1/2"
+                      style={{ left: tearX, opacity: tearEdgeOpacity }}
+                    >
+                      <div
+                        className="h-full w-full"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, #b9ae95 0%, #f7efdc 35%, #fffaf0 70%, #d9cfb8 100%)',
+                          clipPath:
+                            'polygon(0 0, 100% 3%, 32% 10%, 96% 18%, 18% 27%, 88% 36%, 26% 45%, 100% 53%, 22% 62%, 92% 71%, 30% 80%, 100% 88%, 12% 95%, 0 100%)',
+                          boxShadow: '2px 0 6px rgba(0,0,0,0.5)',
+                          filter: 'drop-shadow(1px 0 1px rgba(255,255,255,0.5))',
+                        }}
+                      />
+                    </motion.div>
+                    <motion.div
+                      className="pointer-events-none absolute inset-y-[18%] w-[3px] -translate-x-1/2 bg-[#fffdf6]/70 blur-[0.5px]"
+                      style={{ left: tearX, opacity: tearEdgeOpacity }}
+                    />
+                    <motion.span
+                      className="pointer-events-none absolute left-0 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-black/50"
+                      animate={
+                        tearing || !canOpen
+                          ? { opacity: 0, scale: 0.6 }
+                          : { scale: [1, 1.5, 1], opacity: [0.4, 1, 0.4] }
+                      }
+                      transition={
+                        tearing || !canOpen
+                          ? { duration: 0.2 }
+                          : { duration: 2, repeat: Infinity, ease: 'easeInOut' }
+                      }
+                    />
+                  </div>
+                </div>
+                <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-white/10" />
               </motion.button>
 
               <p className="mt-7 text-center text-[12px] text-white/60">
                 {canOpen
-                  ? "Touchez le booster pour l'ouvrir"
+                  ? 'Glisse sur la bande « Ouvrir ici » pour déchirer'
                   : price > 0
                     ? 'Crédits insuffisants pour ce booster'
                     : 'La prochaine ouverture gratuite arrive bientôt'}
@@ -353,7 +573,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 <Button
                   variant="primary"
                   size="lg"
-                  onClick={start}
+                  onClick={tearToOpen}
                   disabled={!canOpen}
                   className={canOpen ? 'animate-pulse-ring' : undefined}
                 >
@@ -449,6 +669,23 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 }
               >
                 <PackArt pack={pack} size="lg" glowing glowColor={lightColor} />
+                <div className="pointer-events-none absolute inset-x-[4.2%] top-[4.5%] h-[5.7%]">
+                  <div className="absolute inset-x-0 top-1/2 h-[62%] -translate-y-1/2 overflow-hidden bg-[#05060a] shadow-[inset_0_0_10px_rgba(0,0,0,0.95)]">
+                    <div
+                      className="absolute inset-0 opacity-40"
+                      style={{
+                        backgroundImage:
+                          'repeating-linear-gradient(90deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 4px)',
+                      }}
+                    />
+                    <div className="absolute inset-y-0 right-0 w-[3px] bg-[#f7efdc]/80" />
+                  </div>
+                  <motion.div
+                    className="absolute inset-x-0 top-1/2 h-[2px] bg-white shadow-[0_0_12px_3px_rgba(255,255,255,0.7)]"
+                    animate={{ opacity: [0.2, 0.95, 0.2] }}
+                    transition={{ duration: 0.7, repeat: Infinity, ease: 'easeInOut' }}
+                  />
+                </div>
                 <div className="pointer-events-none absolute inset-0 rounded-xl bg-white" style={{ mixBlendMode: 'overlay', opacity: phase === 'charging' ? 0.18 : 0.9 }} />
               </motion.div>
 
@@ -500,18 +737,18 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                   {/* the wrapper tears in two */}
                   <motion.div
                     className="pointer-events-none absolute top-1/2 w-[240px] overflow-hidden"
-                    style={{ clipPath: 'inset(0 0 50% 0)', translateY: '-50%' }}
-                    initial={{ y: 0, rotate: 0, opacity: 1 }}
-                    animate={{ y: -300, rotate: -16, opacity: 0 }}
+                    style={{ clipPath: TORN_TOP, translateY: '-50%', transformPerspective: 900 }}
+                    initial={{ y: 0, rotate: 0, rotateX: 0, opacity: 1 }}
+                    animate={{ y: -310, rotate: -16, rotateX: 18, opacity: 0 }}
                     transition={{ duration: 1.05, ease: 'easeOut' }}
                   >
                     <PackArt pack={pack} size="lg" />
                   </motion.div>
                   <motion.div
                     className="pointer-events-none absolute top-1/2 w-[240px] overflow-hidden"
-                    style={{ clipPath: 'inset(50% 0 0 0)', translateY: '-50%' }}
-                    initial={{ y: 0, rotate: 0, opacity: 1 }}
-                    animate={{ y: 300, rotate: 15, opacity: 0 }}
+                    style={{ clipPath: TORN_BOTTOM, translateY: '-50%', transformPerspective: 900 }}
+                    initial={{ y: 0, rotate: 0, rotateX: 0, opacity: 1 }}
+                    animate={{ y: 310, rotate: 15, rotateX: -12, opacity: 0 }}
                     transition={{ duration: 1.05, ease: 'easeOut' }}
                   >
                     <PackArt pack={pack} size="lg" />
@@ -523,8 +760,8 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
 
           {phase === 'reveal' && active && (
             <motion.div key={`reveal-${index}`} className="relative flex w-full max-w-[330px] flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <RevealBackdrop rarity={active.rarity} seed={active.id} />
-              {rarityAtLeast(active.rarity, 'legendary') && (
+              {flipped && <RevealBackdrop rarity={active.rarity} seed={active.id} />}
+              {flipped && rarityAtLeast(active.rarity, 'legendary') && (
                 <motion.div
                   className="pointer-events-none fixed inset-0 z-[11]"
                   style={{
@@ -535,7 +772,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                   transition={{ duration: 0.9, ease: 'easeOut' }}
                 />
               )}
-              {!reduce && rarityAtLeast(active.rarity, 'mythic') && (
+              {flipped && !reduce && rarityAtLeast(active.rarity, 'mythic') && (
                 <div className="pointer-events-none fixed inset-0 z-[12] overflow-hidden">
                   {Array.from({ length: compact ? 10 : 16 }).map((_, i) => {
                     const colors = ['#ffd166', '#ff6b6b', '#6bb8ff', '#6bffb8', '#c86bff', '#ffffff'];
@@ -561,7 +798,15 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
               )}
 
               <AnimatePresence mode="wait">
-                {statsOpen ? (
+                {!flipped ? (
+                  <CardBackStage
+                    key="back"
+                    index={index}
+                    total={cards.length}
+                    accent={pack.accent}
+                    onReveal={revealCard}
+                  />
+                ) : statsOpen ? (
                   <LegendaryStatsPanel
                     key={active.id}
                     card={active}
@@ -756,6 +1001,13 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                   variant="primary"
                   onClick={() => {
                     openingRef.current = false;
+                    tearTriggeredRef.current = false;
+                    tearProgress.set(0);
+                    tearRef.current = 0;
+                    clearTimers();
+                    setTearing(false);
+                    setFlipped(false);
+                    setStatsOpen(false);
                     setCards([]);
                     setIndex(0);
                     setPhase('pack');
@@ -795,6 +1047,138 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       </div>
     </motion.div>,
     document.body,
+  );
+}
+
+/**
+ * Face-down card stage. The card starts hidden, with the rest of the pack
+ * stacked behind it; the player turns it over themselves.
+ */
+function CardBackStage({
+  index,
+  total,
+  accent,
+  onReveal,
+}: {
+  index: number;
+  total: number;
+  accent: string;
+  onReveal: () => void;
+}) {
+  const reduce = useReducedMotion();
+  const remaining = Math.min(2, Math.max(0, total - index - 1));
+  return (
+    <motion.div
+      key="back-stage"
+      className="flex w-full flex-col items-center"
+      style={{ transformPerspective: 1200 }}
+      initial={{ opacity: 0, y: 26, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, rotateY: -75, scale: 0.9 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+    >
+      <div className="relative w-[228px] sm:w-[252px]">
+        {Array.from({ length: remaining }).map((_, i) => {
+          const offset = remaining - i;
+          return (
+            <div
+              key={offset}
+              className="absolute inset-x-0 top-0 aspect-[300/415] rounded-[14px] border border-white/[0.06] bg-[#080a0f]"
+              style={{
+                transform: `translateY(${offset * 7}px) scale(${1 - offset * 0.018})`,
+                opacity: 0.55 - offset * 0.12,
+                boxShadow: '0 18px 40px -24px rgba(0,0,0,0.9)',
+              }}
+            />
+          );
+        })}
+        <motion.button
+          type="button"
+          onClick={onReveal}
+          className="focus-ring group relative block w-full rounded-[14px]"
+          whileHover={reduce ? undefined : { y: -5, rotateZ: -0.4 }}
+          whileTap={{ scale: 0.98 }}
+          aria-label="Retourner la carte"
+        >
+          <CardBack accent={accent} />
+          <span className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-white/10" />
+        </motion.button>
+      </div>
+
+      <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.24em] text-white/40">
+        Carte {index + 1} / {total}
+      </p>
+      <p className="mt-1.5 text-[12px] text-white/65">Touche la carte pour la retourner</p>
+      <Button variant="primary" size="md" onClick={onReveal} className="mt-4 w-full max-w-[300px]">
+        <RotateCw className="h-4 w-4" /> Retourner la carte
+      </Button>
+      <div className="mt-4 flex items-center gap-1.5">
+        {Array.from({ length: total }).map((_, i) => (
+          <span
+            key={i}
+            className={cx(
+              'h-1 rounded-full transition-all',
+              i === index ? 'w-5 bg-white' : i < index ? 'w-1.5 bg-white/50' : 'w-1.5 bg-white/15',
+            )}
+          />
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+function CardBack({ accent }: { accent: string }) {
+  return (
+    <div
+      className="relative aspect-[300/415] w-full overflow-hidden rounded-[14px] border border-white/10 bg-[#07090e]"
+      style={{
+        boxShadow: `0 26px 70px -30px ${accent}66, inset 0 2px 0 rgba(255,255,255,0.06)`,
+      }}
+    >
+      <div className="carbon absolute inset-0 opacity-60" />
+      <div
+        className="absolute inset-0"
+        style={{ background: `radial-gradient(120% 78% at 50% 0%, ${accent}2e, transparent 64%)` }}
+      />
+      <div
+        className="absolute inset-x-0 top-0 h-[3px]"
+        style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
+      />
+      <div className="absolute inset-2.5 rounded-[9px] border border-white/[0.08]" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{ backgroundImage: 'repeating-linear-gradient(135deg, #fff 0 1px, transparent 1px 10px)' }}
+      />
+      <div className="absolute -left-1/4 top-[44%] h-12 w-[150%] -rotate-[22deg] bg-racing/15" />
+
+      <div className="relative flex h-full flex-col items-center justify-between px-5 py-6 text-center">
+        <p className="font-mono text-[8px] uppercase tracking-[0.34em] text-white/35">F1 Legends · Collector</p>
+        <div className="flex flex-col items-center">
+          <div
+            className="relative flex h-[74px] w-[74px] items-center justify-center rounded-full border border-white/15"
+            style={{
+              background: `radial-gradient(circle at 35% 30%, ${accent}33, rgba(255,255,255,0.02))`,
+              boxShadow: `0 0 30px -10px ${accent}`,
+            }}
+          >
+            <svg viewBox="0 0 24 24" fill="#fff" className="h-9 w-9 opacity-90" aria-hidden>
+              <path d="M2.2 16.1c.2-.7.9-1.2 1.7-1.2h2.4c.6 0 1.2.2 1.7.5l2.3 1.5c.4.3.9.4 1.4.4h4.6c1.8 0 3.4.9 4.4 2.3l.6.9h-4.3c-1.1 0-2.2-.4-3-1.2l-1.3-1.3c-.5-.5-1.1-.8-1.8-.8H9.2c-.9 0-1.7-.4-2.3-1L4.6 15H3.4l-1.2 1.1zM13.4 8.5l2.2 2.9h6.1l-1.5-2.9h-6.8z" />
+            </svg>
+            <span className="absolute inset-1 rounded-full border border-white/10" />
+          </div>
+          <p className="display mt-4 text-[21px] uppercase leading-none text-white">Legends</p>
+          <p className="mt-1 font-mono text-[7.5px] uppercase tracking-[0.28em] text-white/40">Édition scellée</p>
+        </div>
+        <div className="w-full">
+          <div className="mx-auto h-[3px] w-12 rounded-full" style={{ background: accent }} />
+          <p className="mt-2 font-mono text-[7px] uppercase tracking-[0.24em] text-white/30">Série collector</p>
+        </div>
+      </div>
+
+      <div className="pack-holo pointer-events-none absolute inset-0 opacity-25" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
+      <div className="pointer-events-none absolute inset-0 rounded-[14px] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" />
+    </div>
   );
 }
 
