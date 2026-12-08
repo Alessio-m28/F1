@@ -70,13 +70,8 @@ export default function PacksPage() {
                   className="pointer-events-none absolute inset-y-0 left-0 w-[3px]"
                   style={{ background: `linear-gradient(180deg, ${pack.accent}, ${pack.accent}22)` }}
                 />
-                <div
-                  className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rotate-45 opacity-[0.05]"
-                  style={{ background: `repeating-linear-gradient(90deg, ${pack.accent} 0 6px, transparent 6px 15px)` }}
-                />
-
                 <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
-                  <div className="mx-auto w-[156px] shrink-0 sm:mx-0 sm:w-[184px]">
+                  <div className="mx-auto w-[168px] shrink-0 sm:mx-0 sm:w-[196px]">
                     <PackArt pack={pack} size="lg" />
                   </div>
 

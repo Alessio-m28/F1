@@ -232,13 +232,19 @@
       transform: translateX(120%) rotate(8deg);
     }
   }
-  .pack-grid {
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-    background-size: 14px 14px;
-    mask-image: radial-gradient(120% 80% at 50% 30%, black, transparent 82%);
-    -webkit-mask-image: radial-gradient(120% 80% at 50% 30%, black, transparent 82%);
+  .pack-paper {
+    background:
+      radial-gradient(120% 80% at 18% 0%, rgba(255, 255, 255, 0.85), transparent 55%),
+      linear-gradient(168deg, #f8f4ec 0%, #f0eadf 58%, #e8e1d2 100%);
+  }
+  .pack-paper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23p)' opacity='0.5'/%3E%3C/svg%3E");
   }
   .pack-foil {
     background: repeating-linear-gradient(
