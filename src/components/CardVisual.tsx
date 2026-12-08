@@ -220,6 +220,7 @@ function CardVisualBase({
         dimmed && 'opacity-40 saturate-50',
         still && 'card-still',
         cameraOff && 'card-no-camera',
+        (size === 'xs' || size === 'sm') && 'card-static',
         className,
       )}
       data-rarity={card.rarity}

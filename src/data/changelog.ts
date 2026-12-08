@@ -14,9 +14,33 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.0.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.0.1',
+    date: '2026-12-08',
+    title: 'Ouvertures fluides',
+    summary:
+      'Les boosters en lot ne figent plus l’interface et la carte se retourne vraiment, recto et verso visibles pendant la rotation.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Le retournement est une vraie rotation 3D : le dos et la face restent montés, la carte ne disparaît plus entre deux images.',
+          'Le résumé d’un lot de 20 boosters arrive par vagues de cartes au lieu de tout monter d’un coup.',
+          'Les vignettes de grille gardent leur foil mais mettent leurs animations en pause, ce qui supprime les micro-freezes pendant le défilement.',
+        ],
+      },
+      {
+        kind: 'fixed',
+        items: [
+          'Ouverture de 20 boosters : plus de blocage au tirage ni au résumé des 100 cartes.',
+          'Retournement de carte : la face n’est plus remplacée par un fondu, la rotation est continue et la carte atterrit légèrement relevée.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.0.0',
     date: '2026-12-08',

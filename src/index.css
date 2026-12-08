@@ -827,6 +827,37 @@
   animation: card-rare-flash 9s ease-out infinite;
 }
 
+/* Thumbnails (grids, lists, summaries) keep the foil look but stop every
+   continuous animation: dozens of blurred, masked, blended layers spinning at
+   once are what made scrolling and opening big batches stutter on phones. */
+.card-static .card-holo::before,
+.card-static .card-holo::after,
+.card-static .card-satin,
+.card-static .card-energy-ring,
+.card-static .card-rays,
+.card-static .card-light-column,
+.card-static .card-cracks,
+.card-static .card-flash,
+.card-static .card-sheen::after,
+.card-static .card-spark {
+  animation: none !important;
+}
+.card-static .card-holo,
+.card-static .card-prism,
+.card-static .card-satin,
+.card-static .card-rays,
+.card-static .card-light-column,
+.card-static .card-cracks,
+.card-static .card-flash {
+  /* Blending forces the whole grid through a slow compositing path while
+     scrolling; the static gradients keep enough depth on their own. */
+  mix-blend-mode: normal;
+}
+.card-static .card-holo::before {
+  filter: blur(10px) saturate(130%);
+  opacity: 0.55;
+}
+
 /* floating dust: only while the card is actively inspected on pointer devices */
 .card-sparks {
   display: none;
@@ -1034,11 +1065,11 @@
 }
 .reduce-motion .card-speedlines,
 .reduce-motion .card-energy-ring,
+.reduce-motion .card-holo::before,
 .reduce-motion .card-rays,
 .reduce-motion .card-light-column,
 .reduce-motion .card-cracks,
 .reduce-motion .card-satin,
-.reduce-motion .card-holo::before,
 .reduce-motion .card-sheen::after,
 .reduce-motion .ticker-dot,
 .reduce-motion .auction-ending {

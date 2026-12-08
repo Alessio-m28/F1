@@ -42,6 +42,7 @@ import {
   playTearStart,
   setBoosterSoundOn,
 } from '../utils/audio';
+import { CardArt } from './CardArt';
 import { CardVisual } from './CardVisual';
 import { PackArt } from './PackArt';
 import { Button, useToast, cx } from './ui';
@@ -76,19 +77,6 @@ const RARITY_HAPTICS: Record<string, number | number[]> = {
 const DEAL_MAX = 5;
 const DEAL_CADENCE = 135;
 const DEAL_FLIGHT = 0.5;
-
-/**
- * Four flip choreographies, picked deterministically so pulls never look
- * identical. Every one of them starts as a real half-turn of the card that
- * was just face down, so the reveal reads as turning an object over rather
- * than a new element fading in.
- */
-const REVEAL_ENTRANCES = [
-  { initial: { opacity: 0, scale: 0.62, rotateY: 96, rotateZ: -5, y: 26 }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, y: 0 } },
-  { initial: { opacity: 0, scale: 0.68, rotateY: -102, rotateZ: 4, x: 22 }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, x: 0 } },
-  { initial: { opacity: 0, scale: 0.72, rotateX: -78, y: 44 }, animate: { opacity: 1, scale: 1, rotateX: 0, y: 0 } },
-  { initial: { opacity: 0, scale: 1.22, rotateY: 74, rotateZ: -8, filter: 'blur(7px)' }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, filter: 'blur(0px)' } },
-] as const;
 
 const PACK_SPARKS = [
   { left: '4%', top: '22%', size: 3, delay: 0 },
@@ -160,7 +148,6 @@ export function PackOpening({
   const still = Boolean(reduce || prefs.reduceMotion);
   const particlesOff = still || prefs.reduceParticles;
   const flashOff = still || prefs.reduceFlash;
-  const cameraOff = still || prefs.reduceCamera;
   const [compact] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches,
   );
@@ -831,206 +818,192 @@ export function PackOpening({
                   exit={{ opacity: 0, x: -190, rotate: -8, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }}
                   transition={{ type: 'spring', stiffness: 210, damping: 25, mass: 0.9 }}
                 >
-                  <AnimatePresence mode="wait">
-                    {!flipped ? (
-                      <CardBackStage
-                        key="back"
-                        index={index}
-                        total={cards.length}
-                        accent={pack.accent}
-                        onReveal={revealCard}
-                        onRevealAll={revealAll}
-                      />
-                    ) : statsOpen ? (
-                      <LegendaryStatsPanel
-                        key={active.id}
-                        card={active}
-                        onReveal={() => setStatsOpen(false)}
-                      />
-                    ) : (
-                      <motion.div
-                        key="card"
-                        className="flex w-full flex-col items-center"
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                      >
-                        {/* light and shockwave released by the turn-over */}
-                        {!flashOff && (
-                          <motion.span
-                            className="pointer-events-none absolute left-1/2 top-[38%] -z-10 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-                            style={{ background: `radial-gradient(circle, ${rarity.color}77, transparent 64%)` }}
-                            initial={{ opacity: 0.9, scale: 0.5 }}
-                            animate={{ opacity: 0, scale: 1.75 }}
-                            transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
-                            aria-hidden
+                  {statsOpen ? (
+                    <LegendaryStatsPanel card={active} onReveal={() => setStatsOpen(false)} />
+                  ) : (
+                    <div className="flex w-full flex-col items-center">
+                      {/* The card is one object with two printed sides: both stay
+                          mounted and the whole card turns on its Y axis, so it is
+                          never swapped for a fading copy while the player looks. */}
+                      <div className="relative w-[228px] sm:w-[252px]" style={{ perspective: 1400 }}>
+                        {!flipped &&
+                          Array.from({ length: Math.min(3, Math.max(0, cards.length - index - 1)) }).map((_, i) => {
+                            const offset = i + 1;
+                            return (
+                              <div
+                                key={`stack-${offset}`}
+                                className="absolute inset-x-0 top-0 aspect-[300/415] rounded-[14px] border border-white/[0.06] bg-[#080a0f]"
+                                style={{
+                                  transform: `translateY(${offset * 7}px) scale(${1 - offset * 0.018})`,
+                                  opacity: 0.55 - offset * 0.12,
+                                  boxShadow: '0 18px 40px -24px rgba(0,0,0,0.9)',
+                                }}
+                              />
+                            );
+                          })}
+
+                        {flipped && (
+                          <RevealBackdrop
+                            rarity={active.rarity}
+                            seed={active.id}
+                            particlesOff={particlesOff}
+                            flashOff={flashOff}
+                            still={still}
                           />
                         )}
-                        {!still && (
-                          <motion.span
-                            className="pointer-events-none absolute left-1/2 top-[38%] -z-10 h-[250px] w-[250px] -translate-x-1/2 -translate-y-1/2 rounded-full border"
-                            style={{ borderColor: `${rarity.color}bb` }}
-                            initial={{ opacity: 0.85, scale: 0.35 }}
-                            animate={{ opacity: 0, scale: 1.55 }}
-                            transition={{ duration: 0.8, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
-                            aria-hidden
-                          />
+                        {flipped && isBigPull(active) && !still && (
+                          <BigPullCelebration card={active} particlesOff={particlesOff} flashOff={flashOff} />
                         )}
+
                         <motion.div
-                          className="focus-ring relative w-[228px] cursor-pointer sm:w-[252px]"
-                          initial={cameraOff ? { opacity: 0 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].initial}
-                          animate={cameraOff ? { opacity: 1 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].animate}
-                          transition={{ type: 'spring', stiffness: 170, damping: 16, mass: 0.9 }}
-                          style={{ transformPerspective: 1200, transformStyle: 'preserve-3d' }}
-                          onClick={advance}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={
+                            flipped
+                              ? index + 1 >= cards.length
+                                ? 'Terminer et voir le résumé'
+                                : 'Passer à la carte suivante'
+                              : 'Retourner la carte'
+                          }
+                          onClick={() => (flipped ? advance() : revealCard())}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              advance();
+                              if (flipped) advance();
+                              else revealCard();
                             }
                           }}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={index + 1 >= cards.length ? 'Terminer et voir le résumé' : 'Passer à la carte suivante'}
-                          title={index + 1 >= cards.length ? 'Toucher pour terminer' : 'Toucher pour passer à la suivante'}
+                          className="focus-ring relative block aspect-[300/415] w-full cursor-pointer select-none"
+                          style={{ transformStyle: 'preserve-3d' }}
+                          initial={false}
+                          animate={flipped ? { rotateY: 180, y: -6 } : { rotateY: 0, y: 0 }}
+                          transition={{ type: 'spring', stiffness: 92, damping: 15, mass: 1.05 }}
                         >
-                          <motion.div
-                            className="pointer-events-none absolute -inset-3 rounded-2xl"
-                            style={{ boxShadow: `0 0 70px 6px ${RARITIES[active.rarity].color}55` }}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: [0, 0.95, 0.4] }}
-                            transition={{ duration: 1.5, delay: 0.1, ease: 'easeOut' }}
-                          />
-                          <motion.span
-                            className="display pointer-events-none absolute left-1/2 top-1/2 select-none whitespace-nowrap text-[44px] uppercase leading-none tracking-[0.04em]"
-                            style={{
-                              color: RARITIES[active.rarity].color,
-                              textShadow: `0 0 40px ${RARITIES[active.rarity].color}66`,
-                              transform: 'translate(-50%, -50%) rotate(-8deg)',
-                            }}
-                            initial={{ opacity: 0, scale: 1.5 }}
-                            animate={{ opacity: 0.1, scale: 1 }}
-                            transition={{ duration: 0.8, ease: 'easeOut' }}
+                          <div
+                            className="absolute inset-0"
+                            style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as React.CSSProperties}
+                            aria-hidden={flipped}
                           >
-                            {RARITIES[active.rarity].label}
-                          </motion.span>
-
-                          <CardVisual card={active} size="md" price={priceOf(active, ctx)} tilt />
-
-                          {!still && (
-                            <motion.div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
-                              <motion.span
-                                className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent"
-                                initial={{ x: '-160%' }}
-                                animate={{ x: '360%' }}
-                                transition={{ duration: 0.9, delay: 0.45, ease: 'easeInOut' }}
-                              />
-                            </motion.div>
-                          )}
-
-                          {!still && rarityAtLeast(active.rarity, 'epic') && (
-                            <div className="pointer-events-none absolute inset-0">
-                              {Array.from({ length: compact ? 8 : 10 }).map((_, i) => (
-                                <motion.span
-                                  key={`spark-${i}`}
-                                  className="absolute h-1 w-1 rounded-full"
-                                  style={{
-                                    left: `${6 + ((i * 41) % 88)}%`,
-                                    top: `${10 + ((i * 29) % 80)}%`,
-                                    background: i % 3 === 0 ? '#ffffff' : RARITIES[active.rarity].color,
-                                    boxShadow: `0 0 8px ${RARITIES[active.rarity].color}`,
-                                  }}
-                                  initial={{ opacity: 0 }}
-                                  animate={{ opacity: [0, 1, 0], y: -18 - (i % 4) * 14 }}
-                                  transition={{
-                                    duration: 1.4 + (i % 3) * 0.35,
-                                    delay: 0.35 + (i % 6) * 0.12,
-                                    repeat: Infinity,
-                                    repeatDelay: 0.5,
-                                    ease: 'easeOut',
-                                  }}
-                                />
-                              ))}
-                            </div>
-                          )}
+                            <CardBack accent={pack.accent} />
+                            <span className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-white/10" />
+                          </div>
+                          <div
+                            className="absolute inset-0"
+                            style={
+                              {
+                                backfaceVisibility: 'hidden',
+                                WebkitBackfaceVisibility: 'hidden',
+                                transform: 'rotateY(180deg)',
+                              } as React.CSSProperties
+                            }
+                            aria-hidden={!flipped}
+                          >
+                            <CardVisual card={active} size="md" price={priceOf(active, ctx)} />
+                          </div>
                         </motion.div>
+                      </div>
 
-                        <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
-                          {index + 1 >= cards.length ? 'Touche la carte pour terminer' : 'Touche la carte pour passer à la suivante'}
-                        </p>
-
-                        <motion.div
-                          className="mt-4 text-center"
-                          initial={{ opacity: 0, y: 18, scale: 1.12 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          transition={{ delay: 0.32, type: 'spring', stiffness: 240, damping: 22 }}
-                        >
-                          <p
-                            className="font-mono text-[9.5px] uppercase tracking-[0.32em]"
-                            style={{ color: RARITIES[active.rarity].color }}
-                          >
-                            {RARITY_HEADLINE[active.rarity]}
+                      {!flipped ? (
+                        <>
+                          <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.24em] text-white/40">
+                            Carte {index + 1} / {cards.length}
                           </p>
-                          <h2 className="display mt-1 text-[22px] uppercase leading-tight text-white">{active.name}</h2>
-                          <p className="mt-1 text-[11px] text-white/55">
-                            {EDITIONS[active.edition].label} · {active.subtitle}
-                          </p>
-                          <motion.div
-                            className="mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1"
-                            style={{
-                              borderColor: `${RARITIES[active.rarity].color}45`,
-                              background: `${RARITIES[active.rarity].color}12`,
-                            }}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.5 }}
-                          >
-                            <span style={{ color: RARITIES[active.rarity].color }}>
-                              <AnimatedNumber
-                                value={priceOf(active, ctx)}
-                                format={(next) => formatCredits(next)}
-                                className="num text-[11px] font-semibold"
-                              />
-                            </span>
-                            <span className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-white/40">
-                              valeur estimée
-                            </span>
-                          </motion.div>
-                        </motion.div>
-
-                        <div className="mt-5 flex w-full max-w-[340px] items-center justify-center gap-2">
-                          {rarityAtLeast(active.rarity, 'legendary') && (
-                            <button
-                              type="button"
-                              onClick={() => setStatsOpen(true)}
-                              className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition hover:bg-white/[0.08]"
-                              style={{
-                                borderColor: `${RARITIES[active.rarity].color}55`,
-                                background: `${RARITIES[active.rarity].color}14`,
-                                color: RARITIES[active.rarity].color,
-                              }}
-                              aria-label={`Afficher la fiche ${RARITIES[active.rarity].label} de ${active.name}`}
-                              title="Voir la fiche du pilote"
-                            >
-                              <Sparkles className="h-4 w-4" />
-                            </button>
-                          )}
-                          <Button variant="secondary" size="md" onClick={revealAll} className="flex-1">
-                            <Sparkles className="h-3.5 w-3.5" /> Tout révéler
+                          <p className="mt-1.5 text-[12px] text-white/65">Touche la carte pour la retourner</p>
+                          <Button variant="primary" size="md" onClick={revealCard} className="mt-4 w-full max-w-[300px]">
+                            <RotateCw className="h-4 w-4" /> Retourner la carte
                           </Button>
-                          <Button variant="primary" size="md" onClick={advance} className="flex-1">
+                          <button
+                            type="button"
+                            onClick={revealAll}
+                            className="focus-ring mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#ffdc8a]/85 transition hover:bg-[#ffcc4d]/10 hover:text-[#ffdc8a] active:scale-[0.97]"
+                            title="Révéler les cartes restantes et aller au résumé"
+                          >
+                            <Sparkles className="h-3 w-3" /> Tout révéler
+                            <ChevronsRight className="h-3 w-3" />
+                          </button>
+                          <RevealProgress index={index} total={cards.length} />
+                        </>
+                      ) : (
+                        <>
+                          <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
                             {index + 1 >= cards.length
-                              ? 'Terminer'
-                              : rarityAtLeast(active.rarity, 'legendary')
-                                ? 'Suivante'
-                                : 'Carte suivante'}
-                            <ChevronRight className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        <RevealProgress index={index} total={cards.length} />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                              ? 'Touche la carte pour terminer'
+                              : 'Touche la carte pour passer à la suivante'}
+                          </p>
+
+                          <motion.div
+                            className="mt-3 text-center"
+                            initial={{ opacity: 0, y: 14 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.18, type: 'spring', stiffness: 240, damping: 22 }}
+                          >
+                            <p
+                              className="font-mono text-[9.5px] uppercase tracking-[0.32em]"
+                              style={{ color: RARITIES[active.rarity].color }}
+                            >
+                              {RARITY_HEADLINE[active.rarity]}
+                            </p>
+                            <h2 className="display mt-1 text-[22px] uppercase leading-tight text-white">{active.name}</h2>
+                            <p className="mt-1 text-[11px] text-white/55">
+                              {EDITIONS[active.edition].label} · {active.subtitle}
+                            </p>
+                            <motion.div
+                              className="mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1"
+                              style={{
+                                borderColor: `${RARITIES[active.rarity].color}45`,
+                                background: `${RARITIES[active.rarity].color}12`,
+                              }}
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: 0.3 }}
+                            >
+                              <span style={{ color: RARITIES[active.rarity].color }}>
+                                <AnimatedNumber
+                                  value={priceOf(active, ctx)}
+                                  format={(next) => formatCredits(next)}
+                                  className="num text-[11px] font-semibold"
+                                />
+                              </span>
+                              <span className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-white/40">
+                                valeur estimée
+                              </span>
+                            </motion.div>
+                          </motion.div>
+
+                          <div className="mt-5 flex w-full max-w-[340px] items-center justify-center gap-2">
+                            {rarityAtLeast(active.rarity, 'legendary') && (
+                              <button
+                                type="button"
+                                onClick={() => setStatsOpen(true)}
+                                className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition hover:bg-white/[0.08]"
+                                style={{
+                                  borderColor: `${RARITIES[active.rarity].color}55`,
+                                  background: `${RARITIES[active.rarity].color}14`,
+                                  color: RARITIES[active.rarity].color,
+                                }}
+                                aria-label={`Afficher la fiche ${RARITIES[active.rarity].label} de ${active.name}`}
+                                title="Voir la fiche du pilote"
+                              >
+                                <Sparkles className="h-4 w-4" />
+                              </button>
+                            )}
+                            <Button variant="secondary" size="md" onClick={revealAll} className="flex-1">
+                              <Sparkles className="h-3.5 w-3.5" /> Tout révéler
+                            </Button>
+                            <Button variant="primary" size="md" onClick={advance} className="flex-1">
+                              {index + 1 >= cards.length
+                                ? 'Terminer'
+                                : rarityAtLeast(active.rarity, 'legendary')
+                                  ? 'Suivante'
+                                  : 'Carte suivante'}
+                              <ChevronRight className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <RevealProgress index={index} total={cards.length} />
+                        </>
+                      )}
+                    </div>
+                  )}
                 </motion.div>
               </AnimatePresence>
             </motion.div>
@@ -1079,18 +1052,7 @@ export function PackOpening({
                 </motion.div>
               )}
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
-                {cards.map((card, i) => (
-                  <motion.div
-                    key={`${card.id}-sum-${i}`}
-                    initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ delay: Math.min(i * 0.04, 1.2), type: 'spring', stiffness: 260, damping: 24 }}
-                  >
-                    <CardVisual card={card} size="sm" />
-                  </motion.div>
-                ))}
-              </div>
+              <SummaryGrid cards={cards} />
 
               <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button
@@ -1149,81 +1111,56 @@ export function PackOpening({
 }
 
 /**
- * Face-down card stage. The card starts hidden, with the rest of the pack
- * stacked behind it; the player turns it over themselves.
+ * Bulk summaries can hold 50–100 cards. Mounting them all in one commit froze
+ * mid-range phones for ~100 ms right as the last card landed, so the grid fills
+ * in small batches: the reveal reads as a cascade and no frame pays for the
+ * whole pack at once.
  */
-function CardBackStage({
-  index,
-  total,
-  accent,
-  onReveal,
-  onRevealAll,
-}: {
-  index: number;
-  total: number;
-  accent: string;
-  onReveal: () => void;
-  onRevealAll: () => void;
-}) {
-  const reduce = useReducedMotion();
-  const remaining = Math.min(4, Math.max(0, total - index - 1));
-  return (
-    <motion.div
-      key="back-stage"
-      className="flex w-full flex-col items-center"
-      style={{ transformPerspective: 1200 }}
-      initial={{ opacity: 0, y: 34, rotate: -4, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
-      // The back turns a full half-turn and hands over to the face.
-      exit={{ opacity: 0, rotateY: 96, scale: 0.9, transition: { duration: 0.19, ease: [0.4, 0, 1, 1] } }}
-      transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-    >
-      <div className="relative w-[228px] sm:w-[252px]">
-        {Array.from({ length: remaining }).map((_, i) => {
-          const offset = remaining - i;
-          return (
-            <div
-              key={offset}
-              className="absolute inset-x-0 top-0 aspect-[300/415] rounded-[14px] border border-white/[0.06] bg-[#080a0f]"
-              style={{
-                transform: `translateY(${offset * 7}px) scale(${1 - offset * 0.018})`,
-                opacity: 0.55 - offset * 0.12,
-                boxShadow: '0 18px 40px -24px rgba(0,0,0,0.9)',
-              }}
-            />
-          );
-        })}
-        <motion.button
-          type="button"
-          onClick={onReveal}
-          className="focus-ring group relative block w-full rounded-[14px]"
-          whileHover={reduce ? undefined : { y: -5, rotateZ: -0.4 }}
-          whileTap={{ scale: 0.98 }}
-          aria-label="Retourner la carte"
-        >
-          <CardBack accent={accent} />
-          <span className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-white/10" />
-        </motion.button>
-      </div>
+function SummaryGrid({ cards }: { cards: CardDef[] }) {
+  // 8 per tick: enough to feel like a cascade, small enough that no frame
+  // pays for the whole 100-card result, even on a slow phone.
+  const STEP = 8;
+  const [visible, setVisible] = useState(() => Math.min(STEP, cards.length));
 
-      <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.24em] text-white/40">
-        Carte {index + 1} / {total}
-      </p>
-      <p className="mt-1.5 text-[12px] text-white/65">Touche la carte pour la retourner</p>
-      <Button variant="primary" size="md" onClick={onReveal} className="mt-4 w-full max-w-[300px]">
-        <RotateCw className="h-4 w-4" /> Retourner la carte
-      </Button>
-      <button
-        type="button"
-        onClick={onRevealAll}
-        className="focus-ring mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#ffdc8a]/85 transition hover:bg-[#ffcc4d]/10 hover:text-[#ffdc8a] active:scale-[0.97]"
-        title="Révéler les cartes restantes et aller au résumé"
+  useEffect(() => {
+    if (visible >= cards.length) return;
+    const id = window.setTimeout(() => setVisible((current) => Math.min(cards.length, current + STEP)), 90);
+    return () => window.clearTimeout(id);
+  }, [visible, cards.length]);
+
+  return (
+    <div className="stagger-in grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
+      {cards.slice(0, visible).map((card, i) => (
+        <SummaryCard key={`${card.id}-sum-${i}`} card={card} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Lightweight result tile. The full CardVisual carries a dozen animated foil
+ * layers; a 100-card summary does not need them, and mounting 100 of them was
+ * the second half of the freeze after a bulk opening.
+ */
+function SummaryCard({ card }: { card: CardDef }) {
+  const rarity = RARITIES[card.rarity];
+  return (
+    <div className="relative aspect-[3/4.15] overflow-hidden rounded-[10px] border border-white/10 bg-[#080a0e]">
+      <CardArt card={card} />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent" />
+      <span
+        className="absolute right-1.5 top-1.5 rounded px-1.5 py-[2px] font-mono text-[7px] font-bold uppercase tracking-[0.06em]"
+        style={{ background: rarity.color, color: '#06080d' }}
       >
-        <Sparkles className="h-3 w-3" /> Tout révéler
-        <ChevronsRight className="h-3 w-3" />
-      </button>
-      <RevealProgress index={index} total={total} />
-    </motion.div>
+        {rarity.label}
+      </span>
+      <div className="absolute inset-x-0 bottom-0 p-2">
+        <p className="font-mono text-[7px] uppercase tracking-[0.14em]" style={{ color: rarity.color }}>
+          {EDITIONS[card.edition].short}
+        </p>
+        <p className="display mt-0.5 line-clamp-2 text-[11px] uppercase leading-[1.05] text-white">{card.name}</p>
+      </div>
+    </div>
   );
 }
 
