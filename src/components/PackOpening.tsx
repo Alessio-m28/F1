@@ -1076,7 +1076,7 @@ export function PackOpening({
                 </motion.div>
               )}
 
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
                 {cards.map((card, i) => (
                   <motion.div
                     key={`${card.id}-sum-${i}`}
