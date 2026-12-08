@@ -18,8 +18,8 @@ import { formatCredits, formatNumber } from '../utils/format';
 type SortKey = 'recent' | 'value-desc' | 'value-asc' | 'rarity' | 'name';
 
 const SORTS: Array<{ value: SortKey; label: string }> = [
+  { value: 'rarity', label: 'Rareté ↓' },
   { value: 'recent', label: 'Récentes' },
-  { value: 'rarity', label: 'Rareté' },
   { value: 'value-desc', label: 'Valeur ↓' },
   { value: 'value-asc', label: 'Valeur ↑' },
   { value: 'name', label: 'A–Z' },

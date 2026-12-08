@@ -107,6 +107,8 @@ export interface Prefs {
   showValues: boolean;
   defaultSort: 'recent' | 'value-desc' | 'value-asc' | 'rarity' | 'name';
   collectionView: 'grid' | 'album';
+  /** Bumped when a default changes and saved prefs need a one-time upgrade. */
+  version?: number;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -114,14 +116,19 @@ export const DEFAULT_PREFS: Prefs = {
   holoIntensity: 1,
   confirmPurchases: true,
   showValues: true,
-  defaultSort: 'recent',
+  defaultSort: 'rarity',
   collectionView: 'grid',
+  version: 2,
 };
 
 export function loadPrefs(): Prefs {
   const raw = localStorage.getItem(PREF_KEY);
   const parsed = raw ? safeJsonParse<Partial<Prefs>>(raw) : null;
-  return { ...DEFAULT_PREFS, ...(parsed ?? {}) };
+  const merged: Prefs = { ...DEFAULT_PREFS, ...(parsed ?? {}) };
+  // v2: the collection now opens on the rarest cards first.
+  if ((parsed?.version ?? 1) < 2 && merged.defaultSort === 'recent') merged.defaultSort = 'rarity';
+  merged.version = DEFAULT_PREFS.version;
+  return merged;
 }
 
 export function savePrefs(prefs: Prefs): void {

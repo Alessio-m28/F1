@@ -120,6 +120,13 @@ export function drawPack(packId: PackId, rng: () => number = Math.random): PackD
     }
   }
 
+  // Reveal order: the rarest cards come last so the ceremony peaks at the end.
+  cards.sort((a, b) => {
+    const byRarity = RARITIES[a.rarity].order - RARITIES[b.rarity].order;
+    if (byRarity !== 0) return byRarity;
+    return a.baseValue - b.baseValue || a.name.localeCompare(b.name, 'fr');
+  });
+
   return { packId, cards, guaranteeApplied };
 }
 

@@ -138,8 +138,8 @@ export default function SettingsPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Tri par défaut de la collection">
                   <select value={prefs.defaultSort} onChange={(e) => setPrefs({ defaultSort: e.target.value as typeof prefs.defaultSort })} className={selectClass}>
+                    <option value="rarity">Rareté ↓</option>
                     <option value="recent">Plus récentes</option>
-                    <option value="rarity">Rareté</option>
                     <option value="value-desc">Valeur décroissante</option>
                     <option value="value-asc">Valeur croissante</option>
                     <option value="name">A–Z</option>
