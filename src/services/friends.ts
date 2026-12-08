@@ -17,8 +17,10 @@ export const FRIEND_CODE_PREFIX = 'F1';
  * Stable, shareable player code derived from the local player id. Two players
  * can add each other by typing this code; no account or server is involved.
  */
-export function friendCode(playerId: string): string {
-  const body = hashString(`friend-code:${playerId}`)
+export function friendCode(playerId: string, createdAt = 0): string {
+  // `playerId` is the same on every install ('local-player'), so the creation
+  // timestamp is what makes two piles of cards distinguishable.
+  const body = hashString(`friend-code:${playerId}:${createdAt}`)
     .toString(36)
     .toUpperCase()
     .padStart(6, '0')

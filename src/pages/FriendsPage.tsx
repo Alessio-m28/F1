@@ -75,7 +75,7 @@ export default function FriendsPage() {
   const [copied, setCopied] = useState(false);
   const ctx = useMemo(() => buildMarketContext(state), [state]);
   const paddock = usePaddockContext();
-  const myCode = useMemo(() => friendCode(state.playerId), [state.playerId]);
+  const myCode = useMemo(() => friendCode(state.playerId, state.createdAt), [state.playerId, state.createdAt]);
 
   // The paddock is the only live channel in a static app: opening it here lets
   // a typed pseudo resolve to the real player behind it and keeps presence true.

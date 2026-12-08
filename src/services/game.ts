@@ -778,7 +778,7 @@ class GameStore {
     const state = this.snapshot.state;
     const code = normalizeFriendCode(rawCode);
     if (!code) return { ok: false, error: 'Identifiant invalide : utilisez le format F1-XXXXXX.' };
-    if (code === friendCode(state.playerId)) {
+    if (code === friendCode(state.playerId, state.createdAt)) {
       return { ok: false, error: 'C’est votre propre identifiant.' };
     }
     if (state.friends.some((friend) => friend.code === code)) {

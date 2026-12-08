@@ -154,7 +154,7 @@ export function buildPaddockProfile(
   const name = cleanPaddockName(options.name ?? state.playerName);
   return {
     id: options.id,
-    code: friendCode(state.playerId),
+    code: friendCode(state.playerId, state.createdAt),
     name,
     color: options.color ?? paddockColor(state.playerId),
     kind: options.kind ?? 'player',
