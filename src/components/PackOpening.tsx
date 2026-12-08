@@ -62,13 +62,24 @@ const PACK_SPARKS = [
  */
 export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () => void }) {
   const pack = PACKS[packId];
+  const price = pack.price;
   const { state } = useGame();
   const { push } = useToast();
+  const canAfford = price <= 0 || state.credits >= price;
+  const canOpen = price > 0 ? canAfford : state.packs.available > 0;
+  const openLabel = canOpen
+    ? price > 0
+      ? `Acheter et ouvrir · ${formatCredits(price)}`
+      : 'Ouvrir maintenant'
+    : price > 0
+      ? 'Crédits insuffisants'
+      : 'Timer en cours';
   const [phase, setPhase] = useState<Phase>('pack');
   const [cards, setCards] = useState<CardDef[]>([]);
   const [index, setIndex] = useState(0);
   const [statsOpen, setStatsOpen] = useState(false);
   const timers = useRef<number[]>([]);
+  const openingRef = useRef(false);
   const reduce = useReducedMotion();
   const [compact] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches,
@@ -139,9 +150,22 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   });
 
   const start = () => {
-    if (phase !== 'pack') return;
+    if (phase !== 'pack' || openingRef.current) return;
+    if (!canOpen) {
+      push({
+        tone: 'error',
+        title: price > 0 ? 'Crédits insuffisants' : 'Aucune ouverture disponible',
+        description:
+          price > 0
+            ? `Il faut ${formatCredits(price)} pour ouvrir ce booster.`
+            : 'La prochaine ouverture gratuite arrive dans quelques minutes.',
+      });
+      return;
+    }
+    openingRef.current = true;
     const result = gameStore.openPack(packId);
     if (!result.ok || !result.data) {
+      openingRef.current = false;
       push({ tone: 'error', title: 'Ouverture impossible', description: result.error });
       return;
     }
@@ -319,16 +343,27 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
               </motion.button>
 
               <p className="mt-7 text-center text-[12px] text-white/60">
-                Touchez le booster pour l'ouvrir
+                {canOpen
+                  ? "Touchez le booster pour l'ouvrir"
+                  : price > 0
+                    ? 'Crédits insuffisants pour ce booster'
+                    : 'La prochaine ouverture gratuite arrive bientôt'}
               </p>
               <div className="mt-3 flex items-center gap-3">
-                <Button variant="primary" size="lg" onClick={start} className="animate-pulse-ring">
-                  <Package className="h-4 w-4" /> Ouvrir maintenant
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={start}
+                  disabled={!canOpen}
+                  className={canOpen ? 'animate-pulse-ring' : undefined}
+                >
+                  <Package className="h-4 w-4" /> {openLabel}
                 </Button>
               </div>
               <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
-                {state.packs.available} ouverture{state.packs.available !== 1 ? 's' : ''} disponible
-                {state.packs.available !== 1 ? 's' : ''}
+                {price > 0
+                  ? `${formatCredits(price)} · solde ${formatCredits(state.credits)}`
+                  : `${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} disponible${state.packs.available !== 1 ? 's' : ''}`}
               </p>
             </motion.div>
           )}
@@ -720,15 +755,23 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 <Button
                   variant="primary"
                   onClick={() => {
+                    openingRef.current = false;
                     setCards([]);
                     setIndex(0);
                     setPhase('pack');
                   }}
-                  disabled={state.packs.available <= 0}
+                  disabled={!canOpen}
                   className="w-full sm:w-auto"
                 >
-                  <Package className="h-4 w-4" /> Ouvrir un autre booster
-                  {state.packs.available > 0 && <span className="num text-white/70">({state.packs.available})</span>}
+                  <Package className="h-4 w-4" />
+                  {price > 0 ? (
+                    canOpen ? `Un autre ${pack.name.replace(/^Booster\s+/i, '')} · ${formatCredits(price)}` : 'Crédits insuffisants'
+                  ) : (
+                    <>
+                      Ouvrir un autre booster
+                      {state.packs.available > 0 && <span className="num text-white/70">({state.packs.available})</span>}
+                    </>
+                  )}
                 </Button>
                 <Link to="/collection" onClick={onClose} className="w-full sm:w-auto">
                   <Button variant="secondary" className="w-full sm:w-auto">
@@ -739,9 +782,11 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                   Fermer <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
-              {state.packs.available <= 0 && (
+              {!canOpen && (
                 <p className="mt-4 text-center text-[11px] text-white/40">
-                  Plus d'ouverture disponible. Le compteur continue : 1 booster toutes les 5 minutes (max 20).
+                  {price > 0
+                    ? `Il manque ${formatCredits(Math.max(0, price - state.credits))} pour un autre ${pack.name.replace(/^Booster\s+/i, '')}.`
+                    : "Plus d'ouverture disponible. Le compteur continue : 1 booster toutes les 5 minutes (max 20)."}
                 </p>
               )}
             </motion.div>

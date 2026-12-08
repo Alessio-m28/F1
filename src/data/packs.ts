@@ -14,7 +14,8 @@ export type PackId =
   | 'circuit'
   | 'champions'
   | 'meme'
-  | 'limited';
+  | 'limited'
+  | 'ultra';
 
 export interface PackConfig {
   id: PackId;
@@ -25,6 +26,8 @@ export interface PackConfig {
   accentSoft: string;
   /** Number of cards revealed per pack. */
   cards: number;
+  /** Credit price. `0` means the pack is opened with the free timer. */
+  price: number;
   /** Categories that can appear in this pack. */
   pool: CategoryKey[];
   /** Optional restriction on which card ids are eligible. */
@@ -47,6 +50,7 @@ export const PACKS: Record<PackId, PackConfig> = {
     accent: '#c8ced8',
     accentSoft: 'rgba(200,206,216,0.16)',
     cards: 5,
+    price: 0,
     pool: ['driver', 'team', 'circuit', 'livery'],
     filter: 'none',
     odds: {
@@ -61,6 +65,30 @@ export const PACKS: Record<PackId, PackConfig> = {
     guaranteed: 'uncommon',
     series: 'SÉRIE HÉRITAGE',
   },
+  ultra: {
+    id: 'ultra',
+    name: 'Booster ULTRA',
+    tagline: 'Le tirage des dieux.',
+    description:
+      'Cinq cartes, 50 % de chance par carte de sortir en Légendaire ou mieux, et une Légendaire garantie. Le booster le plus fou du jeu.',
+    accent: '#ffd166',
+    accentSoft: 'rgba(255,209,102,0.2)',
+    cards: 5,
+    price: 5000,
+    pool: ['driver', 'team', 'circuit', 'livery'],
+    filter: 'none',
+    odds: {
+      common: 0,
+      uncommon: 0,
+      rare: 18,
+      epic: 32,
+      legendary: 35,
+      mythic: 12,
+      iconic: 3,
+    },
+    guaranteed: 'legendary',
+    series: 'SÉRIE ULTRA',
+  },
   legends: {
     id: 'legends',
     name: 'Booster Légendes',
@@ -70,6 +98,7 @@ export const PACKS: Record<PackId, PackConfig> = {
     accent: '#ffcc4d',
     accentSoft: 'rgba(255,204,77,0.16)',
     cards: 5,
+    price: 0,
     pool: ['driver'],
     filter: 'none',
     odds: {
@@ -93,6 +122,7 @@ export const PACKS: Record<PackId, PackConfig> = {
     accent: '#ff8000',
     accentSoft: 'rgba(255,128,0,0.16)',
     cards: 5,
+    price: 0,
     pool: ['team', 'livery'],
     filter: 'none',
     odds: {
@@ -116,6 +146,7 @@ export const PACKS: Record<PackId, PackConfig> = {
     accent: '#3d8bff',
     accentSoft: 'rgba(61,139,255,0.16)',
     cards: 4,
+    price: 0,
     pool: ['circuit'],
     filter: 'none',
     odds: {
@@ -139,6 +170,7 @@ export const PACKS: Record<PackId, PackConfig> = {
     accent: '#b06bff',
     accentSoft: 'rgba(176,107,255,0.16)',
     cards: 3,
+    price: 0,
     pool: ['driver', 'livery'],
     filter: 'champions',
     odds: {
@@ -162,6 +194,7 @@ export const PACKS: Record<PackId, PackConfig> = {
     accent: '#47d16c',
     accentSoft: 'rgba(71,209,108,0.16)',
     cards: 4,
+    price: 0,
     pool: ['meme'],
     filter: 'none',
     odds: {
@@ -185,6 +218,7 @@ export const PACKS: Record<PackId, PackConfig> = {
     accent: '#e10600',
     accentSoft: 'rgba(225,6,0,0.18)',
     cards: 3,
+    price: 0,
     pool: ['driver', 'team', 'livery', 'circuit', 'meme'],
     filter: 'limited',
     odds: {
@@ -202,11 +236,11 @@ export const PACKS: Record<PackId, PackConfig> = {
 };
 
 /**
- * Boosters offered to the player. The other definitions stay available for
- * save compatibility and for reading old opening history, but the game now
- * only sells the Classic booster.
+ * Boosters offered to the player. Classic is free through the timer; ULTRA is
+ * the premium paid pack. The other definitions stay available for save
+ * compatibility and for reading old opening history.
  */
-export const PACK_LIST: PackConfig[] = [PACKS.classic];
+export const PACK_LIST: PackConfig[] = [PACKS.classic, PACKS.ultra];
 
 export const rarityOddsRows = (pack: PackConfig) =>
   (Object.keys(pack.odds) as RarityKey[])

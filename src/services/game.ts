@@ -1,7 +1,7 @@
 import { CATALOG, CARD_BY_ID } from '../data/catalog';
 import { PACKS, PACK_TIMER, type PackId } from '../data/packs';
 import type { CardDef } from '../data/types';
-import { hashString, safeJsonParse, uid } from '../utils/format';
+import { formatCredits, hashString, safeJsonParse, uid } from '../utils/format';
 import { cardEligibleForPack } from '../data/catalog';
 import {
   MAX_PLAYER_LISTINGS,
@@ -265,8 +265,17 @@ class GameStore {
 
   openPack(packId: PackId): ActionResult<CardDef[]> {
     const state = this.snapshot.state;
-    if (!PACKS[packId]) return { ok: false, error: 'Booster inconnu.' };
-    if (state.packs.available <= 0) {
+    const pack = PACKS[packId];
+    if (!pack) return { ok: false, error: 'Booster inconnu.' };
+    const price = pack.price;
+    if (price > 0) {
+      if (state.credits < price) {
+        return {
+          ok: false,
+          error: `Il manque ${formatCredits(price - state.credits)} pour ouvrir ce booster.`,
+        };
+      }
+    } else if (state.packs.available <= 0) {
       return { ok: false, error: 'Aucune ouverture disponible. La prochaine arrive dans quelques minutes.' };
     }
     const now = Date.now();
@@ -274,7 +283,8 @@ class GameStore {
     if (draw.cards.length === 0) return { ok: false, error: 'Ce booster est indisponible pour le moment.' };
 
     const next = clone(state);
-    next.packs = consumePack(next.packs, now);
+    if (price > 0) next.credits = Math.max(0, next.credits - price);
+    else next.packs = consumePack(next.packs, now);
     for (const card of draw.cards) {
       addOwnedCard(next, card.id, 'pack', now);
     }
@@ -286,9 +296,14 @@ class GameStore {
     }
     next.openedPacks.unshift({ id: uid('open'), packId, at: now, cardIds: draw.cards.map((c) => c.id) });
     next.openedPacks = next.openedPacks.slice(0, 40);
-    addActivity(next, 'pack', `${PACKS[packId].name} ouvert : ${draw.cards.length} cartes ajoutées.`, {
-      cardId: best?.id,
-    });
+    addActivity(
+      next,
+      'pack',
+      price > 0
+        ? `${pack.name} acheté pour ${formatCredits(price)} : ${draw.cards.length} cartes ajoutées.`
+        : `${pack.name} ouvert : ${draw.cards.length} cartes ajoutées.`,
+      { cardId: best?.id },
+    );
     this.commit(next);
     return { ok: true, data: draw.cards };
   }

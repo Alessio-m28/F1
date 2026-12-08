@@ -9,7 +9,7 @@ import { PackTimerCard } from '../components/PackTimer';
 import { PackArt } from '../components/PackArt';
 import { PackOpening } from '../components/PackOpening';
 import { CardVisual } from '../components/CardVisual';
-import { Button, EmptyState, Modal, Panel, btnClass, cx } from '../components/ui';
+import { Badge, Button, EmptyState, Modal, Panel, btnClass, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
 import { packPoolSize } from '../services/packs';
 import { formatCredits, formatDate } from '../utils/format';
@@ -30,13 +30,16 @@ export default function PacksPage() {
   );
 
   const totalCards = CATALOG.length;
+  const ultra = PACKS.ultra;
+  const ultraLegPlus = ultra.odds.legendary + ultra.odds.mythic + ultra.odds.iconic;
+  const ultraGuarantee = RARITIES[ultra.guaranteed ?? 'legendary'].label;
 
   return (
     <div>
       <PageHeader
         eyebrow="Boosters"
         title="Booster"
-        description={`${PACK_LIST.length} série${PACK_LIST.length > 1 ? 's' : ''}, ${totalCards.toLocaleString('fr-FR')} cartes possibles. Une ouverture gratuite toutes les 5 minutes, jusqu'à ${PACK_TIMER.maxAvailable} en réserve.`}
+        description={`${PACK_LIST.length} séries, ${totalCards.toLocaleString('fr-FR')} cartes possibles. Le Classique se recharge gratuitement toutes les 5 minutes ; l'ULTRA coûte ${formatCredits(ultra.price)} et garantit une ${ultraGuarantee}.`}
         actions={
           <>
             <Button variant="secondary" onClick={() => setRulesOpen(true)}>
@@ -52,7 +55,18 @@ export default function PacksPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="stagger-in grid gap-4">
           {PACK_LIST.map((pack) => {
-            const disabled = state.packs.available <= 0;
+            const price = pack.price;
+            const canAfford = state.credits >= price;
+            const disabled = price > 0 ? !canAfford : state.packs.available <= 0;
+            const legPlus = pack.odds.legendary + pack.odds.mythic + pack.odds.iconic;
+            const openLabel =
+              price > 0
+                ? canAfford
+                  ? `Ouvrir · ${formatCredits(price)}`
+                  : 'Crédits insuffisants'
+                : state.packs.available > 0
+                  ? 'Ouvrir le booster'
+                  : 'Timer en cours';
             return (
               <article
                 key={pack.id}
@@ -92,12 +106,13 @@ export default function PacksPage() {
                         <span className="h-1.5 w-1.5 rounded-full" style={{ background: pack.accent }} />
                         {pack.series}
                       </span>
+                      {price > 0 && <Badge tone="gold">Premium</Badge>}
                     </div>
 
                     <h2 className="display mt-1.5 text-[24px] uppercase leading-none text-white">{pack.name}</h2>
                     <p className="mt-2 max-w-[48ch] text-[12px] leading-relaxed text-muted">{pack.description}</p>
 
-                    <div className="mt-3 grid grid-cols-3 gap-1.5">
+                    <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                       <Spec label="Cartes" value={String(pack.cards)} />
                       <Spec
                         label="Garantie"
@@ -105,15 +120,22 @@ export default function PacksPage() {
                         color={pack.guaranteed ? RARITIES[pack.guaranteed].color : undefined}
                       />
                       <Spec label="Éligibles" value={String(packPoolSize(pack.id))} />
+                      <Spec
+                        label="Prix"
+                        value={price > 0 ? formatCredits(price) : 'Gratuit'}
+                        color={price > 0 ? '#ffd166' : undefined}
+                      />
                     </div>
 
                     <div className="mt-4">
                       <div className="flex items-center justify-between font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#5f6774]">
                         <span>Chances par carte</span>
                         <span>
-                          {pack.odds.iconic > 0
-                            ? `${pack.odds.iconic.toFixed(2)} % iconique`
-                            : `${pack.odds.mythic.toFixed(1)} % mythique`}
+                          {legPlus >= 25
+                            ? `${legPlus.toFixed(0)} % légendaire+`
+                            : pack.odds.iconic > 0
+                              ? `${pack.odds.iconic.toFixed(2)} % iconique`
+                              : `${pack.odds.mythic.toFixed(1)} % mythique`}
                         </span>
                       </div>
                       <div className="mt-1.5 flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
@@ -136,9 +158,10 @@ export default function PacksPage() {
                         className="flex-1 sm:max-w-[230px]"
                         disabled={disabled}
                         onClick={() => setActivePack(pack.id)}
+                        title={price > 0 ? `Booster premium : ${formatCredits(price)}` : undefined}
                       >
                         <Package className="h-4 w-4" />
-                        {disabled ? 'Timer en cours' : 'Ouvrir le booster'}
+                        {openLabel}
                       </Button>
                       <button
                         onClick={() => setOddsPack(pack)}
@@ -162,9 +185,10 @@ export default function PacksPage() {
             <ul className="space-y-2.5 text-[11.5px] leading-relaxed text-muted">
               <Rule index="01">1 ouverture gratuite toutes les 5 minutes, calculée depuis un timestamp sauvegardé.</Rule>
               <Rule index="02">Réserve maximum de 20 ouvertures. Une fois pleine, le compteur s'arrête.</Rule>
-              <Rule index="03">Chaque ouverture consomme 1 crédit de booster.</Rule>
-              <Rule index="04">Toutes les cartes obtenues sont enregistrées immédiatement dans votre collection.</Rule>
-              <Rule index="05">Le timer continue même navigateur fermé : revenez plus tard pour cumuler.</Rule>
+              <Rule index="03">Le Classique consomme 1 ouverture gratuite. L'ULTRA s'achète {formatCredits(ultra.price)} et ne touche pas au timer.</Rule>
+              <Rule index="04">Chaque ULTRA garantit une {ultraGuarantee}, avec {ultraLegPlus.toFixed(0)} % de chance par carte de faire Légendaire ou mieux.</Rule>
+              <Rule index="05">Toutes les cartes obtenues sont enregistrées immédiatement dans votre collection.</Rule>
+              <Rule index="06">Le timer continue même navigateur fermé : revenez plus tard pour cumuler.</Rule>
             </ul>
             <div className="mt-4 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
               <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#6f7887]">Ouverture disponible</p>
@@ -266,15 +290,21 @@ export default function PacksPage() {
 
       <Modal open={rulesOpen} onClose={() => setRulesOpen(false)} title="Timer & économie des boosters" size="lg">
         <div className="space-y-4 text-[12.5px] leading-relaxed text-muted">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Fact label="Intervalle" value="5 min" />
-            <Fact label="Réserve max" value="20" />
-            <Fact label="Ouvertures offertes" value="5 au départ" />
-          </div>
+                      <div className="grid gap-3 sm:grid-cols-4">
+              <Fact label="Intervalle" value="5 min" />
+              <Fact label="Réserve max" value="20" />
+              <Fact label="Ouvertures offertes" value="5 au départ" />
+              <Fact label="Prix ULTRA" value={formatCredits(ultra.price)} />
+            </div>
           <p>
             Le compteur repose uniquement sur des timestamps Unix enregistrés dans IndexedDB. Changer l'heure du système,
             changer de fuseau horaire ou rafraîchir la page ne crée donc aucune ouverture supplémentaire : lorsque l'horloge
             recule, l'ancre est simplement replacée sur l'instant courant.
+          </p>
+          <p>
+            Le <strong className="text-white">Booster ULTRA</strong> est un achat premium : {formatCredits(ultra.price)},
+            cinq cartes, une {ultraGuarantee} garantie et {ultraLegPlus.toFixed(0)} % de chance par carte de faire
+            Légendaire ou mieux. Il ne consomme aucune ouverture gratuite.
           </p>
           <p>
             Votre progression est stockée localement dans ce navigateur. Elle survit à la fermeture du navigateur et au
@@ -285,7 +315,8 @@ export default function PacksPage() {
             <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#6f7887]">Astuce</p>
             <p className="mt-1.5 text-[11.5px]">
               Le <strong className="text-white">Booster Classique</strong> couvre les pilotes, écuries, circuits et
-              livrées : une seule série pour bâtir toute votre collection.
+              livrées. L'<strong className="text-white">ULTRA</strong> est le raccourci premium : une {ultraGuarantee}{' '}
+              garantie et {ultraLegPlus.toFixed(0)} % de Légendaire+ par carte.
             </p>
           </div>
           <Link to="/settings" className={cx(btnClass('secondary', 'md'), 'inline-flex')} onClick={() => setRulesOpen(false)}>

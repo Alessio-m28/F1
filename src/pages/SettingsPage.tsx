@@ -12,7 +12,7 @@ import {
   Upload,
   User,
 } from 'lucide-react';
-import { PACK_LIST, PACK_TIMER } from '../data/packs';
+import { PACKS, PACK_LIST, PACK_TIMER } from '../data/packs';
 import { RARITIES } from '../data/rarities';
 import { PageHeader } from '../components/Layout';
 import { Badge, Button, Field, Modal, Panel, ProgressBar, Switch, inputClass, selectClass, useToast } from '../components/ui';
@@ -20,7 +20,7 @@ import { useGame } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
 import { gameStore } from '../services/game';
 import { getStorageMode } from '../services/storage';
-import { downloadFile, formatBytes } from '../utils/format';
+import { downloadFile, formatBytes, formatCredits } from '../utils/format';
 
 export default function SettingsPage() {
   const { state } = useGame();
@@ -205,10 +205,11 @@ export default function SettingsPage() {
           </Panel>
 
           <Panel title="Règles des boosters" subtitle="Timer, plafond et probabilités">
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-4">
               <InfoTile icon={<Check className="h-3.5 w-3.5" />} label="Intervalle" value="1 / 5 minutes" />
               <InfoTile icon={<Check className="h-3.5 w-3.5" />} label="Réserve" value={`${PACK_TIMER.maxAvailable} max`} />
-              <InfoTile icon={<Check className="h-3.5 w-3.5" />} label="Type" value={`${PACK_LIST.length} booster`} />
+              <InfoTile icon={<Check className="h-3.5 w-3.5" />} label="Type" value={`${PACK_LIST.length} boosters`} />
+              <InfoTile icon={<Check className="h-3.5 w-3.5" />} label="ULTRA" value={formatCredits(PACKS.ultra.price)} />
             </div>
             <div className="mt-4 overflow-hidden rounded-lg border border-white/[0.07]">
               <table className="w-full text-[10.5px]">
