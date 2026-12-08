@@ -79,10 +79,10 @@ const PACK_SPARKS = [
 /**
  * Booster opening ceremony.
  *
- * The pack is torn by hand (drag the printed strip, or click for a quick tear),
- * then bursts open. Each card starts face-down and is turned over by the
- * player; legendary-and-above pulls get their stat sheet a beat later. The
- * paper sounds are synthesised in utils/audio.ts.
+ * The pack is torn by hand: the printed strip at the top must actually be
+ * dragged sideways. The five cards then rise out of that opening. Each card
+ * starts face-down; one tap turns it over and a second tap moves on. The paper
+ * sounds are synthesised in utils/audio.ts.
  */
 export function PackOpening({
   packId,
@@ -103,19 +103,6 @@ export function PackOpening({
   const canAfford = price <= 0 || state.credits >= totalPrice;
   const canOpen = price > 0 ? canAfford : state.packs.available >= batchSize;
   const canOpenSingle = price > 0 ? state.credits >= price : state.packs.available > 0;
-  const openLabel = canOpen
-    ? price > 0
-      ? batchSize > 1
-        ? `Tout ouvrir · ${batchSize} ULTRA`
-        : `Acheter et ouvrir · ${formatCredits(price)}`
-      : batchSize > 1
-        ? `Tout ouvrir · ${batchSize} boosters`
-        : 'Déchirer et ouvrir'
-    : price > 0
-      ? 'Crédits insuffisants'
-      : batchSize > 1 && state.packs.available > 0
-        ? "Pas assez d'ouvertures"
-        : 'Timer en cours';
   const unavailableDescription =
     price > 0
       ? `Il faut ${formatCredits(totalPrice)} pour ouvrir ${batchSize > 1 ? `ce lot de ${batchSize} boosters` : 'ce booster'}.`
@@ -198,17 +185,6 @@ export function PackOpening({
   }, [phase]);
 
   useEffect(() => {
-    if (phase !== 'reveal' || !active || !flipped) return;
-    if (!rarityAtLeast(active.rarity, 'legendary')) {
-      setStatsOpen(false);
-      return;
-    }
-    // Let the card finish turning over before the stat sheet takes its place.
-    const timer = window.setTimeout(() => setStatsOpen(true), 900);
-    return () => window.clearTimeout(timer);
-  }, [phase, index, flipped, active?.id]);
-
-  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if ((e.key === 'ArrowRight' || e.key === ' ') && phase === 'reveal') {
@@ -260,8 +236,8 @@ export function PackOpening({
     setPhase('charging');
     vibrate([22, 40, 30, 40, 60]);
     clearTimers();
-    timers.current.push(window.setTimeout(() => setPhase('burst'), 520));
-    timers.current.push(window.setTimeout(() => setPhase('reveal'), 1150));
+    timers.current.push(window.setTimeout(() => setPhase('burst'), 1050));
+    timers.current.push(window.setTimeout(() => setPhase('reveal'), 2050));
   };
 
   const tearToOpen = () => {
@@ -336,7 +312,8 @@ export function PackOpening({
     if (!drag) return;
     tearDragRef.current = null;
     setTearing(false);
-    if (tearRef.current < 0.08 || tearRef.current >= 0.45) {
+    // A tap is not enough: the strip has to travel across the pack first.
+    if (tearRef.current >= 0.45) {
       tearToOpen();
       return;
     }
@@ -399,6 +376,7 @@ export function PackOpening({
 
   return createPortal(
     <motion.div
+      data-phase={phase}
       className={cx(
         'fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/97',
         phase === 'burst' &&
@@ -504,7 +482,7 @@ export function PackOpening({
       )}
 
       <div className="relative z-10 flex h-full flex-col items-center justify-center overflow-y-auto px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-20 sm:px-4 sm:py-16">
-        <AnimatePresence mode="wait">
+        <AnimatePresence>
           {phase === 'pack' && (
             <motion.div
               key="pack"
@@ -542,20 +520,12 @@ export function PackOpening({
                   ))}
                 </>
               )}
-              <motion.button
-                type="button"
-                onClick={tearToOpen}
-                className="focus-ring relative w-full"
+              <motion.div
+                className="relative w-full"
                 whileHover={{ y: -4, scale: 1.01 }}
                 whileTap={{ scale: 0.99 }}
                 animate={{ y: tearing ? 0 : [0, -7, 0] }}
                 transition={{ y: tearing ? { duration: 0.2 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' } }}
-                aria-label={
-                  batchSize > 1
-                    ? `Déchirer et ouvrir ${batchSize} boosters ${pack.name}`
-                    : `Déchirer et ouvrir ${pack.name}`
-                }
-                aria-disabled={!canOpen}
               >
                 <div className="relative overflow-hidden rounded-[11px]">
                   <PackArt pack={pack} size="lg" glowing interactive />
@@ -565,8 +535,20 @@ export function PackOpening({
                     onPointerMove={onTearMove}
                     onPointerUp={onTearUp}
                     onPointerCancel={resetTear}
-                    onClick={(e) => e.stopPropagation()}
-                    role="presentation"
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        tearToOpen();
+                      }
+                    }}
+                    role="button"
+                    tabIndex={canOpen ? 0 : -1}
+                    aria-label={
+                      batchSize > 1
+                        ? `Glisser la bande supérieure vers la droite pour ouvrir ${batchSize} boosters`
+                        : 'Glisser la bande supérieure vers la droite pour ouvrir le booster'
+                    }
+                    aria-disabled={!canOpen}
                   >
                     {/* dark interior revealed as the strip is pulled away */}
                     <motion.div
@@ -630,30 +612,30 @@ export function PackOpening({
                   </div>
                 </div>
                 <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-white/10" />
-              </motion.button>
+              </motion.div>
 
               <p className="mt-7 text-center text-[12px] text-white/60">
                 {canOpen
                   ? batchSize > 1
-                    ? `Déchire pour ouvrir ${batchSize} boosters d'un coup`
-                    : 'Glisse sur la bande « Ouvrir ici » pour déchirer'
+                    ? `Glisse la bande du haut pour ouvrir ${batchSize} boosters d'un coup`
+                    : 'Glisse la bande supérieure de gauche à droite'
                   : price > 0
                     ? 'Crédits insuffisants pour ce lot'
                     : batchSize > 1 && state.packs.available > 0
                       ? `Il ne reste que ${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} pour ce lot`
                       : 'La prochaine ouverture gratuite arrive bientôt'}
               </p>
-              <div className="mt-3 flex items-center gap-3">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  onClick={tearToOpen}
-                  disabled={!canOpen}
-                  className={canOpen ? 'animate-pulse-ring' : undefined}
-                >
-                  <Package className="h-4 w-4" /> {openLabel}
-                </Button>
-              </div>
+              {canOpen && (
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-white/55">
+                  <motion.span
+                    animate={still ? undefined : { x: [0, 8, 0] }}
+                    transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                  >
+                    <ArrowRight className="h-4 w-4" style={{ color: pack.accent }} />
+                  </motion.span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.16em]">Glisse en haut du booster</span>
+                </div>
+              )}
               <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
                 {price > 0
                   ? batchSize > 1
@@ -766,6 +748,57 @@ export function PackOpening({
                 </div>
                 <div className="pointer-events-none absolute inset-0 rounded-xl bg-white" style={{ mixBlendMode: 'overlay', opacity: phase === 'charging' ? 0.18 : 0.9 }} />
               </motion.div>
+
+              {!still && cards.length > 0 && (
+                <div className="pointer-events-none absolute left-1/2 top-[15%] z-40 h-0" aria-hidden>
+                  {cards.slice(0, 5).map((card, i, list) => {
+                    const center = (list.length - 1) / 2;
+                    return (
+                      <motion.div
+                        key={`emerge-${card.id}-${i}`}
+                        data-emerging-card=""
+                        className="absolute top-0 h-[132px] w-[96px] overflow-hidden rounded-[7px] border border-white/25"
+                        style={{
+                          marginLeft: -48 + (i - center) * 42,
+                          background: 'linear-gradient(155deg, #121721 0%, #04060a 58%, #0b0e15 100%)',
+                          boxShadow: `0 16px 32px -12px #000, 0 0 26px -10px ${pack.accent}88, inset 0 1px 0 rgba(255,255,255,0.2)`,
+                        }}
+                        initial={{ y: 54, opacity: 0, rotate: 0, scale: 0.9 }}
+                        animate={
+                          phase === 'charging'
+                            ? {
+                                y: -137 - Math.abs(i - center) * 4,
+                                opacity: 1,
+                                rotate: (i - center) * 5.5,
+                                scale: 1,
+                              }
+                            : {
+                                y: -196 - i * 8,
+                                opacity: 0,
+                                rotate: (i - center) * 12,
+                                scale: 0.94,
+                              }
+                        }
+                        transition={
+                          phase === 'charging'
+                            ? { delay: i * 0.07, duration: 0.48, ease: [0.22, 1, 0.36, 1] }
+                            : { duration: 0.3, ease: 'easeOut' }
+                        }
+                      >
+                        <div className="carbon absolute inset-0 opacity-70" />
+                        <div
+                          className="absolute inset-0"
+                          style={{ background: `radial-gradient(90% 60% at 50% 20%, ${pack.accent}33, transparent 68%)` }}
+                        />
+                        <div className="absolute inset-1 rounded-[4px] border border-white/10" />
+                        <div className="absolute inset-x-0 top-0 h-[2px]" style={{ background: `linear-gradient(90deg, transparent, ${pack.accent}, transparent)` }} />
+                        <span className="display absolute inset-0 flex items-center justify-center text-[19px] leading-none text-white/85">F1</span>
+                        <span className="absolute inset-x-0 bottom-1.5 text-center font-mono text-[5px] uppercase tracking-[0.2em] text-white/30">Legends</span>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
 
               {phase === 'burst' && (
                 <>
@@ -975,11 +1008,22 @@ export function PackOpening({
                     exit={{ opacity: 0 }}
                   >
                     <motion.div
-                      className="relative w-[228px] sm:w-[252px]"
+                      className="focus-ring relative w-[228px] cursor-pointer sm:w-[252px]"
                       initial={cameraOff ? { opacity: 0 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].initial}
                       animate={cameraOff ? { opacity: 1 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].animate}
                       transition={{ type: 'spring', stiffness: 180, damping: 17, mass: 0.85 }}
                       style={{ transformPerspective: 1200 }}
+                      onClick={advance}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          advance();
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={index + 1 >= cards.length ? 'Terminer et voir le résumé' : 'Passer à la carte suivante'}
+                      title={index + 1 >= cards.length ? 'Toucher pour terminer' : 'Toucher pour passer à la suivante'}
                     >
                       <motion.div
                         className="pointer-events-none absolute -inset-3 rounded-2xl"
@@ -1042,8 +1086,12 @@ export function PackOpening({
                       )}
                     </motion.div>
 
+                    <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
+                      {index + 1 >= cards.length ? 'Touche la carte pour terminer' : 'Touche la carte pour passer à la suivante'}
+                    </p>
+
                     <motion.div
-                      className="mt-5 text-center"
+                      className="mt-4 text-center"
                       initial={{ opacity: 0, y: 18, scale: 1.12 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       transition={{ delay: 0.32, type: 'spring', stiffness: 240, damping: 22 }}
@@ -1082,11 +1130,31 @@ export function PackOpening({
                     </motion.div>
 
                     <div className="mt-5 flex w-full max-w-[340px] items-center justify-center gap-2">
+                      {rarityAtLeast(active.rarity, 'legendary') && (
+                        <button
+                          type="button"
+                          onClick={() => setStatsOpen(true)}
+                          className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition hover:bg-white/[0.08]"
+                          style={{
+                            borderColor: `${RARITIES[active.rarity].color}55`,
+                            background: `${RARITIES[active.rarity].color}14`,
+                            color: RARITIES[active.rarity].color,
+                          }}
+                          aria-label={`Afficher la fiche ${RARITIES[active.rarity].label} de ${active.name}`}
+                          title="Voir la fiche du pilote"
+                        >
+                          <Sparkles className="h-4 w-4" />
+                        </button>
+                      )}
                       <Button variant="secondary" size="md" onClick={skipToSummary} className="flex-1">
                         Résumé
                       </Button>
                       <Button variant="primary" size="md" onClick={advance} className="flex-1">
-                        {index + 1 >= cards.length ? 'Terminer' : 'Carte suivante'}
+                        {index + 1 >= cards.length
+                          ? 'Terminer'
+                          : rarityAtLeast(active.rarity, 'legendary')
+                            ? 'Suivante'
+                            : 'Carte suivante'}
                         <ChevronRight className="h-4 w-4" />
                       </Button>
                     </div>
@@ -1219,7 +1287,7 @@ function CardBackStage({
   onReveal: () => void;
 }) {
   const reduce = useReducedMotion();
-  const remaining = Math.min(2, Math.max(0, total - index - 1));
+  const remaining = Math.min(4, Math.max(0, total - index - 1));
   return (
     <motion.div
       key="back-stage"
