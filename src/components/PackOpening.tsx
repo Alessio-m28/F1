@@ -75,8 +75,7 @@ const RARITY_HAPTICS: Record<string, number | number[]> = {
 /** How many cards are physically dealt out of the pack, and the deal rhythm. */
 const DEAL_MAX = 5;
 const DEAL_CADENCE = 135;
-const DEAL_FLIGHT = 0.46;
-const DEAL_RISE = 300;
+const DEAL_FLIGHT = 0.5;
 
 /**
  * Four flip choreographies, picked deterministically so pulls never look
@@ -698,7 +697,7 @@ export function PackOpening({
           {phase === 'deal' && <DealStage pack={pack} cards={cards} still={still} />}
 
           {phase === 'reveal' && active && (
-            <motion.div key={`reveal-${index}`} className="relative flex w-full max-w-[330px] flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key="reveal" className="relative flex w-full max-w-[330px] flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <div className="relative z-10 mb-3 flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <span className="shrink-0 pr-0.5 font-mono text-[8px] uppercase tracking-[0.18em] text-white/30">Passer à</span>
                 {firstEpicPlus >= 0 && (
@@ -825,10 +824,10 @@ export function PackOpening({
                 <motion.div
                   key={`stage-${index}`}
                   className="flex w-full flex-col items-center"
-                  initial={{ opacity: 0, x: 110 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -150, rotate: -2.5 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  initial={{ opacity: 0, y: -132, scale: 0.92, rotate: 1.5 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, x: -190, rotate: -8, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }}
+                  transition={{ type: 'spring', stiffness: 210, damping: 25, mass: 0.9 }}
                 >
                   <AnimatePresence mode="wait">
                     {!flipped ? (
@@ -1610,8 +1609,6 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [dealt, still]);
 
-  const tossDelay = still ? 0.05 : (count - 1) * (DEAL_CADENCE / 1000) + DEAL_FLIGHT + 0.24;
-
   return (
     <motion.div
       key="deal"
@@ -1623,28 +1620,24 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
     >
       {/* light escaping the opened wrapper */}
       {!still && (
-                  <motion.div
-            className="pointer-events-none absolute left-1/2 top-[12%] h-[260px] w-[300px] -ml-[150px] -mt-[130px] rounded-full"
-            style={{ background: `radial-gradient(circle, ${pack.accent}3d, transparent 70%)` }}
-            animate={{ opacity: [0.5, 0.9, 0.55] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-          />
+        <motion.div
+          className="pointer-events-none absolute bottom-[15%] left-1/2 h-[260px] w-[300px] -translate-x-1/2 rounded-full"
+          style={{ background: `radial-gradient(circle, ${pack.accent}3d, transparent 70%)` }}
+          animate={{ opacity: [0.5, 0.9, 0.55] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+        />
       )}
 
-      {/* the pack, held over the table then tossed aside */}
-      <div className="absolute left-1/2 top-0 w-[150px] -translate-x-1/2">
+      {/* the pack waits at the bottom and hands its cards upwards */}
+      <div className="absolute bottom-9 left-1/2 w-[150px] -translate-x-1/2">
         <motion.div
-          initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-          animate={
-            still
-              ? { opacity: 0, transition: { delay: 0.1, duration: 0.2 } }
-              : { x: -190, y: -70, rotate: -34, opacity: 0 }
-          }
-          transition={{ delay: tossDelay, duration: 0.6, ease: 'easeIn' }}
+          initial={still ? undefined : { opacity: 0, y: 26, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 190, damping: 24 }}
         >
           <motion.div
-            animate={still ? undefined : { rotate: [-5, -6.5, -5], y: [0, -4, 0] }}
-            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+            animate={still ? undefined : { rotate: [-1.6, 1.6, -1.6], y: [0, -3, 0] }}
+            transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
           >
             <PackArt pack={pack} size="lg" glowing glowColor={pack.accent} live />
             {/* torn mouth the cards come out of */}
@@ -1662,8 +1655,8 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
         </motion.div>
       </div>
 
-      {/* the dealt fan */}
-      <div className="absolute inset-x-0 bottom-[54px] h-[133px]">
+      {/* the fan, face down, dealt upwards out of the pack */}
+      <div className="absolute inset-x-0 top-0 h-[133px]">
         {dealt.map((card, i) => {
           const offsetX = (i - center) * step;
           const rotation = (i - center) * 4.2;
@@ -1681,15 +1674,15 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
               <motion.div
                 className="relative h-[133px] w-[96px]"
                 initial={
-                  still ? { opacity: 0 } : { x: -offsetX, y: -DEAL_RISE, rotate: -16, scale: 0.56, opacity: 0 }
+                  still ? { opacity: 0 } : { x: -offsetX * 0.35, y: 176, rotate: -9, scale: 0.56, opacity: 0 }
                 }
                 animate={
                   still
                     ? { opacity: 1 }
                     : {
-                        x: [-offsetX, -offsetX * 0.4, 0],
-                        y: [-DEAL_RISE, -DEAL_RISE * 0.28, 0],
-                        rotate: [-16, -5, 0],
+                        x: [-offsetX * 0.35, 0, 0],
+                        y: [176, -14, 0],
+                        rotate: [-9, 3, 0],
                         scale: [0.56, 1.07, 1],
                         opacity: [0, 1, 1],
                       }
@@ -1697,7 +1690,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
                 transition={
                   still
                     ? { duration: 0.2 }
-                    : { duration: DEAL_FLIGHT, delay, times: [0, 0.66, 1], ease: 'easeOut' }
+                    : { duration: DEAL_FLIGHT, delay, times: [0, 0.62, 1], ease: [0.2, 0.86, 0.26, 1] }
                 }
               >
                 <DealtCard accent={pack.accent} />
@@ -1717,7 +1710,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
       </div>
 
       {/* deal counter */}
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-1.5">
+      <div className="absolute inset-x-0 bottom-0.5 flex flex-col items-center gap-1">
         <div className="flex items-center gap-1">
           {dealt.map((card, i) => (
             <span
