@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Coins, Filter, Layers, Search, Star, Target } from 'lucide-react';
 import { CATALOG, CARD_BY_ID, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
-import { RARITIES, RARITY_ORDER } from '../data/rarities';
+import { RARITIES, RARITY_ORDER, byRarityDesc } from '../data/rarities';
 import type { CategoryKey, RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
@@ -109,7 +109,7 @@ export default function CollectionPage() {
         case 'value-asc':
           return priceOf(a.card, ctx) - priceOf(b.card, ctx);
         case 'rarity':
-          return RARITIES[b.card.rarity].order - RARITIES[a.card.rarity].order || priceOf(b.card, ctx) - priceOf(a.card, ctx);
+          return byRarityDesc(a.card, b.card) || priceOf(b.card, ctx) - priceOf(a.card, ctx);
         case 'name':
           return a.card.name.localeCompare(b.card.name, 'fr');
         default:
@@ -134,7 +134,7 @@ export default function CollectionPage() {
         const dir = sort === 'value-desc' ? -1 : 1;
         return (priceOf(a.card, ctx) - priceOf(b.card, ctx)) * dir;
       }
-      return ownedDiff || RARITIES[b.card.rarity].order - RARITIES[a.card.rarity].order;
+      return ownedDiff || byRarityDesc(a.card, b.card);
     });
     return rows;
     // eslint-disable-next-line react-hooks/exhaustive-deps

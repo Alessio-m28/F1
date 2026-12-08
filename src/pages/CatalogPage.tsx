@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, Filter, Layers } from 'lucide-react';
 import { CATALOG } from '../data/catalog';
-import { RARITIES, RARITY_ORDER } from '../data/rarities';
+import { RARITIES, RARITY_ORDER, byRarityDesc } from '../data/rarities';
 import type { RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
@@ -13,7 +13,7 @@ import { formatNumber } from '../utils/format';
 
 /** Highest rarity first, then highest intrinsic value, then alphabetical. */
 const CATALOG_BY_RARITY = [...CATALOG].sort((a, b) => {
-  const byRarity = RARITIES[b.rarity].order - RARITIES[a.rarity].order;
+  const byRarity = byRarityDesc(a, b);
   if (byRarity !== 0) return byRarity;
   const byValue = b.baseValue - a.baseValue;
   if (byValue !== 0) return byValue;

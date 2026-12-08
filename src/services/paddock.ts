@@ -1,5 +1,5 @@
 import { CARD_BY_ID, CATALOG } from '../data/catalog';
-import { RARITIES } from '../data/rarities';
+import { RARITIES, byRarityDesc } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { uniqueOwned } from './collection';
 import { buildMarketContext, collectionValue } from './economy';
@@ -138,10 +138,7 @@ function bestOwnedCard(state: GameState): CardDef | undefined {
   if (favoriteCard) return favoriteCard;
   return Array.from(uniqueOwned(state).values())
     .map((entry) => entry.card)
-    .sort((a, b) => {
-      const byRarity = RARITIES[b.rarity].order - RARITIES[a.rarity].order;
-      return byRarity !== 0 ? byRarity : b.baseValue - a.baseValue;
-    })[0];
+    .sort((a, b) => byRarityDesc(a, b) || b.baseValue - a.baseValue)[0];
 }
 
 export function buildPaddockProfile(

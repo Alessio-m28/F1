@@ -112,6 +112,31 @@ export const RARITY_ORDER: RarityKey[] = [
   'iconic',
 ];
 
+/**
+ * Every card list must sort through these helpers so the rarest-first order
+ * can never drift between the collection, the market, a pack recap or a
+ * duplicate group. RARITY_ORDER is the only place the hierarchy is written.
+ */
+export const rarityRank = (rarity: RarityKey): number => RARITIES[rarity].order;
+
+export const compareRarityAsc = (a: RarityKey, b: RarityKey): number => rarityRank(a) - rarityRank(b);
+
+export const compareRarityDesc = (a: RarityKey, b: RarityKey): number => rarityRank(b) - rarityRank(a);
+
+export const byRarityAsc = <T extends { rarity: RarityKey }>(a: T, b: T): number =>
+  compareRarityAsc(a.rarity, b.rarity);
+
+export const byRarityDesc = <T extends { rarity: RarityKey }>(a: T, b: T): number =>
+  compareRarityDesc(a.rarity, b.rarity);
+
+/** Copy + sort a card list; descending means « de la plus rare à la moins rare ». */
+export function sortCardsByRarity<T extends { rarity: RarityKey }>(
+  cards: readonly T[],
+  direction: 'asc' | 'desc' = 'desc',
+): T[] {
+  return [...cards].sort(direction === 'asc' ? byRarityAsc : byRarityDesc);
+}
+
 export const rarityConfig = (r: RarityKey): RarityConfig => RARITIES[r];
 
 export function rarityAtLeast(r: RarityKey, floor: RarityKey): boolean {

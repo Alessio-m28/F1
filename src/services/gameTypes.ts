@@ -138,6 +138,20 @@ export interface AchievementUnlock {
   claimedAt?: number;
 }
 
+export type AppNotificationKind = 'update' | 'packs-full';
+
+/** In-app message kept in the save, shown from the header bell. */
+export interface AppNotification {
+  id: string;
+  kind: AppNotificationKind;
+  title: string;
+  body: string;
+  at: number;
+  read: boolean;
+  /** App version for `update` notifications. */
+  version?: string;
+}
+
 export interface PlayerStats {
   packsOpened: number;
   cardsObtained: number;
@@ -180,6 +194,11 @@ export interface GameState {
   activity: ActivityEvent[];
   stats: PlayerStats;
   achievements: AchievementUnlock[];
+  notifications: AppNotification[];
+  /** Last app version this save has seen, used for the update notification. */
+  lastVersion?: string;
+  /** True once the 20/20 reserve notification has been sent for this fill. */
+  packsFullNotified?: boolean;
   lastMarketTick: number;
   openedPacks: Array<{ id: string; packId: string; at: number; cardIds: string[] }>;
 }
@@ -221,6 +240,8 @@ export interface GameStoreApi {
   setPlayerName(name: string): void;
   claimAchievement(id: string): { ok: boolean; error?: string; data?: { credits: number } };
   claimAllAchievements(): { ok: boolean; error?: string; data?: { count: number; credits: number } };
+  markNotificationRead(id: string): void;
+  markAllNotificationsRead(): void;
   tick(): void;
   exportBackup(): string;
   importBackup(json: string): { ok: boolean; error?: string };

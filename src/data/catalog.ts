@@ -14,7 +14,7 @@ import type {
   RarityKey,
   Team,
 } from './types';
-import { EDITIONS, RARITIES, stepDown, stepUp } from './rarities';
+import { EDITIONS, RARITIES, byRarityDesc, stepDown, stepUp } from './rarities';
 
 /**
  * Card catalog.
@@ -588,11 +588,7 @@ function buildCatalog(): CardDef[] {
     seen.add(card.id);
     unique.push(card);
   }
-  unique.sort((a, b) => {
-    const r = RARITIES[b.rarity].order - RARITIES[a.rarity].order;
-    if (r !== 0) return r;
-    return a.name.localeCompare(b.name, 'fr');
-  });
+  unique.sort((a, b) => byRarityDesc(a, b) || a.name.localeCompare(b.name, 'fr'));
   return unique;
 }
 

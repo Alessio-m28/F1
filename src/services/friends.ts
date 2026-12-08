@@ -1,5 +1,5 @@
 import { CARD_BY_ID } from '../data/catalog';
-import { RARITIES } from '../data/rarities';
+import { byRarityDesc } from '../data/rarities';
 import type { CardDef } from '../data/types';
 import { hashString } from '../utils/format';
 import { priceOf, type CardMarketContext } from './economy';
@@ -95,10 +95,7 @@ export function collectorUniqueCards(collector: Collectors): CardDef[] {
 
 export function collectorShowcase(collector: Collectors, limit = 4): CardDef[] {
   return collectorUniqueCards(collector)
-    .sort((a, b) => {
-      const byRarity = RARITIES[b.rarity].order - RARITIES[a.rarity].order;
-      return byRarity !== 0 ? byRarity : b.baseValue - a.baseValue;
-    })
+    .sort((a, b) => byRarityDesc(a, b) || b.baseValue - a.baseValue)
     .slice(0, limit);
 }
 

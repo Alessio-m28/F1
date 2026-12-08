@@ -1,6 +1,6 @@
 import { CATALOG, cardEligibleForPack } from '../data/catalog';
 import { PACK_TIMER, PACKS, type PackConfig, type PackId } from '../data/packs';
-import { RARITIES, RARITY_ORDER } from '../data/rarities';
+import { RARITIES, RARITY_ORDER, byRarityAsc } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import type { PackTimerState } from './gameTypes';
 
@@ -121,11 +121,7 @@ export function drawPack(packId: PackId, rng: () => number = Math.random): PackD
   }
 
   // Reveal order: the rarest cards come last so the ceremony peaks at the end.
-  cards.sort((a, b) => {
-    const byRarity = RARITIES[a.rarity].order - RARITIES[b.rarity].order;
-    if (byRarity !== 0) return byRarity;
-    return a.baseValue - b.baseValue || a.name.localeCompare(b.name, 'fr');
-  });
+  cards.sort((a, b) => byRarityAsc(a, b) || a.baseValue - b.baseValue || a.name.localeCompare(b.name, 'fr'));
 
   return { packId, cards, guaranteeApplied };
 }

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Laugh, Package, Search, Sparkles, Star } from 'lucide-react';
 import { CATALOG, cardSearchText } from '../data/catalog';
 import { memes } from '../data/memes';
-import { RARITIES, RARITY_ORDER } from '../data/rarities';
+import { RARITIES, RARITY_ORDER, byRarityDesc } from '../data/rarities';
 import type { RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
@@ -31,13 +31,13 @@ export default function MemePage() {
       .filter((c) => !term || cardSearchText(c).includes(term))
       .sort((a, b) => {
         const ownedDiff = Number(owned.has(b.id)) - Number(owned.has(a.id));
-        return ownedDiff || RARITIES[b.rarity].order - RARITIES[a.rarity].order;
+        return ownedDiff || byRarityDesc(a, b);
       });
   }, [memeCards, rarity, query, owned]);
 
   const ownedCount = memeCards.filter((c) => owned.has(c.id)).length;
   const hero = useMemo(
-    () => memeCards.filter((c) => owned.has(c.id)).sort((a, b) => RARITIES[b.rarity].order - RARITIES[a.rarity].order)[0] ?? memeCards[0],
+    () => memeCards.filter((c) => owned.has(c.id)).sort(byRarityDesc)[0] ?? memeCards[0],
     [memeCards, owned],
   );
   const heroMeme = hero ? memes.find((m) => m.id === hero.refId) : undefined;
@@ -234,7 +234,7 @@ export default function MemePage() {
         <div className="grid gap-2.5 p-3 sm:grid-cols-2 lg:grid-cols-3">
           {memeCards
             .filter((c) => c.rarity === 'iconic' || c.rarity === 'mythic')
-            .sort((a, b) => RARITIES[b.rarity].order - RARITIES[a.rarity].order)
+            .sort(byRarityDesc)
             .map((card, index) => {
               const meme = memes.find((m) => m.id === card.refId);
               const entry = owned.get(card.id);

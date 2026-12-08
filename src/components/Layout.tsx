@@ -32,6 +32,7 @@ import { usePrefs } from '../hooks/prefs';
 import { useAchievementWatch } from '../hooks/useAchievements';
 import { formatCredits, formatDuration } from '../utils/format';
 import { AnimatedNumber, DUR, EASE, SPRING, routeVariants } from './motion';
+import { NotificationCenter } from './NotificationCenter';
 import { ProgressBar, cx } from './ui';
 
 const ROUTE_ACCENT: Record<string, string> = {
@@ -363,6 +364,7 @@ export function Layout() {
               <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
                 <PackPill />
                 <WalletPill />
+                <NotificationCenter />
                 <Link
                   to="/settings"
                   className="focus-ring hidden h-8 w-8 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-[#c3c9d6] transition hover:text-white sm:flex"

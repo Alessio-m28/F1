@@ -13,19 +13,18 @@ import {
   Star,
   TrendingDown,
   TrendingUp,
-  Users,
 } from 'lucide-react';
 import { CARD_BY_ID } from '../data/catalog';
 import { PACKS, type PackId } from '../data/packs';
-import { RARITIES } from '../data/rarities';
-import { buildMarketContext, collectionValue, marketOverview, priceOf } from '../services/economy';
+import { RARITIES, byRarityDesc } from '../data/rarities';
+import { buildMarketContext, collectionValue, marketOverview } from '../services/economy';
 import { buildGoals, completion, uniqueOwned } from '../services/collection';
 import { useGame } from '../hooks/useGame';
 import { PageHeader } from '../components/Layout';
 import { PackTimerCard } from '../components/PackTimer';
 import { CardVisual } from '../components/CardVisual';
-import { Badge, EmptyState, Panel, ProgressBar, btnClass, cx } from '../components/ui';
-import { AnimatedNumber, DUR, EASE, StaggerGroup, StaggerItem } from '../components/motion';
+import { Badge, Panel, ProgressBar, btnClass, cx } from '../components/ui';
+import { AnimatedNumber, StaggerGroup, StaggerItem } from '../components/motion';
 import { formatCredits, formatNumber, formatPct, timeAgo } from '../utils/format';
 
 export default function HomePage() {
@@ -39,29 +38,15 @@ export default function HomePage() {
   const goals = useMemo(() => buildGoals(state), [state]);
   const unique = useMemo(() => uniqueOwned(state), [state]);
 
-  const latest = useMemo(
-    () =>
-      [...state.collection]
-        .sort((a, b) => b.acquiredAt - a.acquiredAt)
-        .slice(0, 6)
-        .map((c) => CARD_BY_ID.get(c.cardId))
-        .filter((c): c is NonNullable<typeof c> => Boolean(c)),
-    [state.collection],
-  );
-
   const rarest = useMemo(
     () =>
       Array.from(unique.values())
         .map((e) => e.card)
-        .sort((a, b) => {
-          const r = RARITIES[b.rarity].order - RARITIES[a.rarity].order;
-          return r !== 0 ? r : b.baseValue - a.baseValue;
-        })
+        .sort((a, b) => byRarityDesc(a, b) || b.baseValue - a.baseValue)
         .slice(0, 5),
     [unique],
   );
 
-  const activity = state.activity.filter((a) => a.kind !== 'system').slice(0, 7);
   const topGainer = overview.gainers[0];
   const topLoser = overview.losers[0];
   const bestGoal = goals[0];
@@ -182,60 +167,7 @@ export default function HomePage() {
             </StaggerGroup>
           </section>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Panel title="Activité du marché" subtitle="Transactions réelles enregistrées" className="sm:col-span-2" padded={false}>
-              <div className="grid grid-cols-3 divide-x divide-white/[0.06] border-b border-white/[0.06]">
-                <MarketMetric label="Volume 24 h" value={`${formatNumber(overview.volume24h)}`} />
-                <MarketMetric label="Crédits échangés" value={formatCredits(overview.credits24h, true)} />
-                <MarketMetric
-                  label="Indice"
-                  value={overview.indexChangePct === null ? '—' : formatPct(overview.indexChangePct)}
-                  tone={overview.indexChangePct === null ? 'muted' : overview.indexChangePct >= 0 ? 'up' : 'down'}
-                />
-              </div>
-              <div className="stagger-in divide-y divide-white/[0.05]">
-                {activity.length === 0 && (
-                  <p className="px-4 py-6 text-center text-[12px] text-muted">
-                    Aucune transaction encore enregistrée. Le marché démarre avec vous.
-                  </p>
-                )}
-                {activity.map((event, index) => (
-                  <motion.div
-                    key={event.id}
-                    className="flex items-start gap-3 px-4 py-2.5"
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: DUR.base, ease: EASE.out, delay: Math.min(0.06 + index * 0.035, 0.32) }}
-                    whileHover={{ backgroundColor: 'rgba(255,255,255,0.028)' }}
-                  >
-                    <span
-                      className={cx(
-                        'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.03]',
-                        event.kind === 'market' && 'text-[#8dbcff]',
-                        event.kind === 'auction' && 'text-[#ffcc4d]',
-                        event.kind === 'trade' && 'text-[#d3aaff]',
-                        event.kind === 'pack' && 'text-[#ff8b82]',
-                        event.kind === 'wallet' && 'text-[#86e79e]',
-                        event.kind === 'friend' && 'text-[#4ce0d2]',
-                      )}
-                    >
-                      {event.kind === 'market' && <ShoppingIcon />}
-                      {event.kind === 'auction' && <Gavel className="h-3 w-3" />}
-                      {event.kind === 'trade' && <ArrowLeftRight className="h-3 w-3" />}
-                      {event.kind === 'pack' && <Package className="h-3 w-3" />}
-                      {event.kind === 'wallet' && <Coins className="h-3 w-3" />}
-                      {event.kind === 'friend' && <Users className="h-3 w-3" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12px] leading-snug text-[#c3c9d6]">{event.text}</p>
-                      <p className="mt-0.5 font-mono text-[9px] text-[#5f6774]">{timeAgo(event.at)}</p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </Panel>
-
-            <Panel title="Objectif en cours" subtitle={bestGoal.title}>
+          <Panel title="Objectif en cours" subtitle={bestGoal.title}>
               <p className="text-[12px] leading-relaxed text-muted">{bestGoal.description}</p>
               <div className="mt-4 flex items-end justify-between">
                 <span className="num text-[22px] text-white">
@@ -260,39 +192,6 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-            </Panel>
-          </div>
-
-          <Panel
-            title="Dernières cartes obtenues"
-            subtitle={state.stats.packsOpened > 0 ? `${state.stats.packsOpened} boosters ouverts` : 'Votre collection commence ici'}
-            action={
-              <Link to="/collection" className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8b93a1] transition hover:text-white">
-                Tout voir →
-              </Link>
-            }
-            padded={false}
-          >
-            {latest.length === 0 ? (
-              <EmptyState
-                icon={<Package className="h-6 w-6" />}
-                title="Aucune carte pour l'instant"
-                description="Ouvrez votre premier booster pour découvrir les pilotes, écuries, circuits et livrées de l'histoire de la F1."
-                action={
-                  <Link to="/packs" className={btnClass('primary', 'md')}>
-                    Ouvrir un booster · {state.packs.available} disponible{state.packs.available !== 1 ? 's' : ''}
-                  </Link>
-                }
-              />
-            ) : (
-              <div className="stagger-in grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-6 sm:gap-3 sm:p-4">
-                {latest.map((card, i) => (
-                  <Link key={`${card.id}-${i}`} to={`/card/${card.id}`} className="focus-ring block rounded-lg">
-                    <CardVisual card={card} size="sm" price={priceOf(card, ctx)} />
-                  </Link>
-                ))}
-              </div>
-            )}
           </Panel>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -378,7 +277,7 @@ export default function HomePage() {
                   const best = open.cardIds
                     .map((id) => CARD_BY_ID.get(id))
                     .filter((c): c is NonNullable<typeof c> => Boolean(c))
-                    .sort((a, b) => RARITIES[b.rarity].order - RARITIES[a.rarity].order)[0];
+                    .sort(byRarityDesc)[0];
                   return (
                     <div key={open.id} className="flex items-center gap-2.5 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2">
                       <span className="flex h-8 w-8 items-center justify-center rounded bg-white/[0.05]">
@@ -432,17 +331,6 @@ function MiniStat({
         <AnimatedNumber value={value} format={format} />
       </p>
     </Link>
-  );
-}
-
-function MarketMetric({ label, value, tone = 'muted' }: { label: string; value: string; tone?: 'muted' | 'up' | 'down' }) {
-  return (
-    <div className="px-4 py-3.5">
-      <p className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-[#6f7887]">{label}</p>
-      <p className={cx('num mt-1 text-[13px]', tone === 'up' ? 'text-[#68e28b]' : tone === 'down' ? 'text-[#ff8b82]' : 'text-white')}>
-        {value}
-      </p>
-    </div>
   );
 }
 

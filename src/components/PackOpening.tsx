@@ -23,7 +23,14 @@ import {
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { PACKS, type PackConfig, type PackId } from '../data/packs';
-import { EDITIONS, RARITIES, RARITY_ORDER, rarityAtLeast } from '../data/rarities';
+import {
+  EDITIONS,
+  RARITIES,
+  RARITY_ORDER,
+  byRarityAsc,
+  byRarityDesc,
+  rarityAtLeast,
+} from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { useGame } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
@@ -241,11 +248,12 @@ export function PackOpening({
       push({ tone: 'error', title: 'Ouverture impossible', description: result.error });
       return;
     }
-    const drawn = [...result.data.cards].sort((a, b) => {
-      const byRarity = RARITIES[a.rarity].order - RARITIES[b.rarity].order;
-      if (byRarity !== 0) return byRarity;
-      return a.baseValue - b.baseValue || a.name.localeCompare(b.name, 'fr');
-    });
+    // Reveal order stays common → iconic (the crescendo the animation is
+    // written for); the summary re-sorts rarest-first through the shared
+    // rarity order.
+    const drawn = [...result.data.cards].sort(
+      (a, b) => byRarityAsc(a, b) || a.baseValue - b.baseValue || a.name.localeCompare(b.name, 'fr'),
+    );
     setCards(drawn);
     setPacksOpened(result.data.packsOpened);
     setBatchSize(result.data.packsOpened);
@@ -1132,20 +1140,29 @@ export function PackOpening({
  * whole pack at once.
  */
 function SummaryGrid({ cards }: { cards: CardDef[] }) {
+  // The recap always reads rarest → least rare, whatever order the reveal
+  // used. Tie-break on market value then name so the grid is deterministic.
+  const ordered = useMemo(
+    () =>
+      [...cards].sort(
+        (a, b) => byRarityDesc(a, b) || b.baseValue - a.baseValue || a.name.localeCompare(b.name, 'fr'),
+      ),
+    [cards],
+  );
   // 8 per tick: enough to feel like a cascade, small enough that no frame
   // pays for the whole 100-card result, even on a slow phone.
   const STEP = 8;
-  const [visible, setVisible] = useState(() => Math.min(STEP, cards.length));
+  const [visible, setVisible] = useState(() => Math.min(STEP, ordered.length));
 
   useEffect(() => {
-    if (visible >= cards.length) return;
-    const id = window.setTimeout(() => setVisible((current) => Math.min(cards.length, current + STEP)), 90);
+    if (visible >= ordered.length) return;
+    const id = window.setTimeout(() => setVisible((current) => Math.min(ordered.length, current + STEP)), 90);
     return () => window.clearTimeout(id);
-  }, [visible, cards.length]);
+  }, [visible, ordered.length]);
 
   return (
     <div className="stagger-in grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
-      {cards.slice(0, visible).map((card, i) => (
+      {ordered.slice(0, visible).map((card, i) => (
         <SummaryCard key={`${card.id}-sum-${i}`} card={card} />
       ))}
     </div>

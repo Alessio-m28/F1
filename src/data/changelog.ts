@@ -14,9 +14,34 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.0.3';
+export const APP_VERSION = '2.1.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.1.0',
+    date: '2026-12-08',
+    title: 'Paddock connecté',
+    summary:
+      'Un centre de notifications suit les mises à jour et la réserve de boosters, le récapitulatif trie les cartes de la plus rare à la moins rare et l’accueil gagne en clarté.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Notifications dans l’application : cloche dans l’en-tête, messages de mise à jour et alerte quand les 20 boosters gratuits sont pleins.',
+          'Les notifications sont conservées dans la sauvegarde, marquables comme lues une par une ou d’un coup.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le récapitulatif d’ouverture classe les cartes de la plus rare à la moins rare.',
+          'L’ordre de rareté est défini à un seul endroit et partagé par le catalogue, la collection, le marché et les récapitulatifs.',
+          'L’effet brillant des cartes est plus discret, sans toucher aux couleurs ni aux cadres.',
+          'Accueil allégé : les sections « Dernières cartes obtenues » et « Activité du marché » ont été retirées.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.0.3',
     date: '2026-12-08',

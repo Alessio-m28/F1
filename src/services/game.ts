@@ -1,4 +1,5 @@
 import { CATALOG, CARD_BY_ID } from '../data/catalog';
+import { APP_VERSION } from '../data/changelog';
 import { PACK_BULK_LIMIT, PACKS, PACK_TIMER, type PackId } from '../data/packs';
 import type { CardDef } from '../data/types';
 import { formatCredits, hashString, safeJsonParse, uid } from '../utils/format';
@@ -13,6 +14,7 @@ import {
 } from './economy';
 import {
   SAVE_VERSION,
+  type AppNotification,
   type Collectors,
   type FriendLink,
   type GameState,
@@ -23,6 +25,7 @@ import {
   type TradeStatus,
 } from './gameTypes';
 import { ACHIEVEMENT_BY_ID, achievementReward, unclaimedAchievements, withAchievements } from './achievements';
+import { withNotifications } from './notifications';
 import { duplicateSaleGroups } from './collection';
 import { friendCode, normalizeFriendCode } from './friends';
 import { accruePacks, consumePack, drawPack } from './packs';
@@ -69,6 +72,7 @@ const clone = (state: GameState): GameState => ({
   activity: [...state.activity],
   stats: { ...state.stats },
   achievements: [...state.achievements],
+  notifications: [...state.notifications],
   openedPacks: [...state.openedPacks],
   packs: { ...state.packs },
 });
@@ -110,6 +114,9 @@ export function createInitialState(now = Date.now()): GameState {
     activity: [],
     stats: emptyStats(),
     achievements: [],
+    notifications: [],
+    lastVersion: APP_VERSION,
+    packsFullNotified: false,
     lastMarketTick: 0,
     openedPacks: [],
   };
@@ -238,6 +245,30 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
         ? { claimedAt: Number(entry.claimedAt) }
         : {}),
     }));
+  state.notifications = (Array.isArray(input.notifications) ? input.notifications : [])
+    .filter((entry): entry is AppNotification =>
+      Boolean(
+        entry &&
+          typeof entry.id === 'string' &&
+          (entry.kind === 'update' || entry.kind === 'packs-full') &&
+          typeof entry.title === 'string' &&
+          typeof entry.body === 'string',
+      ),
+    )
+    .slice(0, 40)
+    .map((entry) => ({
+      id: entry.id,
+      kind: entry.kind,
+      title: entry.title.slice(0, 140),
+      body: entry.body.slice(0, 400),
+      at: Number.isFinite(entry.at) ? entry.at : now,
+      read: entry.read === true,
+      ...(typeof entry.version === 'string' ? { version: entry.version } : {}),
+    }));
+  // Absent on old saves: the next withNotifications() call backfills the update
+  // notice once, then stamps the current version.
+  state.lastVersion = typeof input.lastVersion === 'string' ? input.lastVersion : undefined;
+  state.packsFullNotified = input.packsFullNotified === true;
   state.openedPacks = Array.isArray(input.openedPacks) ? input.openedPacks.slice(0, 40) : [];
   state.lastMarketTick = Number.isFinite(input.lastMarketTick) ? Number(input.lastMarketTick) : 0;
   return state;
@@ -281,8 +312,9 @@ class GameStore {
       state = accruePacks(state.packs, now) === state.packs ? state : { ...state, packs: accruePacks(state.packs, now) };
       const world = advanceWorld(state, now);
       // Backfill silently on load: the watcher uses this first snapshot as its
-      // baseline, so old progress never triggers a wall of toasts.
-      const loaded = withAchievements(world.state, now);
+      // baseline, so old progress never triggers a wall of toasts. The update
+      // and full-reserve notices are stored in the save, not toasted.
+      const loaded = withNotifications(withAchievements(world.state, now), now);
       this.setSnapshot({ state: loaded, ready: true, error: null });
       if (!saved || world.changed || loaded !== world.state) this.scheduleSave(0);
     } catch {
@@ -311,9 +343,10 @@ class GameStore {
   }
 
   private commit(state: GameState): void {
-    // Every mutation goes through here, so achievements are checked against
-    // the new state before it is published or saved.
-    const next = withAchievements(state, Date.now());
+    // Every mutation goes through here, so achievements and notification
+    // triggers are checked against the new state before it is published.
+    const now = Date.now();
+    const next = withNotifications(withAchievements(state, now), now);
     this.setSnapshot({ ...this.snapshot, state: next, error: this.saveError });
     this.scheduleSave(250);
   }
@@ -367,6 +400,26 @@ class GameStore {
     );
     this.commit(next);
     return { ok: true, data: { count: pending.length, credits } };
+  }
+
+  /* --------------------------------------------------------- notifications */
+
+  markNotificationRead(id: string): void {
+    const state = this.snapshot.state;
+    if (!state.notifications.some((entry) => entry.id === id && !entry.read)) return;
+    const next = clone(state);
+    next.notifications = next.notifications.map((entry) =>
+      entry.id === id ? { ...entry, read: true } : entry,
+    );
+    this.commit(next);
+  }
+
+  markAllNotificationsRead(): void {
+    const state = this.snapshot.state;
+    if (!state.notifications.some((entry) => !entry.read)) return;
+    const next = clone(state);
+    next.notifications = next.notifications.map((entry) => (entry.read ? entry : { ...entry, read: true }));
+    this.commit(next);
   }
 
   flush(): Promise<void> {
@@ -921,7 +974,8 @@ class GameStore {
     if (!parsed || !parsed.state) return { ok: false, error: 'Fichier JSON invalide.' };
     if (parsed.app && parsed.app !== 'f1-legends') return { ok: false, error: 'Ce fichier ne provient pas de F1 LEGENDS.' };
     if (!Array.isArray(parsed.state.collection)) return { ok: false, error: 'Sauvegarde incomplète.' };
-    const sanitized = withAchievements(sanitizeState(parsed.state, Date.now()), Date.now());
+    const now = Date.now();
+    const sanitized = withNotifications(withAchievements(sanitizeState(parsed.state, now), now), now);
     this.setSnapshot({ state: sanitized, ready: true, error: null });
     this.scheduleSave(0);
     return { ok: true };

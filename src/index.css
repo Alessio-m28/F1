@@ -252,7 +252,7 @@
     inset: -20% -60%;
     z-index: 20;
     pointer-events: none;
-    background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.18) 50%, transparent 58%);
+    background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.13) 50%, transparent 58%);
     transform: translateX(-120%) rotate(8deg);
     transition: transform 0.8s ease;
   }
@@ -671,11 +671,11 @@
 .card-interactive:hover .card-glare,
 .card-interactive:active .card-glare,
 .card-interactive:focus-visible .card-glare {
-  opacity: 0.95;
+  opacity: 0.68;
 }
 .card-visual .card-sheen::after {
   z-index: 7;
-  opacity: 0.75;
+  opacity: 0.5;
   mix-blend-mode: screen;
 }
 .card-rarity-legendary .card-sheen::after,
@@ -688,7 +688,7 @@
 .card-holo {
   overflow: hidden;
   mix-blend-mode: color-dodge;
-  opacity: calc(0.16 * var(--fx-strength, 1));
+  opacity: calc(0.12 * var(--fx-strength, 1));
 }
 .card-holo::before {
   content: '';
@@ -722,24 +722,24 @@
   background-position: center, var(--mx, 50%) var(--my, 50%);
   background-size: 100% 100%, 100% 100%;
   mix-blend-mode: soft-light;
-  opacity: calc(0.48 * var(--fx-strength, 1));
+  opacity: calc(0.38 * var(--fx-strength, 1));
 }
 .card-rarity-rare .card-prism {
-  opacity: calc(0.24 * var(--fx-strength, 1));
+  opacity: calc(0.2 * var(--fx-strength, 1));
 }
 .card-rarity-epic .card-prism {
-  opacity: calc(0.36 * var(--fx-strength, 1));
+  opacity: calc(0.28 * var(--fx-strength, 1));
 }
 .card-rarity-legendary .card-holo {
-  opacity: calc(0.2 * var(--fx-strength, 1));
+  opacity: calc(0.15 * var(--fx-strength, 1));
   filter: sepia(0.55) saturate(1.7) hue-rotate(-18deg);
 }
 .card-rarity-mythic .card-holo {
-  opacity: calc(0.22 * var(--fx-strength, 1));
+  opacity: calc(0.17 * var(--fx-strength, 1));
   filter: saturate(1.8) hue-rotate(-42deg);
 }
 .card-rarity-iconic .card-holo {
-  opacity: calc(0.32 * var(--fx-strength, 1));
+  opacity: calc(0.24 * var(--fx-strength, 1));
   filter: saturate(1.9);
 }
 .card-satin {
@@ -753,7 +753,7 @@
   background-size: 240% 100%;
   animation: card-satin-slide 9s ease-in-out infinite;
   mix-blend-mode: screen;
-  opacity: 0.5;
+  opacity: 0.38;
 }
 
 /* rarity landmarks: animated edges, rays and volumetric light */
@@ -1410,14 +1410,14 @@ input[type='range']::-moz-range-thumb {
   background:
     radial-gradient(
       120% 80% at var(--mx, 50%) var(--my, 50%),
-      rgba(255, 255, 255, 0.34),
-      rgba(255, 255, 255, 0.06) 32%,
+      rgba(255, 255, 255, 0.26),
+      rgba(255, 255, 255, 0.05) 32%,
       transparent 62%
     ),
     linear-gradient(
       104deg,
       transparent 38%,
-      rgba(255, 255, 255, 0.16) 47%,
+      rgba(255, 255, 255, 0.12) 47%,
       rgba(255, 255, 255, 0.02) 54%,
       transparent 64%
     );
@@ -1429,7 +1429,7 @@ input[type='range']::-moz-range-thumb {
 .card-interactive:hover .card-shine,
 .card-interactive:focus-visible .card-shine,
 .card-feature .card-shine {
-  opacity: 0.78;
+  opacity: 0.58;
 }
 
 /* pointer-locked rainbow over the printed holo: two conic fields crossing */
@@ -1447,7 +1447,7 @@ input[type='range']::-moz-range-thumb {
     rgba(255, 92, 92, 0) 330deg
   );
   filter: blur(9px) saturate(170%);
-  opacity: calc(0.5 * var(--fx-strength, 1));
+  opacity: calc(0.38 * var(--fx-strength, 1));
   mix-blend-mode: color-dodge;
   animation: card-holo-breathe 7s ease-in-out infinite;
   pointer-events: none;

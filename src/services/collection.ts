@@ -1,5 +1,5 @@
 import { CATALOG, CARD_BY_ID, CHAMPIONSHIP_YEARS } from '../data/catalog';
-import { RARITIES, RARITY_ORDER } from '../data/rarities';
+import { RARITIES, RARITY_ORDER, byRarityDesc } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { drivers } from '../data/drivers';
 import { duplicateBuybackPrice, type CardMarketContext } from './economy';
@@ -87,7 +87,7 @@ export function duplicateSaleGroups(state: GameState, ctx: CardMarketContext): D
     });
   }
 
-  return groups.sort((a, b) => b.total - a.total || RARITIES[b.card.rarity].order - RARITIES[a.card.rarity].order);
+  return groups.sort((a, b) => b.total - a.total || byRarityDesc(a.card, b.card));
 }
 
 export interface CatalogCompletion {
@@ -218,8 +218,4 @@ export function buildGoals(state: GameState): Goal[] {
       accent: '#b06bff',
     },
   ];
-}
-
-export function rarityRank(r: RarityKey): number {
-  return RARITIES[r].order;
 }

@@ -1,5 +1,5 @@
 import { CARD_BY_ID, CATALOG } from '../data/catalog';
-import { RARITIES } from '../data/rarities';
+import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { CardDef, CategoryKey, RarityKey } from '../data/types';
 import { clamp } from '../utils/format';
 import type { GameState, MarketTrade, OwnedCard } from './gameTypes';
@@ -104,8 +104,7 @@ export function portfolioBreakdown(collection: OwnedCard[]): Array<{ rarity: Rar
     if (!card) continue;
     counts.set(card.rarity, (counts.get(card.rarity) ?? 0) + 1);
   }
-  return (Object.keys(RARITIES) as RarityKey[])
-    .map((rarity) => ({ rarity, count: counts.get(rarity) ?? 0 }))
+  return RARITY_ORDER.map((rarity) => ({ rarity, count: counts.get(rarity) ?? 0 }))
     .filter((row) => row.count > 0);
 }
 
