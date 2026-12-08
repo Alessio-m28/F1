@@ -14,9 +14,26 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.0.1';
+export const APP_VERSION = '2.0.2';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.0.2',
+    date: '2026-12-08',
+    title: 'Nouveaux boosters',
+    summary:
+      'Les boosters adoptent leur nouvel emballage scellé : foil noir, damier et éclairs rouges pour le Classique, déclinaison dorée pour l’ULTRA.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Nouvel emballage foil avec damiers de drapeau, éclairs rouges et logo F1 LEGENDS imprimé en grand.',
+          'Le nom du booster est écrit sur la pochette : CLASSIQUE en blanc, ULTRA sur une déclinaison entièrement dorée.',
+          'La bande de déchirure suit la finition du booster : argentée sur le Classique, bronze sombre sur l’ULTRA.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.0.1',
     date: '2026-12-08',

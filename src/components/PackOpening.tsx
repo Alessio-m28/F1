@@ -110,6 +110,12 @@ export function PackOpening({
 }) {
   const pack = PACKS[packId];
   const price = pack.price;
+  const stripMetal =
+    pack.id === 'ultra'
+      ? 'linear-gradient(180deg, #3d3018 0%, #1e170a 52%, #4d3b15 100%)'
+      : 'linear-gradient(180deg, #f4f7fb 0%, #cfd6e0 52%, #8d95a2 100%)';
+  const stripInk = pack.id === 'ultra' ? 'rgba(255,241,198,0.82)' : 'rgba(23,20,15,0.45)';
+  const stripDot = pack.id === 'ultra' ? 'rgba(255,241,198,0.5)' : 'rgba(23,20,15,0.3)';
   const { state } = useGame();
   const { push } = useToast();
   const [batchSize, setBatchSize] = useState(() => Math.max(1, Math.floor(initialCount)));
@@ -595,23 +601,32 @@ export function PackOpening({
                       <div
                         className="absolute inset-0 overflow-hidden rounded-[2px]"
                         style={{
-                          background: 'linear-gradient(180deg, #f8f2e4 0%, #eee6d4 52%, #dbcfb8 100%)',
+                          background: stripMetal,
                           boxShadow:
                             '0 3px 8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.18)',
                           clipPath:
                             'polygon(0 4%, 2% 12%, 0 22%, 2% 32%, 0 44%, 2% 56%, 0 66%, 2% 78%, 0 88%, 0 100%, 100% 100%, 100% 0)',
                         }}
                       >
-                        <div className="absolute inset-x-0 top-0 h-px" style={{ background: `${pack.accent}cc` }} />
+                        <div className="absolute inset-x-0 top-0 h-px bg-[#e10600]/80" />
+                        <div
+                          className="pointer-events-none absolute inset-0 opacity-50"
+                          style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.7) 0 1px, transparent 1px 3px)' }}
+                        />
                         <div className="absolute inset-x-0 bottom-0 border-t border-dashed border-black/25" />
-                        <div className="flex h-full items-center justify-between pl-6 pr-2">
-                          <span className="font-mono text-[6.5px] uppercase tracking-[0.3em] text-black/45">Tirer</span>
+                        <div className="flex h-full items-center justify-between pl-[15%] pr-3">
+                          <span
+                            className="font-mono text-[8px] font-semibold uppercase tracking-[0.28em]"
+                            style={{ color: stripInk }}
+                          >
+                            Tirer
+                          </span>
                           <span className="flex items-center gap-[3px]" aria-hidden>
                             {[0, 1, 2, 3, 4, 5].map((i) => (
                               <span
                                 key={i}
-                                className="block h-[6px] w-[2px] rounded-[1px]"
-                                style={{ background: 'rgba(23,20,15,0.3)' }}
+                                className="block h-[7px] w-[2px] rounded-[1px]"
+                                style={{ background: stripDot }}
                               />
                             ))}
                           </span>
