@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
-import { ArrowRight, ChevronRight, Layers, Package, RotateCw, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronRight,
+  ChevronsRight,
+  Layers,
+  Package,
+  RotateCw,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { PACKS, type PackId } from '../data/packs';
+import { PACKS, type PackConfig, type PackId } from '../data/packs';
 import { EDITIONS, RARITIES, RARITY_ORDER, rarityAtLeast } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { useGame } from '../hooks/useGame';
@@ -14,8 +25,9 @@ import { formatCredits, hashString, seededRandom } from '../utils/format';
 import {
   ensureBoosterAudio,
   isBoosterSoundOn,
-  playBurst,
+  playDeal,
   playFlip,
+  playPop,
   playRaritySignature,
   playReveal,
   playRip,
@@ -27,7 +39,7 @@ import { PackArt } from './PackArt';
 import { Button, useToast, cx } from './ui';
 import { AnimatedNumber } from './motion';
 
-type Phase = 'pack' | 'charging' | 'burst' | 'reveal' | 'summary';
+type Phase = 'pack' | 'deal' | 'reveal' | 'summary';
 
 const isBigPull = (card?: CardDef) => Boolean(card && rarityAtLeast(card.rarity, 'legendary'));
 
@@ -52,10 +64,11 @@ const RARITY_HAPTICS: Record<string, number | number[]> = {
   iconic: [24, 60, 28, 60, 28, 60, 60],
 };
 
-const TORN_TOP =
-  'polygon(0 0, 100% 0, 100% 46%, 94% 49%, 88% 45%, 82% 50%, 76% 46%, 70% 51%, 64% 47%, 58% 52%, 52% 48%, 46% 53%, 40% 49%, 34% 54%, 28% 50%, 22% 55%, 16% 51%, 10% 56%, 4% 52%, 0 55%)';
-const TORN_BOTTOM =
-  'polygon(0 55%, 4% 52%, 10% 56%, 16% 51%, 22% 55%, 28% 50%, 34% 54%, 40% 49%, 46% 53%, 52% 48%, 58% 52%, 64% 47%, 70% 51%, 76% 46%, 82% 50%, 88% 45%, 94% 49%, 100% 46%, 100% 100%, 0 100%)';
+/** How many cards are physically dealt out of the pack, and the deal rhythm. */
+const DEAL_MAX = 5;
+const DEAL_CADENCE = 135;
+const DEAL_FLIGHT = 0.46;
+const DEAL_RISE = 300;
 
 /** Four entrance choreographies, picked deterministically so pulls never look identical. */
 const REVEAL_ENTRANCES = [
@@ -79,10 +92,12 @@ const PACK_SPARKS = [
 /**
  * Booster opening ceremony.
  *
- * The pack is torn by hand: the printed strip at the top must actually be
- * dragged sideways. The five cards then rise out of that opening. Each card
- * starts face-down; one tap turns it over and a second tap moves on. The paper
- * sounds are synthesised in utils/audio.ts.
+ * The pack is torn by hand: the printed strip at the top is dragged sideways
+ * until the wrapper gives way. The cards are then dealt out of that opening in
+ * a fast, even rhythm, one flick per card, landing face down on the table the
+ * way a croupier works a deck. Each card starts face-down; one tap turns it
+ * over and a second tap moves on. The paper sounds are synthesised in
+ * utils/audio.ts.
  */
 export function PackOpening({
   packId,
@@ -119,9 +134,12 @@ export function PackOpening({
   const timers = useRef<number[]>([]);
   const openingRef = useRef(false);
   const tearProgress = useMotionValue(0);
-  const tearX = useTransform(tearProgress, (value) => `${Math.min(100, Math.max(0, value * 100))}%`);
-  const tearEdgeOpacity = useTransform(tearProgress, [0, 0.02], [0, 1]);
+  const stripX = useTransform(tearProgress, (value) => `${Math.min(108, Math.max(0, value) * 108)}%`);
+  const stripRotate = useTransform(tearProgress, [0, 1], [0, -7]);
+  const stripOpacity = useTransform(tearProgress, [0, 0.55, 0.9, 1], [1, 1, 0.45, 0]);
+  const lightLeak = useTransform(tearProgress, [0, 0.25, 0.85, 1], [0, 0.55, 1, 0.75]);
   const tearRef = useRef(0);
+  const tearTickedRef = useRef(false);
   const tearDragRef = useRef<{ startX: number; width: number } | null>(null);
   const tearTriggeredRef = useRef(false);
   const reduce = useReducedMotion();
@@ -146,8 +164,7 @@ export function PackOpening({
     (best, card) => (!best || RARITIES[card.rarity].order > RARITIES[best.rarity].order ? card : best),
     undefined,
   );
-  const lightColor = bestCard ? RARITIES[bestCard.rarity].color : pack.accent;
-  const ambientColor = phase === 'reveal' ? (flipped ? rarity.color : pack.accent) : lightColor;
+  const ambientColor = phase === 'reveal' && flipped ? rarity.color : pack.accent;
   const rarityCounts = useMemo(() => {
     const counts = new Map<RarityKey, number>();
     for (const card of cards) counts.set(card.rarity, (counts.get(card.rarity) ?? 0) + 1);
@@ -179,10 +196,6 @@ export function PackOpening({
       document.body.style.overflow = previous;
     };
   }, []);
-
-  useEffect(() => {
-    if (phase === 'burst') playBurst();
-  }, [phase]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -233,11 +246,12 @@ export function PackOpening({
     setIndex(0);
     setFlipped(false);
     setStatsOpen(false);
-    setPhase('charging');
-    vibrate([22, 40, 30, 40, 60]);
+    setPhase('deal');
     clearTimers();
-    timers.current.push(window.setTimeout(() => setPhase('burst'), 1050));
-    timers.current.push(window.setTimeout(() => setPhase('reveal'), 2050));
+    vibrate([22, 40, 30, 40, 60]);
+    const dealt = Math.min(drawn.length, DEAL_MAX);
+    const duration = still ? 240 : (dealt - 1) * DEAL_CADENCE + DEAL_FLIGHT * 1000 + 540;
+    timers.current.push(window.setTimeout(() => setPhase('reveal'), duration));
   };
 
   const tearToOpen = () => {
@@ -254,17 +268,19 @@ export function PackOpening({
     ensureBoosterAudio();
     playRip();
     setTearing(true);
+    vibrate([14, 26, 34]);
     animate(tearProgress, 1, {
-      duration: still ? 0.05 : 0.34,
+      duration: still ? 0.05 : 0.3,
       ease: [0.22, 1, 0.36, 1],
     });
     timers.current.push(
       window.setTimeout(
         () => {
           tearRef.current = 1;
+          playPop();
           start();
         },
-        still ? 70 : 360,
+        still ? 70 : 330,
       ),
     );
   };
@@ -273,6 +289,7 @@ export function PackOpening({
     tearDragRef.current = null;
     setTearing(false);
     if (tearTriggeredRef.current) return;
+    tearTickedRef.current = false;
     tearRef.current = 0;
     animate(tearProgress, 0, { type: 'spring', stiffness: 340, damping: 32 });
   };
@@ -305,6 +322,11 @@ export function PackOpening({
     tearRef.current = progress;
     tearProgress.set(progress);
     if (progress > 0.35) playTearStart();
+    if (progress >= 0.45 && !tearTickedRef.current) {
+      tearTickedRef.current = true;
+      vibrate(12);
+    }
+    if (progress < 0.4) tearTickedRef.current = false;
   };
 
   const onTearUp = () => {
@@ -317,6 +339,7 @@ export function PackOpening({
       tearToOpen();
       return;
     }
+    tearTickedRef.current = false;
     tearRef.current = 0;
     animate(tearProgress, 0, { type: 'spring', stiffness: 340, damping: 32 });
   };
@@ -377,69 +400,12 @@ export function PackOpening({
   return createPortal(
     <motion.div
       data-phase={phase}
-      className={cx(
-        'fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/97',
-        phase === 'burst' &&
-          !still &&
-          (bestCard && rarityAtLeast(bestCard.rarity, 'legendary') ? 'animate-screen-shake-hard' : 'animate-screen-shake'),
-      )}
+      className="fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/97"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.22 }}
     >
-      <AnimatePresence>
-        {phase === 'burst' && !still && (
-          <motion.div
-            className="pointer-events-none fixed inset-0 z-[25]"
-            style={{ background: `radial-gradient(circle at 50% 50%, #ffffff 0%, ${lightColor} 42%, ${lightColor} 100%)` }}
-            initial={{ opacity: 0.72 }}
-            animate={{ opacity: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.9, ease: 'easeOut' }}
-          />
-        )}
-      </AnimatePresence>
-      {phase === 'burst' && !still && (
-        <motion.div
-          className="pointer-events-none fixed inset-0 z-[26] bg-white"
-          initial={{ opacity: 0.92 }}
-          animate={{ opacity: 0 }}
-          transition={{ duration: 0.32, ease: 'easeOut' }}
-        />
-      )}
-      {phase === 'burst' && !still && (
-        <div className="pointer-events-none fixed inset-0 z-[23] flex items-center justify-center overflow-hidden">
-          {Array.from({ length: compact ? 8 : 12 }).map((_, i) => {
-            const count = compact ? 8 : 12;
-            return (
-              <motion.span
-                key={`ray-${i}`}
-                className="absolute h-[2px] w-[46vw] origin-left rounded-full"
-                style={{
-                  background: `linear-gradient(90deg, ${lightColor}, transparent)`,
-                  rotate: i * (360 / count),
-                }}
-                initial={{ scaleX: 0, opacity: 0.9 }}
-                animate={{ scaleX: 1, opacity: 0 }}
-                transition={{ duration: 0.55, delay: i * 0.015, ease: 'easeOut' }}
-              />
-            );
-          })}
-        </div>
-      )}
-      {(phase === 'charging' || phase === 'burst') && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[3px] bg-white/[0.06]">
-          <motion.div
-            className="h-full origin-left"
-            style={{ background: `linear-gradient(90deg, ${pack.accent}, #ffffff)` }}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: phase === 'charging' ? 0.52 : 0.2, ease: [0.4, 0, 0.2, 1] }}
-          />
-        </div>
-      )}
-
       {/* ambient light */}
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-90 transition-colors duration-700"
@@ -530,7 +496,7 @@ export function PackOpening({
                 <div className="relative overflow-hidden rounded-[11px]">
                   <PackArt pack={pack} size="lg" glowing interactive />
                   <div
-                    className="absolute inset-x-[4%] top-[3.4%] z-50 h-[8.4%] touch-none select-none"
+                    className="absolute inset-x-[1.5%] top-[1.2%] z-50 h-[10.8%] touch-none select-none"
                     onPointerDown={onTearDown}
                     onPointerMove={onTearMove}
                     onPointerUp={onTearUp}
@@ -550,65 +516,79 @@ export function PackOpening({
                     }
                     aria-disabled={!canOpen}
                   >
-                    {/* dark interior revealed as the strip is pulled away */}
-                    <motion.div
-                      className="absolute inset-y-[16%] left-0 overflow-hidden"
-                      style={{
-                        width: tearX,
-                        background:
-                          'linear-gradient(180deg, #191c22 0%, #4a525c 26%, #262b32 48%, #0a0c10 100%)',
-                        boxShadow:
-                          'inset -14px 0 18px rgba(0,0,0,0.9), inset 0 0 8px rgba(0,0,0,1), inset 0 -2px 6px rgba(255,255,255,0.08)',
-                      }}
-                    >
+                    {/* the slit inside the pack, uncovered as the strip slides off */}
+                    <div className="absolute inset-x-[3%] bottom-[18%] top-[18%] overflow-hidden rounded-[2px] bg-[#05060a] shadow-[inset_0_4px_10px_rgba(0,0,0,0.95),inset_0_-4px_10px_rgba(0,0,0,0.9)]">
                       <div
-                        className="absolute inset-0 opacity-30"
+                        className="absolute inset-0 opacity-40"
                         style={{
                           backgroundImage:
-                            'repeating-linear-gradient(115deg, rgba(255,255,255,0.18) 0 1px, transparent 1px 6px)',
+                            'repeating-linear-gradient(90deg, rgba(255,255,255,0.1) 0 1px, transparent 1px 5px)',
                         }}
                       />
-                      <div className="absolute inset-x-0 top-[22%] h-px bg-white/25" />
-                    </motion.div>
-                    {/* shadow thrown by the lifted paper on the remaining strip */}
+                      <motion.div
+                        className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2"
+                        style={{
+                          background: `linear-gradient(90deg, transparent, ${pack.accent}, #ffffff, ${pack.accent}, transparent)`,
+                          opacity: lightLeak,
+                          filter: 'blur(0.4px)',
+                        }}
+                      />
+                      <div className="absolute inset-x-0 top-1/2 h-px bg-white/25" />
+                    </div>
+
+                    {/* the printed strip: it lifts, then slides right out of the pack */}
                     <motion.div
-                      className="pointer-events-none absolute inset-y-[16%] w-5 bg-gradient-to-r from-black/65 to-transparent"
-                      style={{ left: tearX, opacity: tearEdgeOpacity }}
-                    />
-                    {/* torn paper edge, jagged along its right side */}
-                    <motion.div
-                      className="pointer-events-none absolute inset-y-[12%] w-[10px] -translate-x-1/2"
-                      style={{ left: tearX, opacity: tearEdgeOpacity }}
+                      className="absolute inset-x-[3%] bottom-[10%] top-[10%] origin-left will-change-transform"
+                      style={{ x: stripX, rotate: stripRotate, opacity: stripOpacity }}
                     >
                       <div
-                        className="h-full w-full"
+                        className="absolute inset-0 overflow-hidden rounded-[2px]"
                         style={{
-                          background:
-                            'linear-gradient(90deg, #b9ae95 0%, #f7efdc 35%, #fffaf0 70%, #d9cfb8 100%)',
+                          background: 'linear-gradient(180deg, #f8f2e4 0%, #eee6d4 52%, #dbcfb8 100%)',
+                          boxShadow:
+                            '0 3px 8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.18)',
                           clipPath:
-                            'polygon(0 0, 100% 3%, 32% 10%, 96% 18%, 18% 27%, 88% 36%, 26% 45%, 100% 53%, 22% 62%, 92% 71%, 30% 80%, 100% 88%, 12% 95%, 0 100%)',
-                          boxShadow: '2px 0 6px rgba(0,0,0,0.5)',
-                          filter: 'drop-shadow(1px 0 1px rgba(255,255,255,0.5))',
+                            'polygon(0 4%, 2% 12%, 0 22%, 2% 32%, 0 44%, 2% 56%, 0 66%, 2% 78%, 0 88%, 0 100%, 100% 100%, 100% 0)',
                         }}
+                      >
+                        <div className="absolute inset-x-0 top-0 h-px" style={{ background: `${pack.accent}cc` }} />
+                        <div className="absolute inset-x-0 bottom-0 border-t border-dashed border-black/25" />
+                        <div className="flex h-full items-center justify-between pl-6 pr-2">
+                          <span className="font-mono text-[6.5px] uppercase tracking-[0.3em] text-black/45">Tirer</span>
+                          <span className="flex items-center gap-[3px]" aria-hidden>
+                            {[0, 1, 2, 3, 4, 5].map((i) => (
+                              <span
+                                key={i}
+                                className="block h-[6px] w-[2px] rounded-[1px]"
+                                style={{ background: 'rgba(23,20,15,0.3)' }}
+                              />
+                            ))}
+                          </span>
+                        </div>
+                      </div>
+                      <div
+                        className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                        style={{ backgroundImage: 'repeating-linear-gradient(96deg, #7a6a4d 0 1px, transparent 1px 4px)' }}
                       />
+                      <div className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/25 to-transparent" />
                     </motion.div>
-                    <motion.div
-                      className="pointer-events-none absolute inset-y-[18%] w-[3px] -translate-x-1/2 bg-[#fffdf6]/70 blur-[0.5px]"
-                      style={{ left: tearX, opacity: tearEdgeOpacity }}
-                    />
+
+                    {/* fingertip grip */}
                     <motion.span
-                      className="pointer-events-none absolute left-0 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-black/50"
+                      className="pointer-events-none absolute left-[6%] top-1/2 -ml-3 -mt-3 flex h-6 w-6 items-center justify-center rounded-full border border-white/70 bg-black/45 text-white/80 shadow-[0_2px_10px_rgba(0,0,0,0.6)]"
                       animate={
                         tearing || !canOpen
                           ? { opacity: 0, scale: 0.6 }
-                          : { scale: [1, 1.5, 1], opacity: [0.4, 1, 0.4] }
+                          : { opacity: [0.55, 1, 0.55], scale: [0.94, 1.06, 0.94] }
                       }
                       transition={
                         tearing || !canOpen
                           ? { duration: 0.2 }
-                          : { duration: 2, repeat: Infinity, ease: 'easeInOut' }
+                          : { duration: 1.9, repeat: Infinity, ease: 'easeInOut' }
                       }
-                    />
+                    >
+                      <ChevronsRight className="h-3.5 w-3.5" />
+                    </motion.span>
                   </div>
                 </div>
                 <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-white/10" />
@@ -648,226 +628,7 @@ export function PackOpening({
             </motion.div>
           )}
 
-          {(phase === 'charging' || phase === 'burst') && (
-            <motion.div
-              key="charging"
-              className="relative flex h-[420px] w-full max-w-[320px] items-center justify-center"
-              exit={{ opacity: 0 }}
-            >
-              {/* converging particles */}
-              <div className="pointer-events-none absolute inset-0">
-                {Array.from({ length: compact ? 10 : 14 }).map((_, i) => {
-                  const count = compact ? 10 : 14;
-                  const angle = (i / count) * Math.PI * 2;
-                  const distance = 150 + (i % 4) * 26;
-                  return (
-                    <motion.span
-                      key={i}
-                      className="absolute left-1/2 top-1/2 h-1 w-1 rounded-full"
-                      style={{ background: i % 3 === 0 ? '#ffffff' : lightColor }}
-                      initial={{ x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, opacity: 0 }}
-                      animate={{ x: 0, y: 0, opacity: [0, 0.9, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.06, ease: 'easeIn' }}
-                    />
-                  );
-                })}
-              </div>
-
-              {/* anticipation: the best pull's colour leaks out before the tear */}
-              <motion.div
-                className="pointer-events-none absolute bottom-[-40px] h-[520px] w-[210px]"
-                style={{
-                  background: `linear-gradient(to top, ${lightColor}00 0%, ${lightColor}66 55%, ${lightColor}00 100%)`,
-                  filter: 'blur(22px)',
-                }}
-                initial={{ opacity: 0, scaleY: 0.25 }}
-                animate={{ opacity: [0, 0.5, 0.95], scaleY: [0.25, 0.65, 1] }}
-                transition={{ duration: 1.7, times: [0, 0.55, 1], ease: 'easeIn' }}
-              />
-              <motion.div
-                className="pointer-events-none absolute h-[260px] w-[260px] rounded-full"
-                style={{ background: `radial-gradient(circle, ${lightColor}55, transparent 68%)` }}
-                initial={{ opacity: 0.1, scale: 0.6 }}
-                animate={{ opacity: [0.15, 0.55, 0.9], scale: [0.7, 1.05, 1.35] }}
-                transition={{ duration: 1.7, ease: 'easeIn' }}
-              />
-              <div className="pointer-events-none absolute inset-0">
-                {Array.from({ length: compact ? 8 : 10 }).map((_, i) => {
-                  const count = compact ? 8 : 10;
-                  const angle = (i / count) * Math.PI * 2;
-                  return (
-                    <motion.span
-                      key={`streak-${i}`}
-                      className="absolute left-1/2 top-1/2 h-[2px] origin-left rounded-full"
-                      style={{
-                        background: `linear-gradient(90deg, ${lightColor}, transparent)`,
-                        width: 46 + (i % 5) * 18,
-                      }}
-                      initial={{ rotate: (angle * 180) / Math.PI, x: 58, opacity: 0 }}
-                      animate={{
-                        rotate: (angle * 180) / Math.PI,
-                        x: [58, 150, 58],
-                        opacity: [0, 0.55, 0],
-                      }}
-                      transition={{ duration: 1.3, delay: i * 0.05, repeat: Infinity, ease: 'easeInOut' }}
-                    />
-                  );
-                })}
-              </div>
-
-              <motion.div
-                className="relative w-[240px]"
-                animate={
-                  phase === 'charging'
-                    ? { x: [0, -3, 4, -2, 3, -1, 2, 0], y: [0, 2, -3, 2, -2, 1, -1, 0], rotate: [0, -0.7, 0.8, -0.6, 0.7, -0.4, 0.3, 0] }
-                    : { scale: 1.25, opacity: 0 }
-                }
-                transition={
-                  phase === 'charging'
-                    ? { duration: 0.55, repeat: Infinity, ease: 'linear' }
-                    : { duration: 0.45, ease: 'easeOut' }
-                }
-              >
-                <PackArt pack={pack} size="lg" glowing glowColor={lightColor} />
-                <div className="pointer-events-none absolute inset-x-[4.2%] top-[4.5%] h-[5.7%]">
-                  <div className="absolute inset-x-0 top-1/2 h-[62%] -translate-y-1/2 overflow-hidden bg-[#05060a] shadow-[inset_0_0_10px_rgba(0,0,0,0.95)]">
-                    <div
-                      className="absolute inset-0 opacity-40"
-                      style={{
-                        backgroundImage:
-                          'repeating-linear-gradient(90deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 4px)',
-                      }}
-                    />
-                    <div className="absolute inset-y-0 right-0 w-[3px] bg-[#f7efdc]/80" />
-                  </div>
-                  <motion.div
-                    className="absolute inset-x-0 top-1/2 h-[2px] bg-white shadow-[0_0_12px_3px_rgba(255,255,255,0.7)]"
-                    animate={{ opacity: [0.2, 0.95, 0.2] }}
-                    transition={{ duration: 0.7, repeat: Infinity, ease: 'easeInOut' }}
-                  />
-                </div>
-                <div className="pointer-events-none absolute inset-0 rounded-xl bg-white" style={{ mixBlendMode: 'overlay', opacity: phase === 'charging' ? 0.18 : 0.9 }} />
-              </motion.div>
-
-              {!still && cards.length > 0 && (
-                <div className="pointer-events-none absolute left-1/2 top-[15%] z-40 h-0" aria-hidden>
-                  {cards.slice(0, 5).map((card, i, list) => {
-                    const center = (list.length - 1) / 2;
-                    return (
-                      <motion.div
-                        key={`emerge-${card.id}-${i}`}
-                        data-emerging-card=""
-                        className="absolute top-0 h-[132px] w-[96px] overflow-hidden rounded-[7px] border border-white/25"
-                        style={{
-                          marginLeft: -48 + (i - center) * 42,
-                          background: 'linear-gradient(155deg, #121721 0%, #04060a 58%, #0b0e15 100%)',
-                          boxShadow: `0 16px 32px -12px #000, 0 0 26px -10px ${pack.accent}88, inset 0 1px 0 rgba(255,255,255,0.2)`,
-                        }}
-                        initial={{ y: 54, opacity: 0, rotate: 0, scale: 0.9 }}
-                        animate={
-                          phase === 'charging'
-                            ? {
-                                y: -137 - Math.abs(i - center) * 4,
-                                opacity: 1,
-                                rotate: (i - center) * 5.5,
-                                scale: 1,
-                              }
-                            : {
-                                y: -196 - i * 8,
-                                opacity: 0,
-                                rotate: (i - center) * 12,
-                                scale: 0.94,
-                              }
-                        }
-                        transition={
-                          phase === 'charging'
-                            ? { delay: i * 0.07, duration: 0.48, ease: [0.22, 1, 0.36, 1] }
-                            : { duration: 0.3, ease: 'easeOut' }
-                        }
-                      >
-                        <div className="carbon absolute inset-0 opacity-70" />
-                        <div
-                          className="absolute inset-0"
-                          style={{ background: `radial-gradient(90% 60% at 50% 20%, ${pack.accent}33, transparent 68%)` }}
-                        />
-                        <div className="absolute inset-1 rounded-[4px] border border-white/10" />
-                        <div className="absolute inset-x-0 top-0 h-[2px]" style={{ background: `linear-gradient(90deg, transparent, ${pack.accent}, transparent)` }} />
-                        <span className="display absolute inset-0 flex items-center justify-center text-[19px] leading-none text-white/85">F1</span>
-                        <span className="absolute inset-x-0 bottom-1.5 text-center font-mono text-[5px] uppercase tracking-[0.2em] text-white/30">Legends</span>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {phase === 'burst' && (
-                <>
-                  <motion.div
-                    className="pointer-events-none absolute h-40 w-40 rounded-full"
-                    style={{ background: `radial-gradient(circle, #ffffff 0%, ${lightColor} 45%, transparent 70%)` }}
-                    initial={{ scale: 0.2, opacity: 1 }}
-                    animate={{ scale: 7, opacity: 0 }}
-                    transition={{ duration: 1.15, ease: 'easeOut' }}
-                  />
-                  {[0, 1, 2].map((i) => (
-                    <motion.div
-                      key={i}
-                      className="pointer-events-none absolute rounded-full border"
-                      style={{ borderColor: lightColor, width: 220, height: 220 }}
-                      initial={{ scale: 0.2, opacity: 0.8 }}
-                      animate={{ scale: 3.2, opacity: 0 }}
-                      transition={{ duration: 1.5, delay: i * 0.12, ease: 'easeOut' }}
-                    />
-                  ))}
-                  {/* torn wrapper shards */}
-                  {Array.from({ length: compact ? 7 : 10 }).map((_, i) => {
-                    const count = compact ? 7 : 10;
-                    const angle = (i / count) * Math.PI * 2 + 0.2;
-                    const distance = 150 + (i % 5) * 42;
-                    return (
-                      <motion.span
-                        key={`shard-${i}`}
-                        className="pointer-events-none absolute left-1/2 top-1/2"
-                        style={{
-                          width: 10 + (i % 3) * 4,
-                          height: 3 + (i % 4) * 2,
-                          background: i % 4 === 0 ? '#ffffff' : pack.accent,
-                          borderRadius: 1,
-                        }}
-                        initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }}
-                        animate={{
-                          x: Math.cos(angle) * distance,
-                          y: Math.sin(angle) * distance,
-                          opacity: 0,
-                          rotate: 220 + i * 30,
-                        }}
-                        transition={{ duration: 0.9 + (i % 3) * 0.15, ease: 'easeOut' }}
-                      />
-                    );
-                  })}
-                  {/* the wrapper tears in two */}
-                  <motion.div
-                    className="pointer-events-none absolute top-1/2 w-[240px] overflow-hidden"
-                    style={{ clipPath: TORN_TOP, translateY: '-50%', transformPerspective: 900 }}
-                    initial={{ y: 0, rotate: 0, rotateX: 0, opacity: 1 }}
-                    animate={{ y: -310, rotate: -16, rotateX: 18, opacity: 0 }}
-                    transition={{ duration: 1.05, ease: 'easeOut' }}
-                  >
-                    <PackArt pack={pack} size="lg" />
-                  </motion.div>
-                  <motion.div
-                    className="pointer-events-none absolute top-1/2 w-[240px] overflow-hidden"
-                    style={{ clipPath: TORN_BOTTOM, translateY: '-50%', transformPerspective: 900 }}
-                    initial={{ y: 0, rotate: 0, rotateX: 0, opacity: 1 }}
-                    animate={{ y: 310, rotate: 15, rotateX: -12, opacity: 0 }}
-                    transition={{ duration: 1.05, ease: 'easeOut' }}
-                  >
-                    <PackArt pack={pack} size="lg" />
-                  </motion.div>
-                </>
-              )}
-            </motion.div>
-          )}
+          {phase === 'deal' && <DealStage pack={pack} cards={cards} still={still} />}
 
           {phase === 'reveal' && active && (
             <motion.div key={`reveal-${index}`} className="relative flex w-full max-w-[330px] flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -1293,10 +1054,10 @@ function CardBackStage({
       key="back-stage"
       className="flex w-full flex-col items-center"
       style={{ transformPerspective: 1200 }}
-      initial={{ opacity: 0, y: 26, scale: 0.94 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      initial={{ opacity: 0, y: 34, rotate: -4, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
       exit={{ opacity: 0, rotateY: -75, scale: 0.9 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 26 }}
     >
       <div className="relative w-[228px] sm:w-[252px]">
         {Array.from({ length: remaining }).map((_, i) => {
@@ -1693,6 +1454,185 @@ function RevealBackdrop({
           </span>
         </motion.div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Dealer stage: the torn pack is flicked open and the cards are dealt out of
+ * it in one fast, even rhythm, landing face down in a fan on the table.
+ */
+function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[]; still: boolean }) {
+  const dealt = useMemo(() => cards.slice(0, DEAL_MAX), [cards]);
+  const count = dealt.length;
+  const step = count > 1 ? Math.min(56, 208 / (count - 1)) : 0;
+  const center = (count - 1) / 2;
+  const [landed, setLanded] = useState(still ? count : 0);
+
+  useEffect(() => {
+    if (still) {
+      setLanded(count);
+      return;
+    }
+    const ids = dealt.map((_, i) =>
+      window.setTimeout(() => {
+        setLanded(i + 1);
+        playDeal(i);
+      }, 90 + i * DEAL_CADENCE),
+    );
+    return () => ids.forEach((id) => window.clearTimeout(id));
+  }, [dealt, still]);
+
+  const tossDelay = still ? 0.05 : (count - 1) * (DEAL_CADENCE / 1000) + DEAL_FLIGHT + 0.24;
+
+  return (
+    <motion.div
+      key="deal"
+      className="relative h-[440px] w-full max-w-[340px] shrink-0"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+    >
+      {/* light escaping the opened wrapper */}
+      {!still && (
+        <motion.div
+          className="pointer-events-none absolute left-1/2 top-[12%] h-[240px] w-[280px] -ml-[140px] -mt-[120px] rounded-full blur-2xl"
+          style={{ background: `radial-gradient(circle, ${pack.accent}55, transparent 68%)` }}
+          animate={{ opacity: [0.35, 0.7, 0.4], scale: [0.92, 1.06, 0.96] }}
+          transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+
+      {/* the pack, held over the table then tossed aside */}
+      <div className="absolute left-1/2 top-0 w-[150px] -translate-x-1/2">
+        <motion.div
+          initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+          animate={
+            still
+              ? { opacity: 0, transition: { delay: 0.1, duration: 0.2 } }
+              : { x: -190, y: -70, rotate: -34, opacity: 0 }
+          }
+          transition={{ delay: tossDelay, duration: 0.6, ease: 'easeIn' }}
+        >
+          <motion.div
+            animate={still ? undefined : { rotate: [-5, -6.5, -5], y: [0, -4, 0] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            <PackArt pack={pack} size="lg" glowing glowColor={pack.accent} />
+            {/* torn mouth the cards come out of */}
+            <div className="pointer-events-none absolute inset-x-[3%] top-[2.5%] h-[8%] overflow-hidden rounded-[2px] bg-[#05060a] shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)]">
+              <motion.div
+                className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2"
+                style={{
+                  background: `linear-gradient(90deg, transparent, ${pack.accent}, #ffffff, ${pack.accent}, transparent)`,
+                }}
+                animate={still ? { opacity: 0.6 } : { opacity: [0.45, 1, 0.5] }}
+                transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
+              />
+            </div>
+          </motion.div>
+        </motion.div>
+      </div>
+
+      {/* the dealt fan */}
+      <div className="absolute inset-x-0 bottom-[54px] h-[133px]">
+        {dealt.map((card, i) => {
+          const offsetX = (i - center) * step;
+          const rotation = (i - center) * 4.2;
+          const delay = still ? 0 : 0.09 + i * (DEAL_CADENCE / 1000);
+          return (
+            <div
+              key={`dealt-${card.id}-${i}`}
+              className="absolute bottom-0 left-1/2"
+              style={{
+                marginLeft: -48 + offsetX,
+                zIndex: i + 1,
+                transform: `rotate(${rotation}deg) translateY(${Math.abs(i - center) * 4}px)`,
+              }}
+            >
+              <motion.div
+                className="relative h-[133px] w-[96px]"
+                initial={
+                  still ? { opacity: 0 } : { x: -offsetX, y: -DEAL_RISE, rotate: -16, scale: 0.56, opacity: 0 }
+                }
+                animate={
+                  still
+                    ? { opacity: 1 }
+                    : {
+                        x: [-offsetX, -offsetX * 0.4, 0],
+                        y: [-DEAL_RISE, -DEAL_RISE * 0.28, 0],
+                        rotate: [-16, -5, 0],
+                        scale: [0.56, 1.07, 1],
+                        opacity: [0, 1, 1],
+                      }
+                }
+                transition={
+                  still
+                    ? { duration: 0.2 }
+                    : { duration: DEAL_FLIGHT, delay, times: [0, 0.66, 1], ease: 'easeOut' }
+                }
+              >
+                <DealtCard accent={pack.accent} />
+                {!still && (
+                  <motion.span
+                    className="pointer-events-none absolute -inset-1 rounded-[9px]"
+                    style={{ boxShadow: `0 0 22px 2px ${pack.accent}66` }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: [0, 0.85, 0] }}
+                    transition={{ duration: 0.32, delay: delay + DEAL_FLIGHT * 0.74, ease: 'easeOut' }}
+                  />
+                )}
+              </motion.div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* deal counter */}
+      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-1.5">
+        <div className="flex items-center gap-1">
+          {dealt.map((card, i) => (
+            <span
+              key={`tick-${card.id}-${i}`}
+              className={cx(
+                'h-1 rounded-full transition-all duration-150',
+                i < landed ? 'w-4 bg-white/80' : 'w-1.5 bg-white/15',
+              )}
+            />
+          ))}
+        </div>
+        <p className="font-mono text-[8.5px] uppercase tracking-[0.28em] text-white/35">
+          Distribution {landed}/{count}
+        </p>
+      </div>
+    </motion.div>
+  );
+}
+
+/** Face of a card that just landed on the table, before it is turned over. */
+function DealtCard({ accent }: { accent: string }) {
+  return (
+    <div
+      className="relative h-full w-full overflow-hidden rounded-[7px] border border-white/15 bg-[#07090e]"
+      style={{ boxShadow: `0 18px 26px -14px #000, 0 0 24px -14px ${accent}` }}
+    >
+      <div className="carbon absolute inset-0 opacity-60" />
+      <div
+        className="absolute inset-0"
+        style={{ background: `radial-gradient(120% 80% at 50% 0%, ${accent}33, transparent 62%)` }}
+      />
+      <div
+        className="absolute inset-x-0 top-0 h-[2px]"
+        style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
+      />
+      <div className="absolute inset-[5px] rounded-[4px] border border-white/10" />
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="display text-[18px] uppercase leading-none text-white/80">F1</span>
+      </div>
+      <span className="absolute inset-x-0 bottom-[5px] text-center font-mono text-[4.5px] uppercase tracking-[0.22em] text-white/30">
+        Legends
+      </span>
     </div>
   );
 }

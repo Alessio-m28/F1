@@ -75,6 +75,7 @@ function noiseHit(
   level: number,
   type: BiquadFilterType = 'bandpass',
   q = 0.7,
+  delay = 0,
 ): void {
   const source = c.createBufferSource();
   source.buffer = noise(c);
@@ -83,7 +84,7 @@ function noiseHit(
   filter.frequency.value = frequency;
   filter.Q.value = q;
   const gain = c.createGain();
-  const now = c.currentTime;
+  const now = c.currentTime + delay;
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(level, now + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
@@ -123,23 +124,50 @@ export function playRip(): void {
   source.stop(now + 0.5);
 }
 
-/** Wrapper bursting: a low thump plus a paper blast. */
-export function playBurst(): void {
+/** The wrapper popping open the moment the strip gives way. */
+export function playPop(): void {
   const c = audio();
   if (!c) return;
   const now = c.currentTime;
   const osc = c.createOscillator();
   const gain = c.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(120, now);
-  osc.frequency.exponentialRampToValueAtTime(42, now + 0.38);
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(220, now);
+  osc.frequency.exponentialRampToValueAtTime(96, now + 0.17);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.15, now + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+  gain.gain.exponentialRampToValueAtTime(0.075, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
   osc.connect(gain).connect(c.destination);
   osc.start(now);
-  osc.stop(now + 0.46);
-  noiseHit(c, 0.38, 900, 0.07, 'lowpass', 1);
+  osc.stop(now + 0.24);
+  noiseHit(c, 0.22, 1200, 0.05, 'lowpass', 1);
+}
+
+/**
+ * One card flicked out of the pack: a short air swoosh followed by the paper
+ * tick of the card landing on the table. `index` shifts the pitch slightly so
+ * a fast deal does not sound like the same sample five times in a row.
+ */
+export function playDeal(index = 0): void {
+  const c = audio();
+  if (!c) return;
+  const now = c.currentTime;
+  const source = c.createBufferSource();
+  source.buffer = noise(c);
+  const filter = c.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 0.9;
+  const top = 1500 + (index % 5) * 190;
+  filter.frequency.setValueAtTime(top, now);
+  filter.frequency.exponentialRampToValueAtTime(top * 0.42, now + 0.16);
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.055, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+  source.connect(filter).connect(gain).connect(c.destination);
+  source.start(now);
+  source.stop(now + 0.2);
+  noiseHit(c, 0.07, 2700, 0.02, 'highpass', 0.7, 0.3);
 }
 
 /** Card leaving the pack and turning over. */
