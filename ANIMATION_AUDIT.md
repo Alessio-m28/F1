@@ -223,3 +223,42 @@ Vérifié en navigateur : bouton visible, retournement d'une carte (« Nicholas 
 puis « Tout révéler » → résumé avec **5 cartes**. La célébration légendaire+ n'a **pas**
 pu être déclenchée à la demande (tirage aléatoire) : elle est compilée et branchée sur
 `isBigPull(active)`, mais non observée à l'écran.
+
+---
+
+## 8. Correctif — écran noir au scroll de la collection
+
+**Cause identifiée** (deux mécanismes cumulés, tous deux dans `src/index.css`) :
+
+1. `content-visibility: auto` sur `.defer-card` / `.defer-render` avec
+   `contain-intrinsic-size: auto 300px` (340 px pour les boosters). Le navigateur
+   saute le rendu des cartes hors écran et les remplace par un bloc de **300 px de
+   haut**, alors qu'une carte en grille mesure **197 à 278 px** selon la largeur.
+   À l'entrée dans le viewport, la vraie hauteur remplaçait le bloc : la page
+   sautait et les zones non encore peintes apparaissaient noires pendant le scroll.
+2. `animation-timeline: view()` sur les enfants `.stagger-in` au-delà du 12e :
+   ces cartes restaient à `opacity: 0` tant que leur plage d'entrée n'était pas
+   atteinte. Un scroll rapide traversait donc des rangées entièrement noires.
+
+**Correctif** : suppression des deux mécanismes (`content-visibility: visible`,
+plus aucune animation pilotée par le scroll). Vérifié : hauteur du document
+constante sur 6 défilements successifs du catalogue (8 052 px à chaque mesure,
+60 cartes) et `content-visibility` calculé à `visible` sur les cartes.
+
+---
+
+## 9. Nouvelle direction artistique — cartes et boosters
+
+- **Cartes « Livery »** : fini le cerclage chrome arc-en-ciel. La carte est une
+  plaque carbone mate, avec un rail de livrée coloré en haut, une pastille de
+  rareté pleine (texte sombre), le nom en display serré, un slash de couleur
+  derrière le nom, une fiche technique à filets (libellés abrégés sur petits
+  formats : TIT., VIC., POD.) et une plaque de valeur. Le foil, l'aura et la
+  parallaxe sont conservés.
+- **Boosters « Team Issue »** : l'emballage papier crème devient une pochette
+  noire mate : rail et liseré de livrée, nom en affiche blanche, mentions
+  techniques en monospace, sceau cerclé lumineux, bande de spécification avec le
+  nombre de cartes, code-barres. La bande de déchirure, le foil et l'inclinaison
+  3D restent inchangés.
+
+Vérifié à l'écran en 390 px : cartes du catalogue et boosters Classique/ULTRA.

@@ -240,20 +240,11 @@
   .stagger-in > *:nth-child(12) {
     animation-delay: 495ms;
   }
-  /* Long grids: keep the entrance on the visible rows, skip dozens of
-     simultaneous animations further down the list. */
+  /* Long grids: beyond the first rows, skip the entrance entirely. Scroll-driven
+     animations left rows at 0% opacity while the user scrolled fast, which read
+     as black bands between cards. */
   .stagger-in > *:nth-child(n + 13) {
     animation: none;
-  }
-  /* Long grids reveal on scroll with the compositor instead of launching
-     hundreds of animations at once. Browsers without scroll timelines keep
-     the static fallback above. */
-  @supports (animation-timeline: view()) {
-    .stagger-in > *:nth-child(n + 13) {
-      animation: stagger-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-      animation-timeline: view();
-      animation-range: entry 4% entry 34%;
-    }
   }
   .card-sheen::after {
     content: '';
@@ -641,27 +632,6 @@
     rgba(0, 0, 0, 0.22) 3px 4px,
     transparent 4px 7px
   );
-}
-.card-rarity-common .card-metal {
-  background: linear-gradient(110deg, #747c88, #272c34 24%, #979faa 48%, #2b3038 66%, #646c78);
-}
-.card-rarity-uncommon .card-metal {
-  background: linear-gradient(110deg, #4a8c61, #15261b 22%, #8fd6aa 46%, #1c3525 62%, #4b8963);
-}
-.card-rarity-rare .card-metal {
-  background: linear-gradient(110deg, #3d8bff, #0d1c37 24%, #9ec8ff 48%, #102343 66%, #3877db);
-}
-.card-rarity-epic .card-metal {
-  background: linear-gradient(110deg, #b06bff, #231037 24%, #e0b7ff 48%, #2b1244 66%, #8e4bd9);
-}
-.card-rarity-legendary .card-metal {
-  background: linear-gradient(110deg, #a97c1c, #2a1c03 18%, #ffe08a 44%, #fff4c4 52%, #7e5810 74%, #d8ab3c 90%, #5f430a);
-}
-.card-rarity-mythic .card-metal {
-  background: linear-gradient(110deg, #7d100b, #170302 20%, #ff5a48 46%, #ffd0c8 51%, #5f0b07 70%, #d92216 88%, #3a0503);
-}
-.card-rarity-iconic .card-metal {
-  background: linear-gradient(115deg, #ff6b6b, #ffd166 18%, #6bffb8 36%, #6bb8ff 54%, #c86bff 72%, #ffffff 86%, #ff6b6b);
 }
 .card-edge {
   box-shadow:
@@ -1286,14 +1256,12 @@
   animation-play-state: paused !important;
 }
 
-/* Long lists: rows that are off screen skip layout and paint entirely. */
-.defer-render {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 340px;
-}
+/* Classes kept for markup compatibility. `content-visibility: auto` used a fixed
+   placeholder height that did not match the cards, so fast scrolling showed
+   empty (black) bands and then jumped when the real height rendered. */
+.defer-render,
 .defer-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 300px;
+  content-visibility: visible;
 }
 
 /* range slider */
@@ -1741,4 +1709,170 @@ input[type='range']::-moz-range-thumb {
     transform: none;
     opacity: 0.35;
   }
+}
+
+/* ==========================================================================
+   CARD ART DIRECTION v3 — "LIVERY"
+   ==========================================================================
+   Out with the rainbow chrome rim: the card is now a matte carbon plate with a
+   single livery rail in the rarity colour, a ghost number plate and a clean
+   spec sheet at the bottom. The artwork is the hero; the frame only holds it.
+   ========================================================================== */
+
+.card-visual {
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--rarity) 30%, #2b3240);
+  background: #07090d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 34px -26px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(0, 0, 0, 0.7);
+}
+.card-metal {
+  background:
+    linear-gradient(158deg, #1b212b 0%, #080b10 38%, #0d1218 68%, #171d26 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 -18px 30px -22px rgba(0, 0, 0, 0.9);
+  border-radius: 10px;
+}
+.card-metal::after {
+  opacity: 0.05;
+}
+.card-inner {
+  border-radius: 8px;
+}
+.card-visual .card-inner {
+  inset: 3px;
+}
+
+/* the livery rail: one saturated band, like the nose stripe of the car */
+.card-rail {
+  position: absolute;
+  inset: 3px 3px auto 3px;
+  height: 3px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(90deg, var(--rarity) 0%, color-mix(in srgb, var(--rarity) 55%, transparent) 42%, transparent 100%);
+  z-index: 26;
+  pointer-events: none;
+}
+.card-rail::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 26%;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0 1px, transparent 1px 4px);
+  opacity: 0.35;
+}
+
+/* ghost number plate, top-right, behind the chips */
+.card-index {
+  position: absolute;
+  right: 6px;
+  top: 8px;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 46px;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  opacity: 0.075;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* spec sheet: hairlines instead of a heavy plate */
+.card-spec {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 10px;
+  row-gap: 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 6px;
+}
+.card-spec > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+.card-spec > div > span:first-child {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.38);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-spec > div > span:last-child {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.92);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* value plate */
+.card-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.card-value > span:first-child {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.35);
+}
+.card-value > span:last-child {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--rarity);
+}
+
+/* footer gets a livery slash behind the name */
+.card-livery-slash {
+  position: absolute;
+  left: -14%;
+  bottom: 34%;
+  width: 128%;
+  height: 20px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rarity) 26%, transparent) 32%, transparent 88%);
+  transform: rotate(-4deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   BOOSTER ART DIRECTION v3 — "TEAM ISSUE"
+   ==========================================================================
+   The sealed pouch becomes a matte black sleeve: the livery colour is the only
+   saturated element, the name is a poster, the count is a spec plate.
+   ========================================================================== */
+
+.pack-ink {
+  background:
+    radial-gradient(120% 70% at 16% -8%, color-mix(in srgb, var(--pack-accent, #e10600) 30%, transparent), transparent 64%),
+    radial-gradient(90% 60% at 88% 108%, color-mix(in srgb, var(--pack-accent, #e10600) 16%, transparent), transparent 66%),
+    linear-gradient(168deg, #171c25 0%, #0a0d13 48%, #05070b 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.pack-ink .pack-holo {
+  mix-blend-mode: screen;
+  filter: saturate(1.4);
+}
+.pack-ink .pack-crimp {
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }

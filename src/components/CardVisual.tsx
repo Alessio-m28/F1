@@ -53,6 +53,31 @@ const SPARK_COUNT: Record<string, number> = {
   iconic: 14,
 };
 
+/** Two-column spec rows on a 142px card need short labels to stay readable. */
+const SHORT_META: Record<string, string> = {
+  victoires: 'VIC.',
+  podiums: 'POD.',
+  titres: 'TIT.',
+  courses: 'C.',
+  'pole positions': 'POLE',
+  poles: 'POLE',
+  'meilleur tour': 'M.T.',
+  saisons: 'SAIS.',
+  saison: 'SAIS.',
+  longueur: 'LONG.',
+  virages: 'VIR.',
+  'années': 'ANS',
+  ecuries: 'ÉCUR.',
+  'écuries': 'ÉCUR.',
+  pilotes: 'PIL.',
+  'première apparition': '1RE APP.',
+};
+
+function compactMetaLabel(label: string, size: CardSize): string {
+  if (size !== 'xs' && size !== 'sm') return label;
+  return SHORT_META[label.toLowerCase()] ?? label;
+}
+
 function CardVisualBase({
   card,
   price,
@@ -193,9 +218,10 @@ function CardVisualBase({
       )}
       data-rarity={card.rarity}
     >
-      {/* metal rim + inner bevel: the physical edge of the card */}
-      <div className="card-metal pointer-events-none absolute inset-0 rounded-[12px]" aria-hidden />
-      <div className="card-inner absolute inset-[2px] overflow-hidden rounded-[9px]">
+      {/* livery rail + matte plate: the new frame holds the art, it does not compete with it */}
+      <span className="card-rail" aria-hidden />
+      <div className="card-metal pointer-events-none absolute inset-0 rounded-[10px]" aria-hidden />
+      <div className="card-inner absolute inset-[3px] overflow-hidden rounded-[8px]">
         <motion.div
           className="card-artwork absolute inset-[-2.5%]"
           style={cameraOff ? undefined : { x: artX, y: artY, scale: 1.07 }}
@@ -277,11 +303,8 @@ function CardVisualBase({
             {favorite && <Star className="h-3 w-3 fill-[#ffcc4d] text-[#ffcc4d] drop-shadow" />}
             {card.rarity === 'iconic' && <Sparkles className="h-3 w-3 text-white" />}
             <span
-              className="rounded px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.08em] text-white/95 backdrop-blur-[1px]"
-              style={{
-                background: 'rgba(6,8,12,0.62)',
-                boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${rarity.color} 52%, transparent)`,
-              }}
+              className="rounded-[3px] px-1.5 py-[2px] font-mono text-[7.5px] font-bold uppercase tracking-[0.08em]"
+              style={{ background: rarity.color, color: '#06080d' }}
             >
               {rarity.label}
             </span>
@@ -299,7 +322,8 @@ function CardVisualBase({
           className={cx('absolute inset-x-0 bottom-0 z-10', s.pad)}
           style={cameraOff ? undefined : { x: textX, y: textY }}
         >
-          <div className="mb-1 flex items-center gap-1.5">
+          <span className="card-livery-slash" aria-hidden />
+          <div className="relative mb-1 flex items-center gap-1.5">
             <span className="h-[2px] w-4 rounded-full" style={{ background: rarity.color }} />
             <span className={cx('font-mono uppercase tracking-[0.16em] text-white/50', s.meta)}>
               {categoryLabel(card.category)}
@@ -309,33 +333,28 @@ function CardVisualBase({
             )}
           </div>
           <h3
-            className={cx('display uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]', s.name)}
+            className={cx('relative display uppercase leading-[0.95] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]', s.name)}
             style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
           >
             {card.name}
           </h3>
-          <p className={cx('mt-0.5 truncate text-white/60', s.sub)}>{card.subtitle}</p>
+          <p className={cx('relative mt-0.5 truncate text-white/55', s.sub)}>{card.subtitle}</p>
 
           {size !== 'xs' && (
-            <div className={cx('mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 border-t border-white/[0.1] pt-1.5', s.meta)}>
+            <div className={cx('card-spec relative mt-1.5', s.meta)}>
               {metaEntries.map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-1">
-                  <span className="truncate font-mono uppercase tracking-wider text-white/40">{label}</span>
-                  <span className="num truncate text-white/90">{value}</span>
+                <div key={label}>
+                  <span>{compactMetaLabel(label, size)}</span>
+                  <span className="num">{value}</span>
                 </div>
               ))}
             </div>
           )}
 
           {shownPrice !== undefined && (
-            <div className="mt-1.5 flex items-center justify-between">
-              <span className="font-mono text-[7.5px] uppercase tracking-[0.1em] text-white/40">Valeur</span>
-              <span
-                className={cx('num font-semibold', size === 'xs' ? 'text-[9px]' : 'text-[10.5px]')}
-                style={{ color: rarity.color }}
-              >
-                {formatCredits(shownPrice)}
-              </span>
+            <div className="card-value relative">
+              <span>Valeur</span>
+              <span className={size === 'xs' ? 'text-[9px]' : 'text-[10.5px]'}>{formatCredits(shownPrice)}</span>
             </div>
           )}
         </motion.div>
