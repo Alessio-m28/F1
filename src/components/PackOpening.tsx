@@ -7,6 +7,7 @@ import { PACKS, type PackId } from '../data/packs';
 import { EDITIONS, RARITIES, RARITY_ORDER, rarityAtLeast } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { useGame } from '../hooks/useGame';
+import { usePrefs } from '../hooks/prefs';
 import { gameStore } from '../services/game';
 import { buildMarketContext, priceOf } from '../services/economy';
 import { formatCredits, hashString, seededRandom } from '../utils/format';
@@ -15,6 +16,7 @@ import {
   isBoosterSoundOn,
   playBurst,
   playFlip,
+  playRaritySignature,
   playReveal,
   playRip,
   playTearStart,
@@ -54,6 +56,14 @@ const TORN_TOP =
   'polygon(0 0, 100% 0, 100% 46%, 94% 49%, 88% 45%, 82% 50%, 76% 46%, 70% 51%, 64% 47%, 58% 52%, 52% 48%, 46% 53%, 40% 49%, 34% 54%, 28% 50%, 22% 55%, 16% 51%, 10% 56%, 4% 52%, 0 55%)';
 const TORN_BOTTOM =
   'polygon(0 55%, 4% 52%, 10% 56%, 16% 51%, 22% 55%, 28% 50%, 34% 54%, 40% 49%, 46% 53%, 52% 48%, 58% 52%, 64% 47%, 70% 51%, 76% 46%, 82% 50%, 88% 45%, 94% 49%, 100% 46%, 100% 100%, 0 100%)';
+
+/** Four entrance choreographies, picked deterministically so pulls never look identical. */
+const REVEAL_ENTRANCES = [
+  { initial: { opacity: 0, scale: 0.68, rotateY: 82, rotateZ: -4, y: 30 }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, y: 0 } },
+  { initial: { opacity: 0, scale: 0.74, rotateY: -84, rotateZ: 3, x: 26 }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, x: 0 } },
+  { initial: { opacity: 0, scale: 0.82, rotateX: 38, y: 56 }, animate: { opacity: 1, scale: 1, rotateX: 0, y: 0 } },
+  { initial: { opacity: 0, scale: 1.18, rotateZ: -7, filter: 'blur(8px)' }, animate: { opacity: 1, scale: 1, rotateZ: 0, filter: 'blur(0px)' } },
+] as const;
 
 const PACK_SPARKS = [
   { left: '4%', top: '22%', size: 3, delay: 0 },
@@ -128,12 +138,17 @@ export function PackOpening({
   const tearDragRef = useRef<{ startX: number; width: number } | null>(null);
   const tearTriggeredRef = useRef(false);
   const reduce = useReducedMotion();
+  const { prefs } = usePrefs();
+  const still = Boolean(reduce || prefs.reduceMotion);
+  const particlesOff = still || prefs.reduceParticles;
+  const flashOff = still || prefs.reduceFlash;
+  const cameraOff = still || prefs.reduceCamera;
   const [compact] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches,
   );
 
   const vibrate = (pattern: number | number[]) => {
-    if (!reduce && 'vibrate' in navigator) navigator.vibrate(pattern);
+    if (!still && 'vibrate' in navigator) navigator.vibrate(pattern);
   };
 
   const ctx = useMemo(() => buildMarketContext(state), [state]);
@@ -264,7 +279,7 @@ export function PackOpening({
     playRip();
     setTearing(true);
     animate(tearProgress, 1, {
-      duration: reduce ? 0.05 : 0.34,
+      duration: still ? 0.05 : 0.34,
       ease: [0.22, 1, 0.36, 1],
     });
     timers.current.push(
@@ -273,7 +288,7 @@ export function PackOpening({
           tearRef.current = 1;
           start();
         },
-        reduce ? 70 : 360,
+        still ? 70 : 360,
       ),
     );
   };
@@ -336,6 +351,7 @@ export function PackOpening({
     vibrate(RARITY_HAPTICS[active.rarity] ?? 12);
     const order = RARITIES[active.rarity].order;
     timers.current.push(window.setTimeout(() => playReveal(order), isBigPull(active) ? 420 : 120));
+    timers.current.push(window.setTimeout(() => playRaritySignature(order), isBigPull(active) ? 520 : 400));
   };
 
   const advance = () => {
@@ -386,7 +402,7 @@ export function PackOpening({
       className={cx(
         'fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/97',
         phase === 'burst' &&
-          !reduce &&
+          !still &&
           (bestCard && rarityAtLeast(bestCard.rarity, 'legendary') ? 'animate-screen-shake-hard' : 'animate-screen-shake'),
       )}
       initial={{ opacity: 0 }}
@@ -395,7 +411,7 @@ export function PackOpening({
       transition={{ duration: 0.22 }}
     >
       <AnimatePresence>
-        {phase === 'burst' && !reduce && (
+        {phase === 'burst' && !still && (
           <motion.div
             className="pointer-events-none fixed inset-0 z-[25]"
             style={{ background: `radial-gradient(circle at 50% 50%, #ffffff 0%, ${lightColor} 42%, ${lightColor} 100%)` }}
@@ -406,7 +422,7 @@ export function PackOpening({
           />
         )}
       </AnimatePresence>
-      {phase === 'burst' && !reduce && (
+      {phase === 'burst' && !still && (
         <motion.div
           className="pointer-events-none fixed inset-0 z-[26] bg-white"
           initial={{ opacity: 0.92 }}
@@ -414,7 +430,7 @@ export function PackOpening({
           transition={{ duration: 0.32, ease: 'easeOut' }}
         />
       )}
-      {phase === 'burst' && !reduce && (
+      {phase === 'burst' && !still && (
         <div className="pointer-events-none fixed inset-0 z-[23] flex items-center justify-center overflow-hidden">
           {Array.from({ length: compact ? 8 : 12 }).map((_, i) => {
             const count = compact ? 8 : 12;
@@ -498,7 +514,7 @@ export function PackOpening({
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ type: 'spring', stiffness: 240, damping: 24 }}
             >
-              {!reduce && (
+              {!still && (
                 <>
                   <div className="pointer-events-none absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2">
                     <div
@@ -863,7 +879,7 @@ export function PackOpening({
                   );
                 })}
               </div>
-              {flipped && <RevealBackdrop rarity={active.rarity} seed={active.id} />}
+              {flipped && <RevealBackdrop rarity={active.rarity} seed={active.id} particlesOff={particlesOff} flashOff={flashOff} still={still} />}
               {flipped && rarityAtLeast(active.rarity, 'legendary') && (
                 <motion.div
                   className="pointer-events-none fixed inset-0 z-[11]"
@@ -875,7 +891,42 @@ export function PackOpening({
                   transition={{ duration: 0.9, ease: 'easeOut' }}
                 />
               )}
-              {flipped && !reduce && rarityAtLeast(active.rarity, 'mythic') && (
+              {flipped && isBigPull(active) && !still && (
+                <>
+                  <motion.div
+                    className="pointer-events-none fixed inset-x-0 top-0 z-[13] h-[5.5vh] bg-black"
+                    initial={{ scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    exit={{ scaleY: 0 }}
+                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                    style={{ transformOrigin: 'top' }}
+                    aria-hidden
+                  />
+                  <motion.div
+                    className="pointer-events-none fixed inset-x-0 bottom-0 z-[13] h-[5.5vh] bg-black"
+                    initial={{ scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    exit={{ scaleY: 0 }}
+                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                    style={{ transformOrigin: 'bottom' }}
+                    aria-hidden
+                  />
+                  <motion.div
+                    className="pointer-events-none fixed inset-x-0 top-[calc(5.5vh+0.5rem)] z-[14] flex items-center justify-center gap-2"
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: 0.1 }}
+                    aria-hidden
+                  >
+                    <span className="h-px w-8 bg-gradient-to-r from-transparent to-white/40" />
+                    <span className="font-mono text-[8px] uppercase tracking-[0.38em] text-white/55">
+                      {RARITIES[active.rarity].label} · signature
+                    </span>
+                    <span className="h-px w-8 bg-gradient-to-l from-transparent to-white/40" />
+                  </motion.div>
+                </>
+              )}
+              {flipped && !particlesOff && rarityAtLeast(active.rarity, 'mythic') && (
                 <div className="pointer-events-none fixed inset-0 z-[12] overflow-hidden">
                   {Array.from({ length: compact ? 10 : 16 }).map((_, i) => {
                     const colors = ['#ffd166', '#ff6b6b', '#6bb8ff', '#6bffb8', '#c86bff', '#ffffff'];
@@ -925,8 +976,8 @@ export function PackOpening({
                   >
                     <motion.div
                       className="relative w-[228px] sm:w-[252px]"
-                      initial={{ opacity: 0, scale: 0.68, rotateY: 80, rotateZ: -4, y: 30 }}
-                      animate={{ opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, y: 0 }}
+                      initial={cameraOff ? { opacity: 0 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].initial}
+                      animate={cameraOff ? { opacity: 1 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].animate}
                       transition={{ type: 'spring', stiffness: 180, damping: 17, mass: 0.85 }}
                       style={{ transformPerspective: 1200 }}
                     >
@@ -953,7 +1004,7 @@ export function PackOpening({
 
                       <CardVisual card={active} size="md" price={priceOf(active, ctx)} tilt />
 
-                      {!reduce && (
+                      {!still && (
                         <motion.div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
                           <motion.span
                             className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent"
@@ -964,7 +1015,7 @@ export function PackOpening({
                         </motion.div>
                       )}
 
-                      {!reduce && rarityAtLeast(active.rarity, 'epic') && (
+                      {!still && rarityAtLeast(active.rarity, 'epic') && (
                         <div className="pointer-events-none absolute inset-0">
                           {Array.from({ length: compact ? 8 : 10 }).map((_, i) => (
                             <motion.span
@@ -1428,10 +1479,23 @@ function LegendaryStatsPanel({ card, onReveal }: { card: CardDef; onReveal: () =
 }
 
 /** Rarity-specific reveal backdrop: rays, shockwaves, sparkles and flash. */
-function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
+function RevealBackdrop({
+  rarity,
+  seed,
+  particlesOff = false,
+  flashOff = false,
+  still = false,
+}: {
+  rarity: string;
+  seed: string;
+  particlesOff?: boolean;
+  flashOff?: boolean;
+  still?: boolean;
+}) {
   const config = RARITIES[rarity as keyof typeof RARITIES];
   const order = config.order;
   const particles = useMemo(() => {
+    if (particlesOff) return [];
     const rng = seededRandom(hashString(seed));
     return Array.from({ length: 12 + order * 3 }).map(() => ({
       angle: rng() * Math.PI * 2,
@@ -1440,11 +1504,28 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
       delay: rng() * 0.9,
       duration: 1.5 + rng() * 1.8,
     }));
-  }, [seed, order]);
+  }, [seed, order, particlesOff]);
 
   const intense = config.order >= 4;
   const iconic = rarity === 'iconic';
   const mythic = rarity === 'mythic';
+
+  if (still) {
+    return (
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+        <div
+          className="absolute h-[360px] w-[360px] rounded-full opacity-45"
+          style={{ background: `radial-gradient(circle, ${config.color}44 0%, transparent 64%)` }}
+        />
+        <div className="absolute flex items-center gap-1" style={{ top: '16%' }}>
+          <Sparkles className="h-3 w-3" style={{ color: config.color }} />
+          <span className="font-mono text-[9px] uppercase tracking-[0.3em]" style={{ color: config.color }}>
+            {config.label}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
@@ -1522,7 +1603,7 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
           transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
         />
       )}
-      {mythic && (
+      {mythic && !flashOff && (
         <motion.div
           className="absolute inset-0 bg-white"
           initial={{ opacity: 0.45 }}

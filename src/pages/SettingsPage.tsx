@@ -168,6 +168,27 @@ export default function SettingsPage() {
                 <Switch checked={prefs.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} label="Réduire les animations" />
               </PrefRow>
 
+              <PrefRow
+                title="Réduire les particules"
+                description="Conserve les reflets et les transitions, mais supprime la poussière lumineuse, les confettis et les gerbes de particules."
+              >
+                <Switch checked={prefs.reduceParticles} onChange={(v) => setPrefs({ reduceParticles: v })} label="Réduire les particules" />
+              </PrefRow>
+
+              <PrefRow
+                title="Désactiver les flashs"
+                description="Supprime les éclairs plein écran et les pics de luminosité lors des révélations et des récompenses."
+              >
+                <Switch checked={prefs.reduceFlash} onChange={(v) => setPrefs({ reduceFlash: v })} label="Désactiver les flashs" />
+              </PrefRow>
+
+              <PrefRow
+                title="Réduire les mouvements de caméra"
+                description="Désactive l’inclinaison 3D des cartes, les parallaxes et les zooms de révélation, sans toucher aux couleurs."
+              >
+                <Switch checked={prefs.reduceCamera} onChange={(v) => setPrefs({ reduceCamera: v })} label="Réduire les mouvements de caméra" />
+              </PrefRow>
+
               <PrefRow title="Intensité holographique" description="Opacité de l'effet iridescent sur les raretés Mythique et Iconique.">
                 <div className="w-40">
                   <input

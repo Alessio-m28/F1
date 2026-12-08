@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -17,6 +17,7 @@ import { memes } from '../data/memes';
 import { photoForCard } from '../data/photos';
 import { TEAM_LOGOS } from '../data/teamLogos';
 import { CardVisual } from '../components/CardVisual';
+import { MomentOverlay, type Moment } from '../components/Cinematic';
 import { PriceChart } from '../components/PriceChart';
 import { SellCardModal } from '../components/SellCardModal';
 import { Badge, Button, EmptyState, Modal, Panel, Segmented, btnClass, useToast, cx } from '../components/ui';
@@ -73,6 +74,18 @@ export default function CardPage() {
   const buyListing = buyId ? state.listings.find((l) => l.id === buyId) : undefined;
 
   const favorite = owned.some((o) => o.favorite);
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const closeMoment = useCallback(() => setMoment(null), []);
+  const celebratePurchase = (price: number, seller: string) => {
+    setMoment({
+      tone: 'buy',
+      kicker: 'Carte acquise',
+      title: card.name,
+      description: `Votre collection compte une carte de plus. Vendeur : ${seller}.`,
+      cards: [card],
+      value: formatCredits(price),
+    });
+  };
 
   const toggleFavorite = () => {
     const target = owned[0];
@@ -88,6 +101,7 @@ export default function CardPage() {
       push({ tone: 'error', title: 'Achat impossible', description: result.error });
       return;
     }
+    celebratePurchase(buyListing.price, buyListing.sellerName);
     push({ tone: 'success', title: 'Carte achetée', description: `${card.name} a rejoint votre collection.` });
     setBuyId(null);
   };
@@ -292,7 +306,10 @@ export default function CardPage() {
                           if (!prefs.confirmPurchases) {
                             const result = gameStore.buyListing(listing.id);
                             if (!result.ok) push({ tone: 'error', title: 'Achat impossible', description: result.error });
-                            else push({ tone: 'success', title: 'Carte achetée', description: `${card.name} a rejoint votre collection.` });
+                            else {
+                              celebratePurchase(listing.price, listing.sellerName);
+                              push({ tone: 'success', title: 'Carte achetée', description: `${card.name} a rejoint votre collection.` });
+                            }
                           } else {
                             setBuyId(listing.id);
                           }
@@ -359,6 +376,7 @@ export default function CardPage() {
           </div>
         )}
       </Modal>
+      <MomentOverlay moment={moment} onClose={closeMoment} />
     </div>
   );
 }

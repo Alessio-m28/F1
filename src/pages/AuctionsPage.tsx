@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Clock, Gavel, Hammer, Timer, Trophy, X } from 'lucide-react';
 import { CARD_BY_ID, cardSearchText } from '../data/catalog';
 import { RARITIES } from '../data/rarities';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { MomentOverlay, type Moment } from '../components/Cinematic';
+import { AnimatedNumber } from '../components/motion';
 import { Badge, Button, EmptyState, Field, Modal, Panel, Segmented, inputClass, useToast, cx } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
 import { buildMarketContext, priceOf } from '../services/economy';
@@ -22,6 +24,8 @@ export default function AuctionsPage() {
   const [bidId, setBidId] = useState<string | null>(null);
   const [bidAmount, setBidAmount] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const closeMoment = useCallback(() => setMoment(null), []);
 
   useEffect(() => {
     gameStore.tick();
@@ -73,6 +77,18 @@ export default function AuctionsPage() {
     if (!result.ok) {
       push({ tone: 'error', title: 'Achat immédiat impossible', description: result.error });
       return;
+    }
+    const auction = state.auctions.find((a) => a.id === id);
+    const card = auction ? CARD_BY_ID.get(auction.cardId) : undefined;
+    if (auction && card) {
+      setMoment({
+        tone: 'auction',
+        kicker: 'Enchère remportée',
+        title: card.name,
+        description: 'Le marteau est tombé. La carte rejoint votre collection, le règlement est enregistré.',
+        cards: [card],
+        value: formatCredits(auction.buyoutPrice ?? auction.startPrice),
+      });
     }
     push({ tone: 'success', title: 'Lot remporté', description: 'La carte a été ajoutée à votre collection.' });
     setBidId(null);
@@ -132,8 +148,9 @@ export default function AuctionsPage() {
             const myBid = auction.bids.filter((b) => b.bidderId === state.playerId).sort((a, b) => b.amount - a.amount)[0];
             const leading = top?.bidderId === state.playerId;
             const live = !auction.settled && auction.endsAt > now;
+            const ending = live && auction.endsAt - now <= 60_000;
             return (
-              <article key={auction.id} className="glass overflow-hidden rounded-xl">
+              <article key={auction.id} className={cx('glass overflow-hidden rounded-xl', ending && 'auction-ending')}>
                 <div className="flex gap-3 p-3">
                   <Link to={`/card/${card.id}`} className="w-[86px] shrink-0 focus-ring">
                     <CardVisual card={card} size="xs" interactive={false} />
@@ -147,8 +164,8 @@ export default function AuctionsPage() {
                         </p>
                       </div>
                       {live ? (
-                        <Badge tone={leading ? 'green' : 'neutral'}>
-                          <Clock className="h-2.5 w-2.5" /> {formatRelativeDeadline(auction.endsAt, now)}
+                        <Badge tone={leading ? 'green' : ending ? 'red' : 'neutral'} className={ending ? 'auction-clock' : undefined}>
+                          <Clock className={cx('h-2.5 w-2.5', ending && !leading && 'animate-pulse')} /> {formatRelativeDeadline(auction.endsAt, now)}
                         </Badge>
                       ) : (
                         <Badge tone="neutral">Terminée</Badge>
@@ -160,7 +177,9 @@ export default function AuctionsPage() {
                         <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#6f7887]">
                           {top ? 'Meilleure offre' : 'Prix de départ'}
                         </p>
-                        <p className="num text-[16px] font-semibold text-white">{formatCredits(top?.amount ?? auction.startPrice)}</p>
+                        <p className="num text-[16px] font-semibold text-white">
+                          <AnimatedNumber value={top?.amount ?? auction.startPrice} format={(next) => formatCredits(next)} duration={480} />
+                        </p>
                       </div>
                       <div className="text-right">
                         <p className="font-mono text-[8px] uppercase tracking-wider text-[#565e6b]">
@@ -315,6 +334,7 @@ export default function AuctionsPage() {
       </Modal>
 
       <CreateAuctionModal open={createOpen} onClose={() => setCreateOpen(false)} />
+      <MomentOverlay moment={moment} onClose={closeMoment} />
     </div>
   );
 }

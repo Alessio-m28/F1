@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeftRight, Check, Coins, Handshake, Inbox, Search, Send, ShieldCheck, X } from 'lucide-react';
 import { CARD_BY_ID } from '../data/catalog';
 import type { TradeOffer, TradeStatus } from '../services/gameTypes';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { MomentOverlay, type Moment } from '../components/Cinematic';
 import { Badge, Button, EmptyState, Field, Modal, Panel, Segmented, inputClass, useToast, cx } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
 import { gameStore } from '../services/game';
@@ -28,6 +29,8 @@ export default function TradingPage() {
   const now = useNow(10_000);
   const [tab, setTab] = useState<Tab>('incoming');
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const closeMoment = useCallback(() => setMoment(null), []);
   const [step, setStep] = useState<1 | 2>(1);
   const [builderOpen, setBuilderOpen] = useState(false);
 
@@ -49,6 +52,20 @@ export default function TradingPage() {
       push({ tone: 'error', title: 'Échange impossible', description: result.error });
       setReviewId(null);
       return;
+    }
+    const received = review.receive
+      .map((ref) => CARD_BY_ID.get(ref.cardId))
+      .filter((card): card is NonNullable<typeof card> => Boolean(card))
+      .slice(0, 2);
+    if (received.length > 0) {
+      setMoment({
+        tone: 'trade',
+        kicker: 'Transfert validé',
+        title: 'Échange conclu',
+        description: 'Les cartes ont changé de garage. La transaction est enregistrée dans les deux collections locales.',
+        cards: received,
+        partner: review.partnerName,
+      });
     }
     push({ tone: 'success', title: 'Échange conclu', description: `${review.partnerName} et vous avez échangé vos cartes.` });
     setReviewId(null);
@@ -143,6 +160,7 @@ export default function TradingPage() {
       />
 
       <TradeBuilder open={builderOpen} onClose={() => setBuilderOpen(false)} />
+      <MomentOverlay moment={moment} onClose={closeMoment} />
     </div>
   );
 }

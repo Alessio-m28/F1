@@ -138,6 +138,10 @@ export default function CollectionPage() {
 
   const filteredTotal = view === 'grid' ? sortedInstances.length : albumRows.length;
   const shown = view === 'grid' ? sortedInstances.slice(0, visible) : albumRows.slice(0, visible);
+  // Re-key the grid when the selection changes so the entrance cascade replays.
+  const gridKey = [view, category, team, sort, deferredQuery, rarities.join('.'), favoritesOnly, duplicatesOnly]
+    .map(String)
+    .join('|');
 
   const toggleRarity = (rarity: RarityKey) => {
     setRarities((prev) => (prev.includes(rarity) ? prev.filter((r) => r !== rarity) : [...prev, rarity]));
@@ -314,7 +318,7 @@ export default function CollectionPage() {
             </Panel>
           ) : (
             <>
-              <div className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+              <div key={gridKey} className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                 {view === 'grid'
                   ? shown.map((row) => {
                       const { owned, card } = row as { owned: (typeof state.collection)[number]; card: (typeof CATALOG)[number] };
@@ -337,7 +341,7 @@ export default function CollectionPage() {
                             whileTap={{ scale: 0.82 }}
                             transition={{ type: 'spring', stiffness: 520, damping: 24 }}
                             className={cx(
-                              'focus-ring absolute bottom-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-black/60 transition-colors',
+                              'focus-ring absolute -right-1.5 -top-1.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#080b11]/95 shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition-colors',
                               owned.favorite ? 'text-[#ffcc4d]' : 'text-white/50 hover:text-white',
                             )}
                             aria-label={owned.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}

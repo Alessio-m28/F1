@@ -14,9 +14,47 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '2.0.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.0.0',
+    date: '2026-12-08',
+    title: 'La collection prend vie',
+    summary:
+      'Refonte visuelle et d’animation complète : cartes physiques en 3D, matières holographiques par rareté, cérémonies de récompense et transitions de paddock.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Cartes multi-couches avec cadre métallique, grain carbone, reflets réactifs, foil prismatique et profondeur 3D au survol.',
+          'Identité holographique distincte pour chaque rareté, de la finition satinée à l’anneau d’énergie légendaire et aux failles mythiques.',
+          'Cérémonie de récompense cinématique pour les achats, les enchères remportées et les échanges conclus.',
+          'Transitions de page directionnelles et wipes inspirés des écrans de chronométrage et du paddock.',
+          'Compte à rebours d’enchère en tension dans la dernière minute, prix animés et célébration de victoire.',
+          'Quatre chorégraphies de révélation de cartes, variées selon l’identité du tirage.',
+          'Nouvelles préférences : réduction des particules, des flashs et des mouvements de caméra.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Ouverture de boosters : bandes cinéma, signature de rareté et sons dédiés aux tirages légendaires, mythiques et iconiques.',
+          'La collection rejoue sa cascade d’apparition à chaque filtre, tri ou changement de vue.',
+          'Les annonces du marché apparaissent et disparaissent avec une transition au lieu de sauter brutalement.',
+          'Les cartes restent lisibles sur mobile : interaction tactile, reflets simplifiés et animations coûteuses désactivées.',
+          'Toutes les nouvelles animations respectent les préférences système et les réglages du jeu.',
+        ],
+      },
+      {
+        kind: 'fixed',
+        items: [
+          'Aucun changement de logique de collection, de marché, d’enchère, d’échange ou de sauvegarde locale.',
+          'Les effets plein écran peuvent être coupés séparément pour les joueurs sensibles à la lumière.',
+        ],
+      },
+    ],
+  },
   {
     version: '1.6.0',
     date: '2026-12-08',

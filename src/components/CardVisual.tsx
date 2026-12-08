@@ -1,12 +1,20 @@
-import { useRef } from 'react';
-import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform, type MotionStyle } from 'framer-motion';
+import { useMemo, useRef } from 'react';
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  type MotionStyle,
+} from 'framer-motion';
 import { Sparkles, Star } from 'lucide-react';
 import type { CardDef } from '../data/types';
 import { EDITIONS, RARITIES } from '../data/rarities';
 import { categoryLabel } from '../data/catalog';
-import { formatCredits } from '../utils/format';
+import { formatCredits, hashString, seededRandom } from '../utils/format';
 import { CardArt } from './CardArt';
 import { usePrefs } from '../hooks/prefs';
+import { useStill } from './motion';
 import { cx } from './ui';
 
 export type CardSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -27,11 +35,22 @@ export interface CardVisualProps {
   dimmed?: boolean;
 }
 
-const SIZES: Record<CardSize, { pad: string; name: string; sub: string; meta: string; holo: string }> = {
-  xs: { pad: 'p-2', name: 'text-[10.5px] leading-[1.15]', sub: 'text-[8px]', meta: 'text-[7.5px]', holo: '0.22' },
-  sm: { pad: 'p-2.5', name: 'text-[12px] leading-[1.15]', sub: 'text-[8.5px]', meta: 'text-[8px]', holo: '0.26' },
-  md: { pad: 'p-3', name: 'text-[15px] leading-[1.12]', sub: 'text-[9.5px]', meta: 'text-[9px]', holo: '0.3' },
-  lg: { pad: 'p-4', name: 'text-[20px] leading-[1.1]', sub: 'text-[11px]', meta: 'text-[10px]', holo: '0.34' },
+const SIZES: Record<CardSize, { pad: string; name: string; sub: string; meta: string }> = {
+  xs: { pad: 'p-2', name: 'text-[10.5px] leading-[1.15]', sub: 'text-[8px]', meta: 'text-[7.5px]' },
+  sm: { pad: 'p-2.5', name: 'text-[12px] leading-[1.15]', sub: 'text-[8.5px]', meta: 'text-[8px]' },
+  md: { pad: 'p-3', name: 'text-[15px] leading-[1.12]', sub: 'text-[9.5px]', meta: 'text-[9px]' },
+  lg: { pad: 'p-4', name: 'text-[20px] leading-[1.1]', sub: 'text-[11px]', meta: 'text-[10px]' },
+};
+
+/** Decorative particles per rarity. Zero on the low tiers keeps big grids cheap. */
+const SPARK_COUNT: Record<string, number> = {
+  common: 0,
+  uncommon: 2,
+  rare: 3,
+  epic: 5,
+  legendary: 8,
+  mythic: 11,
+  iconic: 14,
 };
 
 export function CardVisual({
@@ -52,43 +71,78 @@ export function CardVisual({
   const edition = EDITIONS[card.edition];
   const s = SIZES[size];
   const ref = useRef<HTMLDivElement>(null);
+  const { prefs } = usePrefs();
+  const still = useStill(prefs.reduceMotion);
+  const cameraOff = still || prefs.reduceCamera;
+  const particlesOff = still || prefs.reduceParticles;
+  const flashOff = still || prefs.reduceFlash;
 
   const px = useMotionValue(0);
   const py = useMotionValue(0);
-  const glareX = useMotionValue(50);
-  const glareY = useMotionValue(50);
-  const glare = useMotionTemplate`radial-gradient(220px circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.3), transparent 62%)`;
-  const rotateX = useSpring(useTransform(py, [-1, 1], [8, -8]), { stiffness: 220, damping: 22 });
-  const rotateY = useSpring(useTransform(px, [-1, 1], [-9, 9]), { stiffness: 220, damping: 22 });
+  const hover = useMotionValue(0);
+  const springX = useSpring(px, { stiffness: 190, damping: 24, mass: 0.55 });
+  const springY = useSpring(py, { stiffness: 190, damping: 24, mass: 0.55 });
+  const lift = useSpring(hover, { stiffness: 260, damping: 28 });
+
+  const tiltStrength = tilt ? 1.35 : 1;
+  const rotateX = useTransform(springY, [-1, 1], [10 * tiltStrength, -10 * tiltStrength]);
+  const rotateY = useTransform(springX, [-1, 1], [-11 * tiltStrength, 11 * tiltStrength]);
+  const liftY = useTransform(lift, [0, 1], [0, tilt ? -12 : -8]);
+  const liftScale = useTransform(lift, [0, 1], [1, tilt ? 1.04 : 1.028]);
+  const artX = useTransform(springX, [-1, 1], [7 * tiltStrength, -7 * tiltStrength]);
+  const artY = useTransform(springY, [-1, 1], [5 * tiltStrength, -5 * tiltStrength]);
+  const glareX = useTransform(springX, [-1, 1], [22, 78]);
+  const glareY = useTransform(springY, [-1, 1], [18, 82]);
+  const mxRaw = useTransform(springX, [-1, 1], [0, 100]);
+  const myRaw = useTransform(springY, [-1, 1], [0, 100]);
+  const mx = useMotionTemplate`${mxRaw}%`;
+  const my = useMotionTemplate`${myRaw}%`;
+  const glare = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.34), rgba(255,255,255,0.08) 28%, transparent 62%)`;
 
   const handleMove = (e: React.PointerEvent) => {
-    if (!ref.current || e.pointerType === 'touch') return;
+    if (!ref.current || e.pointerType === 'touch' || cameraOff) return;
     const rect = ref.current.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-    glareX.set(((nx + 1) / 2) * 100);
-    glareY.set(((ny + 1) / 2) * 100);
-    if (!tilt) return;
     px.set(nx);
     py.set(ny);
+    hover.set(1);
   };
 
   const reset = () => {
     px.set(0);
     py.set(0);
-    glareX.set(50);
-    glareY.set(50);
+    hover.set(0);
   };
 
+  const activeRing = card.rarity === 'legendary' || card.rarity === 'mythic' || card.rarity === 'iconic';
+  const prismatic = ['rare', 'epic', 'legendary', 'mythic', 'iconic'].includes(card.rarity);
+  const sparks = useMemo(() => {
+    const count = particlesOff ? 0 : Math.min(SPARK_COUNT[card.rarity] ?? 0, size === 'xs' ? 5 : 14);
+    const rng = seededRandom(hashString(card.id));
+    return Array.from({ length: count }).map((_, i) => ({
+      left: 8 + rng() * 84,
+      top: 8 + rng() * 74,
+      size: 1 + rng() * 2.6,
+      delay: rng() * 3.8,
+      duration: 2.6 + rng() * 2.8,
+      drift: -12 - rng() * 26,
+      gold: i % 3 === 0,
+    }));
+  }, [card.id, card.rarity, particlesOff, size]);
+
   const metaEntries = Object.entries(card.meta).slice(0, size === 'xs' || size === 'sm' ? 2 : 4);
-  const isHolo = card.rarity === 'iconic' || card.rarity === 'mythic';
-  const { prefs } = usePrefs();
   const shownPrice = prefs.showValues ? price : undefined;
 
   return (
     <motion.div
       ref={ref}
       onPointerMove={handleMove}
+      onPointerDown={(e) => {
+        if (e.pointerType === 'touch') hover.set(0.55);
+      }}
+      onPointerUp={reset}
+      onPointerCancel={reset}
       onPointerLeave={reset}
       onClick={onClick}
       onKeyDown={(e) => {
@@ -102,117 +156,173 @@ export function CardVisual({
       aria-label={`${card.name}, ${rarity.label}`}
       style={
         {
-          ...(tilt ? { rotateX, rotateY, transformPerspective: 900 } : {}),
-          ...(interactive
-            ? { '--rarity-glow': `color-mix(in srgb, ${rarity.color} 55%, transparent)` }
-            : {}),
+          '--rarity': rarity.color,
+          '--rarity-soft': rarity.colorSoft,
+          '--rarity-deep': `color-mix(in srgb, ${rarity.color} 28%, #05070a)`,
+          '--rarity-glow': `color-mix(in srgb, ${rarity.color} 55%, transparent)`,
+          '--mx': mx,
+          '--my': my,
+          ...(cameraOff ? {} : { rotateX, rotateY, transformPerspective: 1100, y: liftY, scale: liftScale }),
         } as unknown as MotionStyle
       }
-      whileHover={interactive ? { y: -7, scale: 1.025 } : undefined}
       whileTap={interactive ? { scale: 0.978 } : undefined}
       transition={{ type: 'spring', stiffness: 430, damping: 28, mass: 0.7 }}
       className={cx(
-        'rarity-' + card.rarity,
-        'card-sheen group relative isolate aspect-[3/4.15] w-full select-none overflow-hidden rounded-[11px]',
-        'border transition-shadow duration-300',
+        'card-visual',
+        `card-rarity-${card.rarity}`,
+        'group relative isolate aspect-[3/4.15] w-full select-none overflow-hidden rounded-[12px]',
         onClick && 'cursor-pointer focus-ring',
-        interactive && 'hover:shadow-[0_26px_60px_-24px_var(--rarity-glow)]',
-        selected && 'ring-2 ring-white/80 ring-offset-2 ring-offset-[#06070a]',
+        interactive && 'card-interactive',
+        tilt && 'card-feature',
+        selected && 'card-selected ring-2 ring-white/85 ring-offset-2 ring-offset-[#06070a]',
         dimmed && 'opacity-40 saturate-50',
+        still && 'card-still',
+        cameraOff && 'card-no-camera',
         className,
       )}
+      data-rarity={card.rarity}
     >
-      {/* rarity frame */}
-      <div
-        className="pointer-events-none absolute inset-0 rounded-[11px]"
-        style={{
-          borderColor: `color-mix(in srgb, ${rarity.color} 55%, transparent)`,
-          boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.04), 0 0 0 1px color-mix(in srgb, ${rarity.color} 24%, transparent)`,
-        }}
-      />
-
-      {/* artwork */}
-      <div className="card-artwork absolute inset-0">
-        <CardArt card={card} />
-      </div>
-
-      {/* readability gradients */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06080c] via-[#06080c]/50 to-transparent" />
-
-      {isHolo && <div className="holo pointer-events-none absolute inset-0 rounded-[11px]" style={{ opacity: 0.9 }} />}
-
-      {interactive && (
+      {/* metal rim + inner bevel: the physical edge of the card */}
+      <div className="card-metal pointer-events-none absolute inset-0 rounded-[12px]" aria-hidden />
+      <div className="card-inner absolute inset-[2px] overflow-hidden rounded-[9px]">
         <motion.div
-          className="pointer-events-none absolute inset-0 z-[5] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          className="card-artwork absolute inset-[-2.5%]"
+          style={cameraOff ? undefined : { x: artX, y: artY, scale: 1.07 }}
+        >
+          <CardArt card={card} />
+        </motion.div>
+
+        {/* carbon fibre grain, artwork shading and speed texture */}
+        <div className="card-carbon pointer-events-none absolute inset-0 opacity-[0.17]" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,5,9,0.35)_0%,transparent_28%,transparent_52%,rgba(3,5,9,0.9)_100%)]" />
+        {prismatic && <div className="card-speedlines pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden />}
+
+        {/* rarity-specific holographic matter */}
+        {prismatic && <div className="card-holo pointer-events-none absolute inset-0" aria-hidden />}
+        {prismatic && <div className="card-prism pointer-events-none absolute inset-0" aria-hidden />}
+        {card.rarity === 'uncommon' && <div className="card-satin pointer-events-none absolute inset-0" aria-hidden />}
+        {activeRing && <div className="card-energy-ring pointer-events-none absolute inset-0" aria-hidden />}
+        {card.rarity === 'mythic' && <div className="card-cracks pointer-events-none absolute inset-0" aria-hidden />}
+        {card.rarity === 'legendary' && <div className="card-rays pointer-events-none absolute inset-0" aria-hidden />}
+        {card.rarity === 'iconic' && <div className="card-light-column pointer-events-none absolute inset-0" aria-hidden />}
+
+        {/* tactile glare follows the pointer (and lights up on press) */}
+        <motion.div
+          className="card-glare pointer-events-none absolute inset-0 z-[6]"
           style={{ background: glare }}
         />
-      )}
+        <div className="card-sheen pointer-events-none absolute inset-0 z-[7]" aria-hidden />
+        {!flashOff && activeRing && <div className="card-flash pointer-events-none absolute inset-0 z-[8]" aria-hidden />}
 
-      {/* top row */}
-      <div className={cx('relative z-10 flex items-start justify-between gap-1', s.pad, 'pb-0')}>
-        <span
-          className="rounded border px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.1em]"
-          style={{
-            borderColor: `color-mix(in srgb, ${edition.accent} 40%, transparent)`,
-            color: edition.accent,
-            background: 'rgba(6,8,12,0.55)',
-          }}
-        >
-          {edition.short}
-        </span>
-        <div className="flex items-center gap-1">
-          {favorite && <Star className="h-3 w-3 fill-[#ffcc4d] text-[#ffcc4d] drop-shadow" />}
-          {card.rarity === 'iconic' && <Sparkles className="h-3 w-3 text-white" />}
-          <span
-            className="rounded px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.08em] text-white/90"
-            style={{ background: 'rgba(6,8,12,0.6)', boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${rarity.color} 45%, transparent)` }}
-          >
-            {rarity.label}
-          </span>
-        </div>
-      </div>
-
-      {ribbon && (
-        <div className="absolute left-0 top-[26px] z-10 rounded-r bg-racing px-2 py-[3px] font-mono text-[8px] font-bold uppercase tracking-wider text-white shadow-lg">
-          {ribbon}
-        </div>
-      )}
-
-      {/* footer */}
-      <div className={cx('absolute inset-x-0 bottom-0 z-10', s.pad)}>
-        <div className="mb-1 flex items-center gap-1.5">
-          <span className="h-[2px] w-4 rounded-full" style={{ background: rarity.color }} />
-          <span className={cx('font-mono uppercase tracking-[0.16em] text-white/45', s.meta)}>{categoryLabel(card.category)}</span>
-          {quantity && quantity > 1 && (
-            <span className="ml-auto rounded bg-white/15 px-1 font-mono text-[8px] text-white">×{quantity}</span>
-          )}
-        </div>
-        <h3 className={cx('display uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]', s.name)} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-          {card.name}
-        </h3>
-        <p className={cx('mt-0.5 truncate text-white/55', s.sub)}>{card.subtitle}</p>
-
-        {size !== 'xs' && (
-          <div className={cx('mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 border-t border-white/[0.08] pt-1.5', s.meta)}>
-            {metaEntries.map(([label, value]) => (
-              <div key={label} className="flex items-baseline justify-between gap-1">
-                <span className="truncate font-mono uppercase tracking-wider text-white/35">{label}</span>
-                <span className="num truncate text-white/85">{value}</span>
-              </div>
+        {/* floating dust for high rarities, only mounted when the pref allows it */}
+        {sparks.length > 0 && (
+          <div className="card-sparks pointer-events-none absolute inset-0 z-[9]" aria-hidden>
+            {sparks.map((spark, i) => (
+              <span
+                key={i}
+                className="card-spark"
+                style={{
+                  left: `${spark.left}%`,
+                  top: `${spark.top}%`,
+                  width: spark.size,
+                  height: spark.size,
+                  animationDelay: `${spark.delay}s`,
+                  animationDuration: `${spark.duration}s`,
+                  '--spark-drift': `${spark.drift}px`,
+                  background: spark.gold ? '#ffffff' : rarity.color,
+                  boxShadow: `0 0 7px ${rarity.color}`,
+                } as React.CSSProperties}
+              />
             ))}
           </div>
         )}
 
-        {shownPrice !== undefined && (
-          <div className="mt-1.5 flex items-center justify-between">
-            <span className="font-mono text-[7.5px] uppercase tracking-[0.1em] text-white/35">Valeur</span>
-            <span className={cx('num font-semibold', size === 'xs' ? 'text-[9px]' : 'text-[10.5px]')} style={{ color: rarity.color }}>
-              {formatCredits(shownPrice)}
+        {/* top row */}
+        <div className={cx('relative z-10 flex items-start justify-between gap-1', s.pad, 'pb-0')}>
+          <span
+            className="rounded border px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.1em] backdrop-blur-[1px]"
+            style={{
+              borderColor: `color-mix(in srgb, ${edition.accent} 42%, transparent)`,
+              color: edition.accent,
+              background: 'rgba(6,8,12,0.58)',
+            }}
+          >
+            {edition.short}
+          </span>
+          <div className="flex items-center gap-1">
+            {favorite && <Star className="h-3 w-3 fill-[#ffcc4d] text-[#ffcc4d] drop-shadow" />}
+            {card.rarity === 'iconic' && <Sparkles className="h-3 w-3 text-white" />}
+            <span
+              className="rounded px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.08em] text-white/95 backdrop-blur-[1px]"
+              style={{
+                background: 'rgba(6,8,12,0.62)',
+                boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${rarity.color} 52%, transparent)`,
+              }}
+            >
+              {rarity.label}
             </span>
           </div>
+        </div>
+
+        {ribbon && (
+          <div className="absolute left-0 top-[26px] z-10 rounded-r bg-racing px-2 py-[3px] font-mono text-[8px] font-bold uppercase tracking-wider text-white shadow-lg">
+            {ribbon}
+          </div>
         )}
+
+        {/* footer */}
+        <div className={cx('absolute inset-x-0 bottom-0 z-10', s.pad)}>
+          <div className="mb-1 flex items-center gap-1.5">
+            <span className="h-[2px] w-4 rounded-full" style={{ background: rarity.color }} />
+            <span className={cx('font-mono uppercase tracking-[0.16em] text-white/50', s.meta)}>
+              {categoryLabel(card.category)}
+            </span>
+            {quantity && quantity > 1 && (
+              <span className="ml-auto rounded bg-white/15 px-1 font-mono text-[8px] text-white">×{quantity}</span>
+            )}
+          </div>
+          <h3
+            className={cx('display uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]', s.name)}
+            style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+          >
+            {card.name}
+          </h3>
+          <p className={cx('mt-0.5 truncate text-white/60', s.sub)}>{card.subtitle}</p>
+
+          {size !== 'xs' && (
+            <div className={cx('mt-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 border-t border-white/[0.1] pt-1.5', s.meta)}>
+              {metaEntries.map(([label, value]) => (
+                <div key={label} className="flex items-baseline justify-between gap-1">
+                  <span className="truncate font-mono uppercase tracking-wider text-white/40">{label}</span>
+                  <span className="num truncate text-white/90">{value}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {shownPrice !== undefined && (
+            <div className="mt-1.5 flex items-center justify-between">
+              <span className="font-mono text-[7.5px] uppercase tracking-[0.1em] text-white/40">Valeur</span>
+              <span
+                className={cx('num font-semibold', size === 'xs' ? 'text-[9px]' : 'text-[10.5px]')}
+                style={{ color: rarity.color }}
+              >
+                {formatCredits(shownPrice)}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
+      {/* outer edge highlights; separate from the clipping inner surface */}
+      <div className="card-edge pointer-events-none absolute inset-0 rounded-[12px]" aria-hidden />
+      {activeRing && (
+        <div
+          className="pointer-events-none absolute inset-0 rounded-[12px] transition-shadow duration-500 group-hover:shadow-[0_30px_80px_-24px_var(--rarity-glow)]"
+          aria-hidden
+          style={{ boxShadow: `0 24px 54px -26px ${rarity.color}99` }}
+        />
+      )}
     </motion.div>
   );
 }

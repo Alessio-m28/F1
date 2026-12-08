@@ -245,6 +245,16 @@
   .stagger-in > *:nth-child(n + 13) {
     animation: none;
   }
+  /* Long grids reveal on scroll with the compositor instead of launching
+     hundreds of animations at once. Browsers without scroll timelines keep
+     the static fallback above. */
+  @supports (animation-timeline: view()) {
+    .stagger-in > *:nth-child(n + 13) {
+      animation: stagger-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-timeline: view();
+      animation-range: entry 4% entry 34%;
+    }
+  }
   .card-sheen::after {
     content: '';
     position: absolute;
@@ -582,7 +592,568 @@
   animation: screen-shake-hard 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-/* ---- phone tuning ------------------------------------------------------- */
+/* ==========================================================================
+   CARD MATERIAL SYSTEM — a physical object, not a flat rectangle
+   ========================================================================== */
+
+.card-visual {
+  background: #07090d;
+  border: 1px solid color-mix(in srgb, var(--rarity) 42%, #3c434e);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 16px 32px -22px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(0, 0, 0, 0.65);
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    transparent 13%,
+    transparent 82%,
+    rgba(255, 255, 255, 0.09) 100%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.65;
+}
+.card-metal {
+  background:
+    linear-gradient(90deg, #656c77 0%, #1b1f26 11%, #8a929e 21%, #262b33 36%, #4c535e 50%, #171b21 64%, #7e8794 79%, #22262d 90%, #59606a 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 0 12px rgba(0, 0, 0, 0.85);
+}
+.card-metal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  background-image: repeating-linear-gradient(
+    92deg,
+    rgba(255, 255, 255, 0.22) 0 1px,
+    transparent 1px 3px,
+    rgba(0, 0, 0, 0.22) 3px 4px,
+    transparent 4px 7px
+  );
+}
+.card-rarity-common .card-metal {
+  background: linear-gradient(110deg, #747c88, #272c34 24%, #979faa 48%, #2b3038 66%, #646c78);
+}
+.card-rarity-uncommon .card-metal {
+  background: linear-gradient(110deg, #4a8c61, #15261b 22%, #8fd6aa 46%, #1c3525 62%, #4b8963);
+}
+.card-rarity-rare .card-metal {
+  background: linear-gradient(110deg, #3d8bff, #0d1c37 24%, #9ec8ff 48%, #102343 66%, #3877db);
+}
+.card-rarity-epic .card-metal {
+  background: linear-gradient(110deg, #b06bff, #231037 24%, #e0b7ff 48%, #2b1244 66%, #8e4bd9);
+}
+.card-rarity-legendary .card-metal {
+  background: linear-gradient(110deg, #a97c1c, #2a1c03 18%, #ffe08a 44%, #fff4c4 52%, #7e5810 74%, #d8ab3c 90%, #5f430a);
+}
+.card-rarity-mythic .card-metal {
+  background: linear-gradient(110deg, #7d100b, #170302 20%, #ff5a48 46%, #ffd0c8 51%, #5f0b07 70%, #d92216 88%, #3a0503);
+}
+.card-rarity-iconic .card-metal {
+  background: linear-gradient(115deg, #ff6b6b, #ffd166 18%, #6bffb8 36%, #6bb8ff 54%, #c86bff 72%, #ffffff 86%, #ff6b6b);
+}
+.card-edge {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.7),
+    inset 1px 0 0 rgba(255, 255, 255, 0.12),
+    inset -1px 0 0 rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(0, 0, 0, 0.55);
+  z-index: 25;
+}
+.card-carbon {
+  background-image:
+    repeating-linear-gradient(27deg, rgba(255, 255, 255, 0.11) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-27deg, rgba(0, 0, 0, 0.4) 0 1px, transparent 1px 4px);
+  background-size: 7px 7px;
+}
+.card-speedlines {
+  background-image: repeating-linear-gradient(
+    112deg,
+    transparent 0 13px,
+    rgba(255, 255, 255, 0.7) 13px 14px,
+    transparent 14px 30px
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 35%, #000 80%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%, #000 80%, transparent);
+  animation: card-speed-pan 8s linear infinite;
+}
+.card-visual .card-artwork {
+  transition: none !important;
+  will-change: transform;
+}
+.card-glare {
+  opacity: 0;
+  transition: opacity 300ms ease;
+  mix-blend-mode: soft-light;
+}
+.card-interactive:hover .card-glare,
+.card-interactive:active .card-glare,
+.card-interactive:focus-visible .card-glare {
+  opacity: 0.95;
+}
+.card-visual .card-sheen::after {
+  z-index: 7;
+  opacity: 0.75;
+  mix-blend-mode: screen;
+}
+.card-rarity-legendary .card-sheen::after,
+.card-rarity-mythic .card-sheen::after,
+.card-rarity-iconic .card-sheen::after {
+  animation: card-idle-sheen 7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* holographic layers react to --mx / --my, which follow the pointer */
+.card-holo {
+  overflow: hidden;
+  mix-blend-mode: color-dodge;
+  opacity: calc(0.16 * var(--fx-strength, 1));
+}
+.card-holo::before {
+  content: '';
+  position: absolute;
+  inset: -55%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 82, 82, 0.9),
+    rgba(255, 210, 94, 0.85),
+    rgba(100, 255, 190, 0.8),
+    rgba(95, 165, 255, 0.9),
+    rgba(200, 105, 255, 0.9),
+    rgba(255, 82, 82, 0.9)
+  );
+  animation: card-holo-turn 16s linear infinite;
+  filter: blur(12px) saturate(150%);
+}
+.card-prism {
+  background-image:
+    radial-gradient(70% 70% at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.55), transparent 68%),
+    repeating-linear-gradient(
+      112deg,
+      transparent 0 7px,
+      rgba(255, 105, 180, 0.24) 7px 10px,
+      rgba(255, 214, 92, 0.24) 10px 13px,
+      rgba(92, 255, 184, 0.22) 13px 16px,
+      rgba(92, 168, 255, 0.24) 16px 19px,
+      rgba(200, 105, 255, 0.24) 19px 22px,
+      transparent 22px 30px
+    );
+  background-position: center, var(--mx, 50%) var(--my, 50%);
+  background-size: 100% 100%, 100% 100%;
+  mix-blend-mode: soft-light;
+  opacity: calc(0.48 * var(--fx-strength, 1));
+}
+.card-rarity-rare .card-prism {
+  opacity: calc(0.24 * var(--fx-strength, 1));
+}
+.card-rarity-epic .card-prism {
+  opacity: calc(0.36 * var(--fx-strength, 1));
+}
+.card-rarity-legendary .card-holo {
+  opacity: calc(0.2 * var(--fx-strength, 1));
+  filter: sepia(0.55) saturate(1.7) hue-rotate(-18deg);
+}
+.card-rarity-mythic .card-holo {
+  opacity: calc(0.22 * var(--fx-strength, 1));
+  filter: saturate(1.8) hue-rotate(-42deg);
+}
+.card-rarity-iconic .card-holo {
+  opacity: calc(0.32 * var(--fx-strength, 1));
+  filter: saturate(1.9);
+}
+.card-satin {
+  background: linear-gradient(
+    118deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.16) 34%,
+    rgba(129, 255, 172, 0.16) 42%,
+    transparent 58%
+  );
+  background-size: 240% 100%;
+  animation: card-satin-slide 9s ease-in-out infinite;
+  mix-blend-mode: screen;
+  opacity: 0.5;
+}
+
+/* rarity landmarks: animated edges, rays and volumetric light */
+.card-energy-ring {
+  inset: 1px;
+  border-radius: 8px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 18%,
+    var(--rarity) 28%,
+    #ffffff 34%,
+    var(--rarity) 42%,
+    transparent 55% 78%,
+    var(--rarity) 88%,
+    transparent 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: card-border-flow 5.5s linear infinite;
+  opacity: 0.9;
+  z-index: 6;
+  filter: drop-shadow(0 0 4px var(--rarity));
+}
+.card-rarity-iconic .card-energy-ring {
+  animation-duration: 3.6s;
+  filter: drop-shadow(0 0 5px #9ad8ff) drop-shadow(0 0 9px #e2a4ff);
+}
+.card-rays {
+  background: repeating-conic-gradient(
+    from 0deg at 50% 46%,
+    rgba(255, 224, 138, 0.55) 0deg 1.2deg,
+    transparent 1.2deg 8deg
+  );
+  mask-image: radial-gradient(circle at 50% 46%, transparent 18%, black 45%, transparent 76%);
+  -webkit-mask-image: radial-gradient(circle at 50% 46%, transparent 18%, black 45%, transparent 76%);
+  animation: card-rays-turn 42s linear infinite;
+  opacity: 0.22;
+  mix-blend-mode: screen;
+}
+.card-light-column {
+  background: linear-gradient(
+    108deg,
+    transparent 12%,
+    rgba(255, 255, 255, 0.28) 33%,
+    rgba(154, 216, 255, 0.2) 42%,
+    transparent 58%,
+    rgba(226, 164, 255, 0.2) 70%,
+    transparent 88%
+  );
+  background-size: 220% 100%;
+  animation: card-light-cross 6.5s ease-in-out infinite;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+.card-cracks {
+  background:
+    linear-gradient(67deg, transparent 48.7%, rgba(255, 190, 180, 0.85) 49.4%, transparent 50.1%) 12% 8% / 38% 28% no-repeat,
+    linear-gradient(-48deg, transparent 49%, rgba(255, 255, 255, 0.65) 49.7%, transparent 50.4%) 84% 12% / 34% 24% no-repeat,
+    linear-gradient(118deg, transparent 49%, rgba(255, 120, 100, 0.7) 49.8%, transparent 50.6%) 72% 92% / 40% 26% no-repeat,
+    radial-gradient(circle at 50% 42%, transparent 38%, rgba(255, 61, 46, 0.22) 75%, rgba(30, 2, 1, 0.7) 100%);
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  animation: card-mythic-breathe 4.4s ease-in-out infinite;
+}
+.card-flash {
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.85), transparent 68%);
+  mix-blend-mode: screen;
+  animation: card-rare-flash 9s ease-out infinite;
+}
+
+/* floating dust: only while the card is actively inspected on pointer devices */
+.card-sparks {
+  display: none;
+}
+@media (hover: hover) {
+  .card-interactive:hover .card-sparks,
+  .card-interactive:focus-visible .card-sparks {
+    display: block;
+  }
+}
+.card-spark {
+  position: absolute;
+  border-radius: 999px;
+  opacity: 0;
+  animation-name: card-spark-rise;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes card-holo-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes card-border-flow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes card-rays-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes card-light-cross {
+  0%,
+  18% {
+    background-position: 120% 0;
+  }
+  56%,
+  100% {
+    background-position: -60% 0;
+  }
+}
+@keyframes card-satin-slide {
+  0%,
+  100% {
+    background-position: 120% 0;
+  }
+  50% {
+    background-position: -20% 0;
+  }
+}
+@keyframes card-speed-pan {
+  to {
+    background-position: 120px 0;
+  }
+}
+@keyframes card-idle-sheen {
+  0%,
+  62% {
+    transform: translateX(-120%) rotate(8deg);
+  }
+  82%,
+  100% {
+    transform: translateX(120%) rotate(8deg);
+  }
+}
+@keyframes card-rare-flash {
+  0%,
+  88%,
+  100% {
+    opacity: 0;
+  }
+  90% {
+    opacity: 0.28;
+  }
+  93% {
+    opacity: 0;
+  }
+}
+@keyframes card-spark-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.5);
+  }
+  22% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, var(--spark-drift, -22px), 0) scale(1.1);
+  }
+}
+@keyframes card-mythic-breathe {
+  0%,
+  100% {
+    opacity: 0.42;
+    filter: brightness(0.85);
+  }
+  50% {
+    opacity: 0.72;
+    filter: brightness(1.25);
+  }
+}
+
+/* ==========================================================================
+   CINEMATIC UI — route wipes, checkered HUD, event overlays
+   ========================================================================== */
+
+.route-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.11) 0 1px,
+    transparent 1px 4px
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.35;
+}
+.route-timing-tower {
+  background:
+    linear-gradient(180deg, transparent, rgba(225, 6, 0, 0.22) 42%, rgba(255, 122, 90, 0.5) 50%, rgba(225, 6, 0, 0.22) 58%, transparent),
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(255, 255, 255, 0.22) 22px 23px);
+  filter: blur(0.2px);
+}
+.checker-strip {
+  background-image:
+    linear-gradient(45deg, #e9ecf1 25%, transparent 25%, transparent 75%, #e9ecf1 75%),
+    linear-gradient(45deg, #e9ecf1 25%, #0a0c10 25%, #0a0c10 75%, #e9ecf1 75%);
+  background-size: 14px 14px;
+  background-position: 0 0, 7px 7px;
+  opacity: 0.16;
+}
+.ticker-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #47d16c;
+  box-shadow: 0 0 7px rgba(71, 209, 108, 0.9);
+  animation: ticker-pulse 1.6s ease-in-out infinite;
+}
+@keyframes ticker-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* auction tension */
+.auction-ending {
+  animation: auction-tension 1.1s ease-in-out infinite;
+}
+.auction-ending .auction-clock {
+  color: #ff8b82;
+  text-shadow: 0 0 14px rgba(225, 6, 0, 0.55);
+}
+@keyframes auction-tension {
+  0%,
+  100% {
+    border-color: rgba(225, 6, 0, 0.22);
+    box-shadow: 0 0 0 rgba(225, 6, 0, 0);
+  }
+  50% {
+    border-color: rgba(255, 61, 46, 0.55);
+    box-shadow: 0 0 26px -12px rgba(255, 61, 46, 0.85);
+  }
+}
+.bid-flash {
+  animation: bid-flash 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes bid-flash {
+  0% {
+    background: rgba(255, 255, 255, 0.22);
+    transform: scale(1.015);
+  }
+  100% {
+    background: transparent;
+    transform: scale(1);
+  }
+}
+
+/* global motion preferences */
+.reduce-particles .card-sparks,
+.reduce-particles .cinematic-particles {
+  display: none !important;
+}
+.reduce-flash .card-flash,
+.reduce-flash .cinematic-flash {
+  display: none !important;
+}
+.reduce-camera .card-visual:hover,
+.reduce-camera .card-visual:focus-visible {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.1) inset,
+    0 22px 46px -24px var(--rarity-glow);
+}
+.reduce-camera .cinematic-push {
+  transform: none !important;
+}
+.reduce-motion .card-speedlines,
+.reduce-motion .card-energy-ring,
+.reduce-motion .card-rays,
+.reduce-motion .card-light-column,
+.reduce-motion .card-cracks,
+.reduce-motion .card-satin,
+.reduce-motion .card-holo::before,
+.reduce-motion .card-sheen::after,
+.reduce-motion .ticker-dot,
+.reduce-motion .auction-ending {
+  animation: none !important;
+}
+.reduce-motion .card-flash {
+  display: none !important;
+}
+.reduce-motion .card-prism {
+  opacity: calc(0.2 * var(--fx-strength, 1));
+}
+
+/* ==========================================================================
+   INTERFACE POLISH — sporty HUD surfaces and tactile feedback
+   ========================================================================== */
+
+.glass {
+  position: relative;
+  transition: border-color 260ms ease, background-color 260ms ease;
+}
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.13), transparent);
+}
+.section-title-rule {
+  position: relative;
+}
+.section-title-rule::after {
+  content: '';
+  display: block;
+  width: 34px;
+  height: 2px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--color-racing), transparent);
+}
+.stagger-in > * {
+  transform-origin: 50% 100%;
+}
+
+@media (hover: hover) {
+  .glass:hover {
+    border-color: rgba(255, 255, 255, 0.085);
+  }
+}
+
+/* mobile: preserve the card identity, remove the costly loops */
+@media (max-width: 767px) {
+  .card-holo::before,
+  .card-energy-ring,
+  .card-rays,
+  .card-light-column,
+  .card-speedlines,
+  .card-sheen::after {
+    animation: none !important;
+  }
+  .card-visual {
+    will-change: auto;
+  }
+  .card-glare {
+    opacity: 0.35;
+    mix-blend-mode: screen;
+  }
+  .card-prism {
+    opacity: calc(0.28 * var(--fx-strength, 1));
+  }
+  .card-rarity-rare .card-prism {
+    opacity: calc(0.18 * var(--fx-strength, 1));
+  }
+  .card-rarity-iconic .card-prism {
+    opacity: calc(0.4 * var(--fx-strength, 1));
+  }
+  .card-visual:active .card-glare {
+    opacity: 0.9;
+  }
+  .card-visual:active {
+    transform: scale(0.985);
+  }
+}
+
+/* phone tuning ----------------------------------------------------------- */
 
 @media (max-width: 767px) {
   /* iOS zooms the page when a focused field is smaller than 16px. */

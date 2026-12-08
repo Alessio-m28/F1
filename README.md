@@ -6,6 +6,17 @@ Interface sombre premium, cartes à collectionner, photos Wikimedia Commons et i
 
 **Stack** : React 18 · TypeScript · Vite 6 · Tailwind CSS 4 · Framer Motion · Recharts · IndexedDB · PeerJS
 
+## Expérience visuelle
+
+Les cartes sont des objets multi-couches : cadre métallique, grain carbone, profondeur 3D au survol ou au toucher,
+foil prismatique réactif et identité propre à chaque rareté (satiné, anneau d’énergie, failles mythiques, lumière
+iconique). Les ouvertures de boosters ajoutent bandes cinéma, signature sonore et quatre chorégraphies de révélation ;
+les achats, enchères remportées et échanges conclus ont leur propre cérémonie.
+
+Tout est réglable dans **Paramètres** : réduction des animations, des particules, des flashs et des mouvements de
+caméra. Les préférences système `prefers-reduced-motion` sont respectées, et les longues grilles révèlent leurs cartes
+au défilement plutôt que de lancer toutes les animations simultanément.
+
 ---
 
 ## Démarrage rapide

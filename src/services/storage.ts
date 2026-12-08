@@ -117,6 +117,12 @@ export async function clearSave(): Promise<void> {
 
 export interface Prefs {
   reduceMotion: boolean;
+  /** Disables decorative particle fields (boosters, cards, celebrations). */
+  reduceParticles: boolean;
+  /** Disables full-screen flashes and hard brightness hits. */
+  reduceFlash: boolean;
+  /** Slows down or removes camera-like push-ins, zooms and parallax. */
+  reduceCamera: boolean;
   holoIntensity: number;
   confirmPurchases: boolean;
   showValues: boolean;
@@ -128,12 +134,15 @@ export interface Prefs {
 
 export const DEFAULT_PREFS: Prefs = {
   reduceMotion: false,
+  reduceParticles: false,
+  reduceFlash: false,
+  reduceCamera: false,
   holoIntensity: 1,
   confirmPurchases: true,
   showValues: true,
   defaultSort: 'rarity',
   collectionView: 'grid',
-  version: 2,
+  version: 3,
 };
 
 export function loadPrefs(): Prefs {
@@ -142,6 +151,12 @@ export function loadPrefs(): Prefs {
   const merged: Prefs = { ...DEFAULT_PREFS, ...(parsed ?? {}) };
   // v2: the collection now opens on the rarest cards first.
   if ((parsed?.version ?? 1) < 2 && merged.defaultSort === 'recent') merged.defaultSort = 'rarity';
+  // v3: the effects toggles arrived. Older saves simply inherit the defaults.
+  if ((parsed?.version ?? 1) < 3) {
+    merged.reduceParticles = merged.reduceParticles ?? false;
+    merged.reduceFlash = merged.reduceFlash ?? false;
+    merged.reduceCamera = merged.reduceCamera ?? false;
+  }
   merged.version = DEFAULT_PREFS.version;
   return merged;
 }

@@ -1,11 +1,13 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { BadgeCheck, Coins, Search, ShoppingBag, Tag, Timer, X } from 'lucide-react';
 import { CARD_BY_ID, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { CategoryKey, RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { MomentOverlay, type Moment } from '../components/Cinematic';
 import { SellCardModal } from '../components/SellCardModal';
 import { Badge, Button, EmptyState, Field, Modal, Panel, inputClass, selectClass, useToast, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
@@ -28,6 +30,8 @@ export default function MarketPage() {
   const [team, setTeam] = useState('all');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const closeMoment = useCallback(() => setMoment(null), []);
   const [sort, setSort] = useState<SortKey>('recent');
   const [visible, setVisible] = useState(48);
   const [sellOpen, setSellOpen] = useState(false);
@@ -80,6 +84,19 @@ export default function MarketPage() {
   const activeBuy = buyId ? state.listings.find((l) => l.id === buyId) : undefined;
   const buyCard = activeBuy ? CARD_BY_ID.get(activeBuy.cardId) : undefined;
 
+  const celebrate = (cardId: string, price: number, seller: string) => {
+    const card = CARD_BY_ID.get(cardId);
+    if (!card) return;
+    setMoment({
+      tone: 'buy',
+      kicker: 'Transaction confirmée',
+      title: card.name,
+      description: `La carte quitte l'annonce de ${seller} et rejoint immédiatement votre collection.`,
+      cards: [card],
+      value: formatCredits(price),
+    });
+  };
+
   const buy = (id?: string) => {
     const target = id ? state.listings.find((l) => l.id === id) : activeBuy;
     if (!target) return;
@@ -90,6 +107,7 @@ export default function MarketPage() {
         return;
       }
       push({ tone: 'success', title: 'Carte achetée', description: `${CARD_BY_ID.get(target.cardId)?.name ?? 'Carte'} a rejoint votre collection.` });
+      celebrate(target.cardId, target.price, target.sellerName);
       setBuyId(null);
       return;
     }
@@ -98,6 +116,7 @@ export default function MarketPage() {
       push({ tone: 'error', title: 'Achat impossible', description: result.error });
       return;
     }
+    celebrate(target.cardId, target.price, target.sellerName);
     push({
       tone: 'success',
       title: 'Carte achetée',
@@ -238,15 +257,26 @@ export default function MarketPage() {
             </Panel>
           ) : (
             <>
-              <div className="stagger-in grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-                {listings.slice(0, visible).map(({ listing, card }) => (
-                  <div key={listing.id} className="glass group overflow-hidden rounded-xl p-2">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+                <AnimatePresence initial={false}>
+                {listings.slice(0, visible).map(({ listing, card }, cardIndex) => (
+                  <motion.div
+                    key={listing.id}
+                    layout
+                    initial={{ opacity: 0, y: 20, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -14, scale: 0.9, rotateZ: -1.5 }}
+                    transition={{ delay: Math.min(cardIndex * 0.025, 0.32), type: 'spring', stiffness: 300, damping: 28 }}
+                    className="glass group relative overflow-hidden rounded-xl p-2"
+                  >
                     <Link to={`/card/${card.id}`} className="focus-ring block">
                       <CardVisual card={card} size="sm" price={priceOf(card, ctx)} />
                     </Link>
                     <div className="mt-2 px-0.5">
                       <div className="flex items-baseline justify-between gap-1">
-                        <span className="num text-[14px] font-semibold text-white">{formatCredits(listing.price)}</span>
+                        <span className="num text-[14px] font-semibold text-white">
+                          <AnimatedNumber value={listing.price} format={(next) => formatCredits(next)} duration={520} />
+                        </span>
                         {listing.price < priceOf(card, ctx) * 0.9 && <Badge tone="green">Affaire</Badge>}
                       </div>
                       <p className="mt-1 flex items-center gap-1 truncate font-mono text-[8.5px] uppercase tracking-wider text-[#6f7887]">
@@ -270,8 +300,9 @@ export default function MarketPage() {
                         </Button>
                       )}
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
+                </AnimatePresence>
               </div>
               {listings.length > visible && (
                 <div className="mt-5 flex justify-center">
@@ -385,6 +416,7 @@ export default function MarketPage() {
           </div>
         )}
       </Modal>
+      <MomentOverlay moment={moment} onClose={closeMoment} />
     </div>
   );
 }

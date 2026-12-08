@@ -161,6 +161,62 @@ export function playFlip(): void {
   osc.stop(now + 0.13);
 }
 
+/** Signature layer for legendary and above: warmth for gold, tension for mythic. */
+export function playRaritySignature(order: number): void {
+  const c = audio();
+  if (!c || order < 4) return;
+  const now = c.currentTime;
+  const mythic = order >= 5;
+  const root = mythic ? 55 : 65.41;
+
+  // Low body that gives the pull weight without rattling phone speakers.
+  const body = c.createOscillator();
+  const bodyGain = c.createGain();
+  body.type = mythic ? 'sawtooth' : 'sine';
+  body.frequency.setValueAtTime(mythic ? 110 : 130.81, now);
+  body.frequency.exponentialRampToValueAtTime(root, now + 0.9);
+  bodyGain.gain.setValueAtTime(0.0001, now);
+  bodyGain.gain.exponentialRampToValueAtTime(mythic ? 0.10 : 0.065, now + 0.05);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+  body.connect(bodyGain).connect(c.destination);
+  body.start(now);
+  body.stop(now + 1.65);
+
+  // A rising fifth, then an octave for the rarest tier.
+  const notes = mythic ? [220, 277.18, 329.63, 440, 659.25] : [261.63, 329.63, 392, 523.25];
+  notes.forEach((frequency, i) => {
+    const at = now + 0.08 + i * 0.085;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = i === notes.length - 1 ? 'triangle' : 'sine';
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.04, at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.15);
+    osc.connect(gain).connect(c.destination);
+    osc.start(at);
+    osc.stop(at + 1.2);
+  });
+
+  if (mythic) {
+    // Controlled sub impact; no harsh transient, so it stays pleasant on repeat.
+    const sub = c.createOscillator();
+    const subGain = c.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(72, now);
+    sub.frequency.exponentialRampToValueAtTime(34, now + 0.6);
+    subGain.gain.setValueAtTime(0.0001, now);
+    subGain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
+    subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+    sub.connect(subGain).connect(c.destination);
+    sub.start(now);
+    sub.stop(now + 0.8);
+    noiseHit(c, 0.65, 5200, 0.018, 'highpass', 0.5);
+  } else {
+    noiseHit(c, 0.5, 6800, 0.012, 'highpass', 0.6);
+  }
+}
+
 /** Soft arpeggio, longer for the rarest pulls (rarity order 0..6). */
 export function playReveal(order: number): void {
   const c = audio();

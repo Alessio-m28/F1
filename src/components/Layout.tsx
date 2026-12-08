@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring, type Variants } from 'framer-motion';
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -25,9 +25,53 @@ import { APP_VERSION } from '../data/changelog';
 import { PACK_TIMER } from '../data/packs';
 import { msUntilNextPack } from '../services/packs';
 import { useGame, useNow } from '../hooks/useGame';
+import { usePrefs } from '../hooks/prefs';
 import { formatCredits, formatDuration } from '../utils/format';
 import { AnimatedNumber } from './motion';
 import { ProgressBar, cx } from './ui';
+
+const ROUTE_ACCENT: Record<string, string> = {
+  collection: '#3d8bff',
+  market: '#47d16c',
+  auctions: '#ffcc4d',
+  trading: '#b06bff',
+  packs: '#e10600',
+  paddock: '#ff7a3d',
+  stats: '#8dbcff',
+  catalog: '#c8ced8',
+};
+
+/** Each section enters with its own camera move, not a global copy-paste fade. */
+const PAGE_VARIANTS: Record<string, Variants> = {
+  home: {
+    hidden: { opacity: 0, y: 22, scale: 0.992 },
+    show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } },
+  },
+  collection: {
+    hidden: { opacity: 0, x: 26 },
+    show: { opacity: 1, x: 0, transition: { duration: 0.36, ease: [0.16, 1, 0.3, 1] } },
+  },
+  market: {
+    hidden: { opacity: 0, scale: 0.978, y: 10 },
+    show: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.34, ease: [0.16, 1, 0.3, 1] } },
+  },
+  auctions: {
+    hidden: { opacity: 0, x: 18, rotateX: 3 },
+    show: { opacity: 1, x: 0, rotateX: 0, transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } },
+  },
+  trading: {
+    hidden: { opacity: 0, x: -22 },
+    show: { opacity: 1, x: 0, transition: { duration: 0.38, ease: [0.16, 1, 0.3, 1] } },
+  },
+  packs: {
+    hidden: { opacity: 0, y: 28, scale: 0.985 },
+    show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1] } },
+  },
+  default: {
+    hidden: { opacity: 0, y: 14 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } },
+  },
+};
 
 const NAV = [
   { to: '/', label: 'Accueil', icon: Home, end: true },
@@ -140,6 +184,11 @@ export function Layout() {
   const { pathname } = useLocation();
   const outlet = useOutlet();
   const reduceMotion = useReducedMotion();
+  const { prefs } = usePrefs();
+  const motionOff = Boolean(reduceMotion || prefs.reduceMotion);
+  const section = pathname.split('/')[1] || 'home';
+  const routeVariant = PAGE_VARIANTS[section] ? section : 'default';
+  const routeAccent = ROUTE_ACCENT[section] ?? '#e10600';
   const moreActive = MORE_NAV.some((item) => pathname === item.to);
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState('');
@@ -239,19 +288,45 @@ export function Layout() {
           transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
         />
       </AnimatePresence>
-      {!reduceMotion && (
+      {!motionOff && (
         <motion.div
           key={`wipe-${pathname}`}
-          className="pointer-events-none fixed inset-y-0 z-[45] w-[38vw] -skew-x-12"
+          className="pointer-events-none fixed inset-y-0 z-[45] w-[42vw] -skew-x-12 overflow-hidden"
           style={{
-            left: '-55vw',
-            background:
-              'linear-gradient(90deg, transparent 0%, rgba(225,6,0,0.08) 34%, rgba(255,104,77,0.22) 50%, rgba(225,6,0,0.08) 66%, transparent 100%)',
+            left: '-58vw',
+            background: `linear-gradient(90deg, transparent 0%, ${routeAccent}12 30%, ${routeAccent}38 48%, ${routeAccent}12 66%, transparent 100%)`,
           }}
-          initial={{ x: 0 }}
-          animate={{ x: '155vw' }}
-          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-        />
+          initial={{ x: 0, opacity: 0.9 }}
+          animate={{ x: '165vw', opacity: 0 }}
+          transition={{ duration: 0.68, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <span className="route-timing-tower absolute inset-y-0 left-1/2 w-10 -translate-x-1/2" />
+          <span className="route-scanlines absolute inset-0" />
+        </motion.div>
+      )}
+      {!motionOff && (
+        <motion.div
+          key={`sector-${pathname}`}
+          className="pointer-events-none fixed left-1/2 top-[4.25rem] z-[70] hidden -translate-x-1/2 items-center gap-1.5 sm:flex"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: [0, 1, 1, 0], y: 0 }}
+          transition={{ duration: 0.8, times: [0, 0.18, 0.62, 1], ease: 'easeOut' }}
+          aria-hidden
+        >
+          <span className="font-mono text-[7.5px] uppercase tracking-[0.24em]" style={{ color: routeAccent }}>
+            {section === 'home' ? 'PIT LANE' : section.toUpperCase()}
+          </span>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <motion.span
+              key={i}
+              className="h-[2px] w-4 rounded-full"
+              style={{ background: routeAccent }}
+              initial={{ scaleX: 0, opacity: 0.25 }}
+              animate={{ scaleX: [0, 1, 1], opacity: [0.25, 1, 0.28] }}
+              transition={{ duration: 0.55, delay: i * 0.045, ease: [0.22, 1, 0.36, 1] }}
+            />
+          ))}
+        </motion.div>
       )}
       <div className="relative z-[2] flex min-h-dvh">
         {/* desktop sidebar */}
@@ -296,7 +371,7 @@ export function Layout() {
             </div>
             <motion.div
               className="absolute inset-x-0 bottom-[-1px] h-[2px] origin-left bg-gradient-to-r from-racing via-[#ff684d] to-[#ffb4ad]/50"
-              style={{ scaleX: reduceMotion ? scrollYProgress : smoothProgress }}
+              style={{ scaleX: motionOff ? scrollYProgress : smoothProgress }}
               aria-hidden
             />
           </header>
@@ -306,9 +381,11 @@ export function Layout() {
                 waiting for the previous one, keeping navigation snappy. */}
             <motion.div
               key={pathname}
-              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reduceMotion ? 0.15 : 0.26, ease: [0.16, 1, 0.3, 1] }}
+              initial={motionOff ? { opacity: 0 } : 'hidden'}
+              animate={motionOff ? { opacity: 1 } : 'show'}
+              variants={motionOff ? undefined : PAGE_VARIANTS[routeVariant]}
+              transition={{ duration: motionOff ? 0.15 : 0.34, ease: [0.16, 1, 0.3, 1] }}
+              style={motionOff || section !== 'auctions' ? undefined : { transformPerspective: 1200 }}
             >
               {outlet}
             </motion.div>
@@ -560,16 +637,25 @@ export function PageHeader({
   className?: string;
 }) {
   const showEyebrow = Boolean(eyebrow && eyebrow.trim().toLowerCase() !== title.trim().toLowerCase());
+  const { pathname } = useLocation();
+  const accent = ROUTE_ACCENT[pathname.split('/')[1] || 'home'] ?? '#e10600';
   return (
     <div className={cx('mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between', className)}>
       <div className="min-w-0">
         {showEyebrow && (
           <motion.p
-            className="eyebrow mb-2"
+            className="eyebrow mb-2 flex items-center gap-2"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
           >
+            <motion.span
+              className="inline-block h-[2px] rounded-full"
+              style={{ background: accent }}
+              initial={{ width: 0 }}
+              animate={{ width: 18 }}
+              transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+            />
             {eyebrow}
           </motion.p>
         )}

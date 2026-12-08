@@ -46,8 +46,12 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('reduce-motion', prefs.reduceMotion);
+    root.classList.toggle('reduce-particles', prefs.reduceParticles);
+    root.classList.toggle('reduce-flash', prefs.reduceFlash);
+    root.classList.toggle('reduce-camera', prefs.reduceCamera);
     root.style.setProperty('--holo-opacity', String(prefs.reduceMotion ? 0.12 : 0.34 * prefs.holoIntensity));
-  }, [prefs.reduceMotion, prefs.holoIntensity]);
+    root.style.setProperty('--fx-strength', String(prefs.reduceMotion ? 0.25 : prefs.holoIntensity));
+  }, [prefs.reduceMotion, prefs.reduceParticles, prefs.reduceFlash, prefs.reduceCamera, prefs.holoIntensity]);
 
   const value = useMemo(() => ({ prefs, setPrefs, resetPrefs }), [prefs, setPrefs, resetPrefs]);
   return <PrefsCtx.Provider value={value}>{children}</PrefsCtx.Provider>;
