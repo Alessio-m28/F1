@@ -28,6 +28,17 @@ const RARITY_HEADLINE: Record<string, string> = {
   iconic: 'ICONIQUE',
 };
 
+/** Longer, more insistent haptic patterns for the rarer pulls. */
+const RARITY_HAPTICS: Record<string, number | number[]> = {
+  common: 10,
+  uncommon: 12,
+  rare: [10, 30, 18],
+  epic: [12, 35, 20, 35, 26],
+  legendary: [16, 45, 22, 45, 30],
+  mythic: [20, 55, 24, 55, 24, 55, 40],
+  iconic: [24, 60, 28, 60, 28, 60, 60],
+};
+
 /**
  * Booster opening ceremony.
  *
@@ -80,7 +91,8 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   }, []);
 
   useEffect(() => {
-    if (phase === 'reveal') vibrate(12);
+    if (phase !== 'reveal' || !active) return;
+    vibrate(RARITY_HAPTICS[active.rarity] ?? 12);
     // The reveal changes with each card, so the pulse fires card by card.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, index]);
@@ -122,7 +134,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
     setIndex(0);
     setStatsOpen(isBigPull(result.data[0]));
     setPhase('charging');
-    vibrate([18, 35, 26]);
+    vibrate([22, 40, 30, 40, 60]);
     clearTimers();
     timers.current.push(window.setTimeout(() => setPhase('burst'), 1700));
     timers.current.push(window.setTimeout(() => setPhase('reveal'), 2750));
@@ -147,7 +159,9 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
     <motion.div
       className={cx(
         'fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/96 backdrop-blur-md',
-        phase === 'burst' && !reduce && 'animate-screen-shake',
+        phase === 'burst' &&
+          !reduce &&
+          (bestCard && rarityAtLeast(bestCard.rarity, 'legendary') ? 'animate-screen-shake-hard' : 'animate-screen-shake'),
       )}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -264,6 +278,47 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 })}
               </div>
 
+              {/* anticipation: the best pull's colour leaks out before the tear */}
+              <motion.div
+                className="pointer-events-none absolute bottom-[-40px] h-[520px] w-[210px]"
+                style={{
+                  background: `linear-gradient(to top, ${lightColor}00 0%, ${lightColor}66 55%, ${lightColor}00 100%)`,
+                  filter: 'blur(22px)',
+                }}
+                initial={{ opacity: 0, scaleY: 0.25 }}
+                animate={{ opacity: [0, 0.5, 0.95], scaleY: [0.25, 0.65, 1] }}
+                transition={{ duration: 1.7, times: [0, 0.55, 1], ease: 'easeIn' }}
+              />
+              <motion.div
+                className="pointer-events-none absolute h-[260px] w-[260px] rounded-full"
+                style={{ background: `radial-gradient(circle, ${lightColor}55, transparent 68%)` }}
+                initial={{ opacity: 0.1, scale: 0.6 }}
+                animate={{ opacity: [0.15, 0.55, 0.9], scale: [0.7, 1.05, 1.35] }}
+                transition={{ duration: 1.7, ease: 'easeIn' }}
+              />
+              <div className="pointer-events-none absolute inset-0">
+                {Array.from({ length: 16 }).map((_, i) => {
+                  const angle = (i / 16) * Math.PI * 2;
+                  return (
+                    <motion.span
+                      key={`streak-${i}`}
+                      className="absolute left-1/2 top-1/2 h-[2px] origin-left rounded-full"
+                      style={{
+                        background: `linear-gradient(90deg, ${lightColor}, transparent)`,
+                        width: 46 + (i % 5) * 18,
+                      }}
+                      initial={{ rotate: (angle * 180) / Math.PI, x: 58, opacity: 0 }}
+                      animate={{
+                        rotate: (angle * 180) / Math.PI,
+                        x: [58, 150, 58],
+                        opacity: [0, 0.55, 0],
+                      }}
+                      transition={{ duration: 1.3, delay: i * 0.05, repeat: Infinity, ease: 'easeInOut' }}
+                    />
+                  );
+                })}
+              </div>
+
               <motion.div
                 className="relative w-[240px]"
                 animate={
@@ -300,6 +355,31 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                       transition={{ duration: 1.5, delay: i * 0.12, ease: 'easeOut' }}
                     />
                   ))}
+                  {/* torn wrapper shards */}
+                  {Array.from({ length: 14 }).map((_, i) => {
+                    const angle = (i / 14) * Math.PI * 2 + 0.2;
+                    const distance = 150 + (i % 5) * 42;
+                    return (
+                      <motion.span
+                        key={`shard-${i}`}
+                        className="pointer-events-none absolute left-1/2 top-1/2"
+                        style={{
+                          width: 10 + (i % 3) * 4,
+                          height: 3 + (i % 4) * 2,
+                          background: i % 4 === 0 ? '#ffffff' : pack.accent,
+                          borderRadius: 1,
+                        }}
+                        initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }}
+                        animate={{
+                          x: Math.cos(angle) * distance,
+                          y: Math.sin(angle) * distance,
+                          opacity: 0,
+                          rotate: 220 + i * 30,
+                        }}
+                        transition={{ duration: 0.9 + (i % 3) * 0.15, ease: 'easeOut' }}
+                      />
+                    );
+                  })}
                   {/* the wrapper tears in two */}
                   <motion.div
                     className="pointer-events-none absolute top-1/2 w-[240px] overflow-hidden"
@@ -327,6 +407,41 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
           {phase === 'reveal' && active && (
             <motion.div key={`reveal-${index}`} className="relative flex w-full max-w-[330px] flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <RevealBackdrop rarity={active.rarity} seed={active.id} />
+              {rarityAtLeast(active.rarity, 'legendary') && (
+                <motion.div
+                  className="pointer-events-none fixed inset-0 z-[11]"
+                  style={{
+                    background: `radial-gradient(circle at 50% 45%, ${RARITIES[active.rarity].color}88, transparent 70%)`,
+                  }}
+                  initial={{ opacity: 0.55 }}
+                  animate={{ opacity: 0 }}
+                  transition={{ duration: 0.9, ease: 'easeOut' }}
+                />
+              )}
+              {!reduce && rarityAtLeast(active.rarity, 'mythic') && (
+                <div className="pointer-events-none fixed inset-0 z-[12] overflow-hidden">
+                  {Array.from({ length: 24 }).map((_, i) => {
+                    const colors = ['#ffd166', '#ff6b6b', '#6bb8ff', '#6bffb8', '#c86bff', '#ffffff'];
+                    return (
+                      <motion.span
+                        key={`confetti-${i}`}
+                        className="absolute"
+                        style={{
+                          left: `${(i * 37) % 100}%`,
+                          top: '-6%',
+                          width: 6 + (i % 3) * 3,
+                          height: 10 + (i % 4) * 4,
+                          borderRadius: 2,
+                          background: colors[i % colors.length],
+                        }}
+                        initial={{ y: 0, rotate: 0, opacity: 0 }}
+                        animate={{ y: '112vh', rotate: 380 + i * 40, opacity: [0, 1, 1, 0] }}
+                        transition={{ duration: 2.8 + (i % 5) * 0.25, delay: (i % 9) * 0.09, ease: 'linear' }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
 
               <AnimatePresence mode="wait">
                 {statsOpen ? (
@@ -345,19 +460,77 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                   >
                     <motion.div
                       className="relative w-[228px] sm:w-[252px]"
-                      initial={{ opacity: 0, scale: 0.72, rotateY: 70, y: 24 }}
-                      animate={{ opacity: 1, scale: 1, rotateY: 0, y: 0 }}
-                      transition={{ type: 'spring', stiffness: 190, damping: 19, mass: 0.9 }}
+                      initial={{ opacity: 0, scale: 0.68, rotateY: 80, rotateZ: -4, y: 30 }}
+                      animate={{ opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, y: 0 }}
+                      transition={{ type: 'spring', stiffness: 180, damping: 17, mass: 0.85 }}
                       style={{ transformPerspective: 1200 }}
                     >
+                      <motion.div
+                        className="pointer-events-none absolute -inset-3 rounded-2xl"
+                        style={{ boxShadow: `0 0 70px 6px ${RARITIES[active.rarity].color}55` }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: [0, 0.95, 0.4] }}
+                        transition={{ duration: 1.5, delay: 0.1, ease: 'easeOut' }}
+                      />
+                      <motion.span
+                        className="display pointer-events-none absolute left-1/2 top-1/2 select-none whitespace-nowrap text-[44px] uppercase leading-none tracking-[0.04em]"
+                        style={{
+                          color: RARITIES[active.rarity].color,
+                          textShadow: `0 0 40px ${RARITIES[active.rarity].color}66`,
+                          transform: 'translate(-50%, -50%) rotate(-8deg)',
+                        }}
+                        initial={{ opacity: 0, scale: 1.5 }}
+                        animate={{ opacity: 0.1, scale: 1 }}
+                        transition={{ duration: 0.8, ease: 'easeOut' }}
+                      >
+                        {RARITIES[active.rarity].label}
+                      </motion.span>
+
                       <CardVisual card={active} size="md" price={priceOf(active, ctx)} tilt />
+
+                      {!reduce && (
+                        <motion.div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
+                          <motion.span
+                            className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent"
+                            initial={{ x: '-160%' }}
+                            animate={{ x: '360%' }}
+                            transition={{ duration: 0.9, delay: 0.45, ease: 'easeInOut' }}
+                          />
+                        </motion.div>
+                      )}
+
+                      {!reduce && rarityAtLeast(active.rarity, 'epic') && (
+                        <div className="pointer-events-none absolute inset-0">
+                          {Array.from({ length: 12 }).map((_, i) => (
+                            <motion.span
+                              key={`spark-${i}`}
+                              className="absolute h-1 w-1 rounded-full"
+                              style={{
+                                left: `${6 + ((i * 41) % 88)}%`,
+                                top: `${10 + ((i * 29) % 80)}%`,
+                                background: i % 3 === 0 ? '#ffffff' : RARITIES[active.rarity].color,
+                                boxShadow: `0 0 8px ${RARITIES[active.rarity].color}`,
+                              }}
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: [0, 1, 0], y: -18 - (i % 4) * 14 }}
+                              transition={{
+                                duration: 1.4 + (i % 3) * 0.35,
+                                delay: 0.35 + (i % 6) * 0.12,
+                                repeat: Infinity,
+                                repeatDelay: 0.5,
+                                ease: 'easeOut',
+                              }}
+                            />
+                          ))}
+                        </div>
+                      )}
                     </motion.div>
 
                     <motion.div
                       className="mt-5 text-center"
-                      initial={{ opacity: 0, y: 14 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.25 }}
+                      initial={{ opacity: 0, y: 18, scale: 1.12, filter: 'blur(6px)' }}
+                      animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                      transition={{ delay: 0.32, type: 'spring', stiffness: 240, damping: 22 }}
                     >
                       <p
                         className="font-mono text-[9.5px] uppercase tracking-[0.32em]"

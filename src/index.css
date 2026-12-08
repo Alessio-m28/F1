@@ -400,6 +400,30 @@
     transform: translate3d(-1px, 1px, 0);
   }
 }
+@keyframes screen-shake-hard {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+  12% {
+    transform: translate3d(-11px, 4px, 0) rotate(-0.45deg);
+  }
+  24% {
+    transform: translate3d(9px, -5px, 0) rotate(0.4deg);
+  }
+  38% {
+    transform: translate3d(-7px, 3px, 0) rotate(-0.2deg);
+  }
+  54% {
+    transform: translate3d(6px, -2px, 0);
+  }
+  70% {
+    transform: translate3d(-4px, 2px, 0);
+  }
+  86% {
+    transform: translate3d(2px, -1px, 0);
+  }
+}
 @keyframes pulse-ring {
   0% {
     box-shadow: 0 0 0 0 rgba(225, 6, 0, 0.45);
@@ -436,6 +460,9 @@
 .animate-screen-shake {
   animation: screen-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
+.animate-screen-shake-hard {
+  animation: screen-shake-hard 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
 
 /* ---- phone tuning ------------------------------------------------------- */
 
@@ -468,6 +495,7 @@
   .animate-float,
   .animate-pulse-ring,
   .animate-screen-shake,
+  .animate-screen-shake-hard,
   .sheen::after,
   .app-bg::before,
   .stagger-in > * {
@@ -485,6 +513,7 @@
 .reduce-motion .animate-float,
 .reduce-motion .animate-pulse-ring,
 .reduce-motion .animate-screen-shake,
+.reduce-motion .animate-screen-shake-hard,
 .reduce-motion .app-bg::before,
 .reduce-motion .stagger-in > * {
   animation: none !important;
