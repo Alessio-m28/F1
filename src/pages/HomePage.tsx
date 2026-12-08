@@ -25,7 +25,7 @@ import { PageHeader } from '../components/Layout';
 import { PackTimerCard } from '../components/PackTimer';
 import { CardVisual } from '../components/CardVisual';
 import { Badge, EmptyState, Panel, ProgressBar, btnClass, cx } from '../components/ui';
-import { AnimatedNumber } from '../components/motion';
+import { AnimatedNumber, DUR, EASE, StaggerGroup, StaggerItem } from '../components/motion';
 import { formatCredits, formatNumber, formatPct, timeAgo } from '../utils/format';
 
 export default function HomePage() {
@@ -142,36 +142,44 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <MiniStat
-                icon={<Coins className="h-3.5 w-3.5" />}
-                label="Portefeuille"
-                value={state.credits}
-                format={(next) => formatCredits(next)}
-                to="/market"
-              />
-              <MiniStat
-                icon={<Package className="h-3.5 w-3.5" />}
-                label="Boosters"
-                value={state.packs.available}
-                format={(next) => `${Math.round(next)} / 20`}
-                to="/packs"
-              />
-              <MiniStat
-                icon={<Layers className="h-3.5 w-3.5" />}
-                label="Uniques"
-                value={stats.unique}
-                format={(next) => formatNumber(next)}
-                to="/collection"
-              />
-              <MiniStat
-                icon={<Star className="h-3.5 w-3.5" />}
-                label="Favoris"
-                value={state.collection.filter((c) => c.favorite).length}
-                format={(next) => formatNumber(next)}
-                to="/collection"
-              />
-            </div>
+            <StaggerGroup className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" delay={0.1} stagger={0.05}>
+              <StaggerItem>
+                <MiniStat
+                  icon={<Coins className="h-3.5 w-3.5" />}
+                  label="Portefeuille"
+                  value={state.credits}
+                  format={(next) => formatCredits(next)}
+                  to="/market"
+                />
+              </StaggerItem>
+              <StaggerItem>
+                <MiniStat
+                  icon={<Package className="h-3.5 w-3.5" />}
+                  label="Boosters"
+                  value={state.packs.available}
+                  format={(next) => `${Math.round(next)} / 20`}
+                  to="/packs"
+                />
+              </StaggerItem>
+              <StaggerItem>
+                <MiniStat
+                  icon={<Layers className="h-3.5 w-3.5" />}
+                  label="Uniques"
+                  value={stats.unique}
+                  format={(next) => formatNumber(next)}
+                  to="/collection"
+                />
+              </StaggerItem>
+              <StaggerItem>
+                <MiniStat
+                  icon={<Star className="h-3.5 w-3.5" />}
+                  label="Favoris"
+                  value={state.collection.filter((c) => c.favorite).length}
+                  format={(next) => formatNumber(next)}
+                  to="/collection"
+                />
+              </StaggerItem>
+            </StaggerGroup>
           </section>
 
           <div className="grid gap-4 sm:grid-cols-3">
@@ -191,8 +199,15 @@ export default function HomePage() {
                     Aucune transaction encore enregistrée. Le marché démarre avec vous.
                   </p>
                 )}
-                {activity.map((event) => (
-                  <div key={event.id} className="flex items-start gap-3 px-4 py-2.5">
+                {activity.map((event, index) => (
+                  <motion.div
+                    key={event.id}
+                    className="flex items-start gap-3 px-4 py-2.5"
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: DUR.base, ease: EASE.out, delay: Math.min(0.06 + index * 0.035, 0.32) }}
+                    whileHover={{ backgroundColor: 'rgba(255,255,255,0.028)' }}
+                  >
                     <span
                       className={cx(
                         'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.03]',
@@ -215,7 +230,7 @@ export default function HomePage() {
                       <p className="text-[12px] leading-snug text-[#c3c9d6]">{event.text}</p>
                       <p className="mt-0.5 font-mono text-[9px] text-[#5f6774]">{timeAgo(event.at)}</p>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             </Panel>
@@ -406,13 +421,14 @@ function MiniStat({
   return (
     <Link
       to={to}
-      className="focus-ring group rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.045] hover:shadow-[0_10px_24px_-18px_rgba(0,0,0,0.9)]"
+      className="pressable focus-ring group relative block overflow-hidden rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.045] hover:shadow-[0_10px_24px_-18px_rgba(0,0,0,0.9)]"
     >
-      <div className="flex items-center gap-1.5 text-[#6f7887] transition group-hover:text-[#a9b1bf]">
+      <span className="pointer-light absolute inset-0" aria-hidden />
+      <div className="relative flex items-center gap-1.5 text-[#6f7887] transition group-hover:text-[#a9b1bf]">
         {icon}
         <span className="font-mono text-[8.5px] uppercase tracking-[0.12em]">{label}</span>
       </div>
-      <p className="num mt-1 truncate text-[13px] text-white">
+      <p className="num relative mt-1 truncate text-[13px] text-white">
         <AnimatedNumber value={value} format={format} />
       </p>
     </Link>

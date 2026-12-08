@@ -42,11 +42,46 @@ function ScrollToTop() {
   return null;
 }
 
+/**
+ * Route skeleton: the shape of a card grid fading in behind the loader, so a
+ * lazy chunk never shows a blank page. The sweep is indeterminate on purpose
+ * (no fake percentage).
+ */
 function PageFallback() {
   return (
-    <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3" role="status" aria-live="polite">
-      <div className="h-7 w-7 animate-spin rounded-full border-2 border-white/10 border-t-[#e10600]" />
-      <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#5f6774]">Chargement…</p>
+    <div className="min-h-[45vh]" role="status" aria-live="polite" aria-label="Chargement de la page">
+      <div className="mb-4 flex items-center gap-3">
+        <div className="skel h-3 w-24 rounded" />
+        <div className="loader-track h-[2px] flex-1 rounded-full" />
+      </div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+        {Array.from({ length: 10 }).map((_, i) => (
+          <div
+            key={i}
+            className="skel aspect-[3/4.15] rounded-[11px]"
+            style={{ animationDelay: `${i * 60}ms`, opacity: 1 - i * 0.055 }}
+          />
+        ))}
+      </div>
+      <p className="mt-4 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-[#5f6774]">Chargement…</p>
+    </div>
+  );
+}
+
+/** Five start lights: the boot sequence of a race, used as a real loader. */
+function StartLights() {
+  return (
+    <div className="flex items-center gap-2" aria-hidden>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span
+          key={i}
+          className="h-3 w-3 rounded-full border border-white/10 bg-white/[0.06]"
+          style={{
+            animation: 'start-light 1.6s cubic-bezier(0.16,1,0.3,1) infinite',
+            animationDelay: `${i * 0.16}s`,
+          }}
+        />
+      ))}
     </div>
   );
 }
@@ -93,9 +128,11 @@ function Boot() {
             </svg>
           </div>
         </div>
-        <div className="text-center">
-          <p className="display text-sm uppercase tracking-[0.22em] text-white">F1 Legends</p>
+        <div className="flex w-[190px] flex-col items-center text-center">
+          <StartLights />
+          <p className="display mt-4 text-sm uppercase tracking-[0.22em] text-white">F1 Legends</p>
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Chargement de la collection…</p>
+          <div className="loader-track mt-4 h-[2px] w-full rounded-full" />
         </div>
       </div>
     );

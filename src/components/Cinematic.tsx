@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
 import { ArrowLeftRight, Check, Gavel, ShoppingBag, Sparkles, X } from 'lucide-react';
 import type { CardDef } from '../data/types';
 import { RARITIES } from '../data/rarities';
@@ -89,6 +89,21 @@ export function MomentOverlay({ moment, onClose }: { moment: Moment | null; onCl
             aria-hidden
           />
           <div
+            className="moment-vignette pointer-events-none absolute inset-0"
+            style={{ '--tone': tone.color } as React.CSSProperties}
+            aria-hidden
+          />
+          {!still && (
+            <motion.div
+              className="moment-rays pointer-events-none absolute left-1/2 top-[45%] h-[150vmax] w-[150vmax] -translate-x-1/2 -translate-y-1/2"
+              style={{ '--tone': tone.color } as unknown as MotionStyle}
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 0.4, scale: 1 }}
+              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+              aria-hidden
+            />
+          )}
+          <div
             className="pointer-events-none absolute inset-0"
             style={{
               background: `radial-gradient(circle at 50% 44%, ${tone.color}2e 0%, ${tone.color}0d 34%, transparent 66%)`,
@@ -158,14 +173,25 @@ export function MomentOverlay({ moment, onClose }: { moment: Moment | null; onCl
                         'relative',
                         moment.cards.length > 1 ? 'w-[142px] sm:w-[178px]' : 'w-[184px] sm:w-[214px]',
                       )}
-                      initial={still ? { opacity: 0 } : { opacity: 0, y: 46, x: offset * 34, rotateY: offset * 52, scale: 0.72 }}
-                      animate={{ opacity: 1, y: 0, x: 0, rotateY: offset * -5, scale: 1 }}
-                      transition={{ delay: 0.18 + index * 0.12, type: 'spring', stiffness: 170, damping: 18 }}
-                      style={{ transformPerspective: 1000 }}
+                      initial={
+                        still
+                          ? { opacity: 0 }
+                          : { opacity: 0, y: 52, x: offset * 30, rotateY: offset ? offset * 52 : -88, rotateZ: offset * 4, scale: 0.7 }
+                      }
+                      animate={{ opacity: 1, y: 0, x: 0, rotateY: offset * -5, rotateZ: 0, scale: 1 }}
+                      transition={
+                        still
+                          ? { duration: 0.15 }
+                          : { delay: 0.16 + index * 0.14, type: 'spring', stiffness: 150, damping: 18, mass: 0.95 }
+                      }
+                      style={{ transformPerspective: 1000, transformStyle: 'preserve-3d' }}
                     >
-                      <div
+                      <motion.div
                         className="pointer-events-none absolute -inset-4 rounded-2xl blur-xl"
                         style={{ background: `radial-gradient(circle, ${rarity.color}55, transparent 70%)` }}
+                        initial={{ opacity: 0, scale: 0.6 }}
+                        animate={{ opacity: [0, 0.9, 0.7], scale: [0.6, 1.15, 1] }}
+                        transition={{ delay: 0.24 + index * 0.14, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
                         aria-hidden
                       />
                       <CardVisual card={card} size={moment.cards.length > 1 ? 'sm' : 'lg'} interactive={false} />
@@ -194,9 +220,13 @@ export function MomentOverlay({ moment, onClose }: { moment: Moment | null; onCl
                 <motion.p
                   className="num mt-4 rounded-full border px-4 py-1.5 text-[15px] font-semibold text-white"
                   style={{ borderColor: `${tone.color}55`, background: `${tone.color}12` }}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
+                  initial={still ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.86 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={
+                    still
+                      ? { duration: 0.15 }
+                      : { delay: 0.42, type: 'spring', stiffness: 380, damping: 16, mass: 0.7 }
+                  }
                 >
                   {moment.value}
                 </motion.p>

@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Clock, Gavel, Hammer, Timer, Trophy, X } from 'lucide-react';
 import { CARD_BY_ID, cardSearchText } from '../data/catalog';
 import { RARITIES } from '../data/rarities';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
 import { MomentOverlay, type Moment } from '../components/Cinematic';
-import { AnimatedNumber } from '../components/motion';
+import { AnimatedNumber, DUR, EASE, SPRING, useStill } from '../components/motion';
 import { Badge, Button, EmptyState, Field, Modal, Panel, Segmented, inputClass, useToast, cx } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
+import { usePrefs } from '../hooks/prefs';
 import { buildMarketContext, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { committedCardUids } from '../services/world';
@@ -20,6 +22,8 @@ export default function AuctionsPage() {
   const { state } = useGame();
   const { push } = useToast();
   const now = useNow(1000);
+  const { prefs } = usePrefs();
+  const still = useStill(prefs.reduceMotion);
   const [tab, setTab] = useState<Tab>('active');
   const [bidId, setBidId] = useState<string | null>(null);
   const [bidAmount, setBidAmount] = useState('');
@@ -139,8 +143,9 @@ export default function AuctionsPage() {
           />
         </Panel>
       ) : (
-        <div className="stagger-in grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
-          {shown.map((auction) => {
+        <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+          <AnimatePresence initial={false} mode="popLayout">
+          {shown.map((auction, index) => {
             const card = CARD_BY_ID.get(auction.cardId);
             if (!card) return null;
             const top = [...auction.bids].sort((a, b) => b.amount - a.amount)[0];
@@ -150,7 +155,15 @@ export default function AuctionsPage() {
             const live = !auction.settled && auction.endsAt > now;
             const ending = live && auction.endsAt - now <= 60_000;
             return (
-              <article key={auction.id} className={cx('glass overflow-hidden rounded-xl', ending && 'auction-ending')}>
+              <motion.article
+                key={auction.id}
+                layout
+                initial={still ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.975 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.97, transition: { duration: DUR.fast, ease: EASE.in } }}
+                transition={{ ...SPRING.soft, delay: Math.min(index * 0.025, 0.18) }}
+                className={cx('glass overflow-hidden rounded-xl', ending && 'auction-ending')}
+              >
                 <div className="flex gap-3 p-3">
                   <Link to={`/card/${card.id}`} className="w-[86px] shrink-0 focus-ring">
                     <CardVisual card={card} size="xs" interactive={false} />
@@ -177,9 +190,7 @@ export default function AuctionsPage() {
                         <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#6f7887]">
                           {top ? 'Meilleure offre' : 'Prix de départ'}
                         </p>
-                        <p className="num text-[16px] font-semibold text-white">
-                          <AnimatedNumber value={top?.amount ?? auction.startPrice} format={(next) => formatCredits(next)} duration={480} />
-                        </p>
+                        <BidAmount value={top?.amount ?? auction.startPrice} still={still} />
                       </div>
                       <div className="text-right">
                         <p className="font-mono text-[8px] uppercase tracking-wider text-[#565e6b]">
@@ -196,13 +207,32 @@ export default function AuctionsPage() {
                         </span>
                       )}
                       {myBid && live && (
-                        <span className={cx('font-mono text-[8px] uppercase tracking-wider', leading ? 'text-[#86e79e]' : 'text-[#ff8b82]')}>
+                        <span className={cx('inline-flex items-center gap-1 font-mono text-[8px] uppercase tracking-wider', leading ? 'text-[#86e79e]' : 'text-[#ff8b82]')}>
+                          {!leading && (
+                            <motion.span
+                              className="inline-block h-1 w-1 rounded-full bg-[#ff8b82]"
+                              animate={still ? undefined : { opacity: [1, 0.3, 1], scale: [1, 0.8, 1] }}
+                              transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                              aria-hidden
+                            />
+                          )}
                           · Votre offre {formatCredits(myBid.amount)} {leading ? '(en tête)' : ''}
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
+
+                {ending && (
+                  <div className="h-[2px] w-full overflow-hidden bg-white/[0.05]" aria-hidden>
+                    <motion.div
+                      className="h-full origin-left bg-gradient-to-r from-[#ff3d2e] to-[#ffb4ad]"
+                      initial={false}
+                      animate={{ scaleX: Math.max(0, Math.min(1, (auction.endsAt - now) / 60_000)) }}
+                      transition={{ duration: 0.9, ease: 'linear' }}
+                    />
+                  </div>
+                )}
 
                 <div className="flex gap-2 border-t border-white/[0.06] bg-black/20 p-2.5">
                   {live ? (
@@ -239,20 +269,36 @@ export default function AuctionsPage() {
                     )
                   ) : (
                     <>
-                      <span className="flex-1 self-center font-mono text-[9px] uppercase tracking-wider text-[#6f7887]">
+                      <motion.span
+                        className="flex-1 self-center font-mono text-[9px] uppercase tracking-wider text-[#6f7887]"
+                        initial={still ? false : { opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: DUR.base, ease: EASE.out, delay: 0.05 }}
+                      >
                         {auction.winnerId
                           ? `Remportée par ${auction.winnerId === state.playerId ? 'vous' : auction.winnerName} · ${formatCredits(auction.finalPrice ?? 0)}`
                           : 'Aucune offre'}
-                      </span>
+                      </motion.span>
+                      {auction.winnerId === state.playerId && (
+                        <motion.span
+                          className="inline-flex items-center gap-1 rounded-full border border-[#47d16c]/30 bg-[#47d16c]/10 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.16em] text-[#86e79e]"
+                          initial={still ? false : { opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ ...SPRING.snap, delay: 0.12 }}
+                        >
+                          <Trophy className="h-2.5 w-2.5" /> Remportée
+                        </motion.span>
+                      )}
                       <Link to={`/card/${card.id}`} className="focus-ring inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 px-2.5 text-[10.5px] text-[#c3c9d6] hover:text-white">
                         Détail <ArrowUpRight className="h-3 w-3" />
                       </Link>
                     </>
                   )}
                 </div>
-              </article>
+              </motion.article>
             );
           })}
+          </AnimatePresence>
         </div>
       )}
 
@@ -336,6 +382,30 @@ export default function AuctionsPage() {
       <CreateAuctionModal open={createOpen} onClose={() => setCreateOpen(false)} />
       <MomentOverlay moment={moment} onClose={closeMoment} />
     </div>
+  );
+}
+
+/**
+ * The winning amount is the heartbeat of an auction: a new bid lands with a
+ * short downward settle and a single light sweep, then stays perfectly still.
+ * Only the real value from the store is ever displayed.
+ */
+function BidAmount({ value, still }: { value: number; still: boolean }) {
+  const previous = useRef(value);
+  const rising = value > previous.current;
+  useEffect(() => {
+    previous.current = value;
+  }, [value]);
+  return (
+    <motion.p
+      key={value}
+      className={cx('num text-[16px] font-semibold text-white', !still && 'bid-flash')}
+      initial={still ? false : { opacity: 0.6, y: rising ? -7 : 5 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ ...SPRING.snap }}
+    >
+      <AnimatedNumber value={value} format={(next) => formatCredits(next)} duration={420} />
+    </motion.p>
   );
 }
 

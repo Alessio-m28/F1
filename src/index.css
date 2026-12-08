@@ -1323,3 +1323,422 @@ input[type='range']::-moz-range-thumb {
   background: #f4f6f9;
   cursor: pointer;
 }
+
+/* ==========================================================================
+   MOTION SYSTEM v2 — shared timing, depth and material for the whole game
+   ==========================================================================
+   CSS and framer-motion must speak the same language: every duration/easing
+   below mirrors `src/components/motion.tsx` (DUR / EASE). Keep them in sync.
+   ========================================================================== */
+
+:root {
+  --dur-instant: 120ms;
+  --dur-fast: 200ms;
+  --dur-base: 320ms;
+  --dur-slow: 460ms;
+  --dur-cinematic: 720ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-race: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-snap: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+/* ---- tactile surfaces --------------------------------------------------- */
+
+.pressable {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+.pressable:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* light that follows the cursor across a surface (cards, buttons, panels) */
+.pointer-light {
+  background: radial-gradient(
+    220px circle at var(--pointer-x, 50%) var(--pointer-y, 0%),
+    rgba(255, 255, 255, 0.09),
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+  pointer-events: none;
+}
+.group:hover > .pointer-light,
+.pointer-light.is-lit {
+  opacity: 1;
+}
+
+/* ---- card material v2 --------------------------------------------------- */
+
+/* ambient rarity aura: the card sits in its own colour of light */
+.card-aura {
+  position: absolute;
+  inset: -22%;
+  z-index: 0;
+  border-radius: 40%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--rarity) 38%, transparent),
+    transparent 72%
+  );
+  filter: blur(16px);
+  opacity: 0.32;
+  transform: scale(0.94);
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    transform var(--dur-cinematic) var(--ease-out);
+}
+@media (hover: hover) {
+  .card-interactive:hover .card-aura,
+  .card-interactive:focus-visible .card-aura {
+    opacity: 0.62;
+    transform: scale(1.02);
+  }
+}
+
+/* specular sheet driven by --mx/--my: reads as light moving on foil */
+.card-shine {
+  background:
+    radial-gradient(
+      120% 80% at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.34),
+      rgba(255, 255, 255, 0.06) 32%,
+      transparent 62%
+    ),
+    linear-gradient(
+      104deg,
+      transparent 38%,
+      rgba(255, 255, 255, 0.16) 47%,
+      rgba(255, 255, 255, 0.02) 54%,
+      transparent 64%
+    );
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+  z-index: 6;
+}
+.card-interactive:hover .card-shine,
+.card-interactive:focus-visible .card-shine,
+.card-feature .card-shine {
+  opacity: 0.78;
+}
+
+/* pointer-locked rainbow over the printed holo: two conic fields crossing */
+.card-holo::after {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  background: conic-gradient(
+    from calc(210deg + var(--holo-turn, 0deg)),
+    rgba(255, 92, 92, 0) 0deg,
+    rgba(255, 214, 92, 0.55) 52deg,
+    rgba(96, 255, 178, 0.5) 118deg,
+    rgba(92, 178, 255, 0.55) 190deg,
+    rgba(206, 110, 255, 0.55) 258deg,
+    rgba(255, 92, 92, 0) 330deg
+  );
+  filter: blur(9px) saturate(170%);
+  opacity: calc(0.5 * var(--fx-strength, 1));
+  mix-blend-mode: color-dodge;
+  animation: card-holo-breathe 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes card-holo-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+/* depth: the artwork sits behind the frame, the shine in front of it */
+.card-inner {
+  transform-style: preserve-3d;
+}
+.card-artwork {
+  transform: translateZ(0);
+}
+.card-edge {
+  transition: box-shadow var(--dur-slow) var(--ease-out);
+}
+.card-visual.card-interactive {
+  transition:
+    box-shadow var(--dur-slow) var(--ease-out),
+    border-color var(--dur-slow) var(--ease-out),
+    filter var(--dur-base) var(--ease-out);
+}
+.card-visual.card-interactive:hover {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.1) inset,
+    0 30px 60px -30px color-mix(in srgb, var(--rarity) 65%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--rarity) 55%, transparent);
+}
+.card-visual.card-selected {
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 0 32px -6px color-mix(in srgb, var(--rarity) 70%, transparent);
+  animation: card-selected-pulse 2.4s var(--ease-inout) infinite;
+}
+@keyframes card-selected-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.08);
+  }
+}
+
+/* rarity landmarks: finer edges, calmer loops, stronger identity */
+.card-rarity-iconic .card-energy-ring {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 12%,
+    #6bb8ff 22%,
+    #ffffff 30%,
+    #c86bff 40%,
+    #ffd166 52%,
+    transparent 64% 82%,
+    #6bffb8 90%,
+    transparent 100%
+  );
+}
+.card-rarity-mythic .card-energy-ring {
+  animation-duration: 4.2s;
+  filter: drop-shadow(0 0 5px #ff3d2e);
+}
+.card-rarity-legendary .card-rays {
+  opacity: 0.28;
+}
+.card-feature .card-rays {
+  opacity: 0.38;
+}
+
+/* the card physically reacts when pressed */
+@media (hover: none) {
+  .card-visual.card-interactive:active {
+    transform: scale(0.972);
+    transition: transform var(--dur-instant) var(--ease-out);
+  }
+}
+
+/* ---- page choreography -------------------------------------------------- */
+
+/* corner brackets that frame a new page while it settles */
+.page-frame::before,
+.page-frame::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  opacity: 0;
+  animation: frame-in var(--dur-cinematic) var(--ease-out) forwards;
+  border-color: color-mix(in srgb, var(--route-accent, #e10600) 65%, transparent);
+}
+.page-frame::before {
+  top: 0;
+  left: 0;
+  border-top: 1px solid;
+  border-left: 1px solid;
+}
+.page-frame::after {
+  right: 0;
+  bottom: 0;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  animation-delay: 60ms;
+}
+@keyframes frame-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+/* sector timing: the little HUD strip that confirms a page change */
+@keyframes sector-scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ---- menu depth --------------------------------------------------------- */
+
+.sheet-depth {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 22%),
+    radial-gradient(120% 60% at 50% 0%, rgba(225, 6, 0, 0.12), transparent 70%),
+    #080a0e;
+  box-shadow:
+    0 -1px 0 rgba(255, 255, 255, 0.09),
+    0 -30px 80px -30px rgba(0, 0, 0, 0.95);
+}
+.menu-item {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.menu-item:active {
+  transform: scale(0.96);
+}
+
+/* ---- loading ------------------------------------------------------------ */
+
+.skel {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.035);
+}
+.skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+  animation: skel-sweep 1.4s var(--ease-inout) infinite;
+}
+@keyframes skel-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+.loader-track {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+.loader-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: linear-gradient(90deg, #e10600, #ff7a5c);
+  animation: loader-charge 1.6s var(--ease-out) infinite;
+}
+@keyframes loader-charge {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleX(0.8);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* ---- notifications ------------------------------------------------------ */
+
+.toast-rail {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 12px currentColor;
+}
+
+/* ---- reward ceremony ---------------------------------------------------- */
+
+.moment-vignette {
+  background:
+    radial-gradient(circle at 50% 42%, transparent 30%, rgba(2, 3, 6, 0.55) 78%),
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--tone, #47d16c) 18%, transparent), transparent 62%);
+}
+.moment-rays {
+  background: repeating-conic-gradient(
+    from 0deg at 50% 45%,
+    color-mix(in srgb, var(--tone, #47d16c) 26%, transparent) 0deg 1deg,
+    transparent 1deg 9deg
+  );
+  mask-image: radial-gradient(circle at 50% 45%, transparent 12%, #000 46%, transparent 78%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, transparent 12%, #000 46%, transparent 78%);
+  animation: rays-turn 48s linear infinite;
+  opacity: 0.4;
+}
+@keyframes rays-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- reduced motion: everything new obeys it ---------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .card-aura,
+  .card-shine,
+  .card-holo::after,
+  .card-selected-pulse,
+  .skel::after,
+  .loader-track::after,
+  .moment-rays,
+  .card-rarity-mythic .card-energy-ring {
+    animation: none !important;
+  }
+  .card-aura,
+  .card-shine {
+    transition: none !important;
+  }
+  .pressable:active,
+  .card-visual.card-interactive:active {
+    transform: none !important;
+  }
+}
+.reduce-motion .card-aura,
+.reduce-motion .card-shine,
+.reduce-motion .card-holo::after,
+.reduce-motion .skel::after,
+.reduce-motion .loader-track::after,
+.reduce-motion .moment-rays {
+  animation: none !important;
+}
+.reduce-motion .card-visual.card-selected {
+  animation: none !important;
+}
+
+/* boot sequence: the five red lights */
+@keyframes start-light {
+  0%, 8% {
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: none;
+  }
+  18%, 72% {
+    background: #e10600;
+    box-shadow: 0 0 14px rgba(225, 6, 0, 0.85);
+  }
+  82%, 100% {
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-track::after,
+  .skel::after {
+    animation: none !important;
+  }
+  .skel::after {
+    transform: none;
+    opacity: 0.35;
+  }
+}

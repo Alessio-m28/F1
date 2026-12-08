@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   Coins,
@@ -19,6 +20,7 @@ import { TEAM_LOGOS } from '../data/teamLogos';
 import { CardVisual } from '../components/CardVisual';
 import { MomentOverlay, type Moment } from '../components/Cinematic';
 import { PriceChart } from '../components/PriceChart';
+import { DUR, EASE, SPRING, useStill } from '../components/motion';
 import { SellCardModal } from '../components/SellCardModal';
 import { Badge, Button, EmptyState, Modal, Panel, Segmented, btnClass, useToast, cx } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
@@ -44,6 +46,7 @@ export default function CardPage() {
   const navigate = useNavigate();
   const { state } = useGame();
   const { prefs } = usePrefs();
+  const still = useStill(prefs.reduceMotion);
   const { push } = useToast();
   const now = useNow(15_000);
   const [range, setRange] = useState<RangeKey>('30d');
@@ -117,7 +120,26 @@ export default function CardPage() {
 
       <div className="grid gap-5 lg:grid-cols-[356px_minmax(0,1fr)] xl:grid-cols-[390px_minmax(0,1fr)]">
         <div>
-          <div className="mx-auto max-w-[360px] lg:sticky lg:top-24">
+          {/* The detail view inherits the card's own material: it rises out of
+              the page and turns its face to the reader. High rarities get a
+              colour bloom behind the frame. */}
+          <motion.div
+            className="mx-auto max-w-[360px] lg:sticky lg:top-24"
+            initial={still ? { opacity: 0 } : { opacity: 0, y: 30, scale: 0.93, rotateX: 9 }}
+            animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+            transition={still ? { duration: 0.2 } : { ...SPRING.heavy }}
+            style={{ transformPerspective: 1300 }}
+          >
+            {rarity.order >= 4 && (
+              <motion.span
+                className="pointer-events-none absolute inset-6 -z-10 rounded-[28px] blur-2xl"
+                style={{ background: `radial-gradient(circle, ${rarity.color}55, transparent 70%)` }}
+                initial={still ? { opacity: 0.5 } : { opacity: 0, scale: 0.8 }}
+                animate={{ opacity: still ? 0.5 : 0.85, scale: 1 }}
+                transition={{ duration: DUR.cinematic, ease: EASE.out, delay: 0.1 }}
+                aria-hidden
+              />
+            )}
             <CardVisual card={card} size="lg" tilt price={marketPrice} favorite={favorite} />
             <div className="mt-3 grid grid-cols-2 gap-2">
               {availableOwned ? (
@@ -138,11 +160,16 @@ export default function CardPage() {
               <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-[#6f7887]">Exemplaires possédés</span>
               <span className="num text-[13px] text-white">{owned.length}</span>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         <div className="min-w-0 space-y-4">
-          <div className="glass rounded-xl p-4 sm:p-5">
+          <motion.div
+            className="glass rounded-xl p-4 sm:p-5"
+            initial={still ? { opacity: 0 } : { opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: DUR.slow, ease: EASE.out, delay: still ? 0 : 0.06 }}
+          >
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="neutral">{categoryLabel(card.category)}</Badge>
               <span
@@ -231,19 +258,36 @@ export default function CardPage() {
                 .{photo.illustrative ? ' Il ne représente pas nécessairement le sujet de la carte.' : ''}
               </p>
             )}
-          </div>
+          </motion.div>
 
           <Panel
             title="Historique du prix"
             subtitle="Transactions réelles du marché local"
             action={<Segmented value={range} onChange={(v) => setRange(v)} options={RANGES.map((r) => ({ value: r.value, label: r.label }))} />}
           >
-            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <PriceStat label="Prix actuel" value={formatCredits(marketPrice)} accent />
-              <PriceStat label="Moyenne" value={trend.volume ? formatCredits(trend.average) : '—'} />
-              <PriceStat label="Plus haut" value={trend.volume ? formatCredits(trend.high) : '—'} />
-              <PriceStat label="Plus bas" value={trend.volume ? formatCredits(trend.low) : '—'} />
-            </div>
+            <motion.div
+              className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4"
+              initial="hidden"
+              animate="show"
+              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.08 } } }}
+            >
+              {[
+                { label: 'Prix actuel', value: formatCredits(marketPrice), accent: true },
+                { label: 'Moyenne', value: trend.volume ? formatCredits(trend.average) : '—' },
+                { label: 'Plus haut', value: trend.volume ? formatCredits(trend.high) : '—' },
+                { label: 'Plus bas', value: trend.volume ? formatCredits(trend.low) : '—' },
+              ].map((stat) => (
+                <motion.div
+                  key={stat.label}
+                  variants={{
+                    hidden: still ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 },
+                    show: { opacity: 1, y: 0, scale: 1, transition: { duration: DUR.base, ease: EASE.out } },
+                  }}
+                >
+                  <PriceStat label={stat.label} value={stat.value} accent={stat.accent} />
+                </motion.div>
+              ))}
+            </motion.div>
             <PriceChart points={trend.points} color={rarity.color} windowMs={activeRange.ms} />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
               <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#6f7887]">
@@ -275,8 +319,17 @@ export default function CardPage() {
               />
             ) : (
               <div className="divide-y divide-white/[0.05]">
+                <AnimatePresence initial={false}>
                 {listings.map((listing) => (
-                  <div key={listing.id} className="flex items-center gap-3 px-4 py-3">
+                  <motion.div
+                    key={listing.id}
+                    layout
+                    initial={still ? { opacity: 0 } : { opacity: 0, x: 12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, height: 0, transition: { duration: DUR.fast, ease: EASE.in } }}
+                    transition={{ duration: DUR.base, ease: EASE.out }}
+                    className="flex items-center gap-3 px-4 py-3"
+                  >
                     <div className="min-w-0 flex-1">
                       <p className="text-[12px] text-white">
                         {listing.sellerName}
@@ -318,19 +371,28 @@ export default function CardPage() {
                         <ShoppingBag className="h-3 w-3" /> Acheter
                       </Button>
                     )}
-                  </div>
+                  </motion.div>
                 ))}
+                </AnimatePresence>
               </div>
             )}
           </Panel>
 
           {related.length > 0 && (
             <Panel title="Autres éditions" subtitle="Même sujet, variantes de collection">
-              <div className="stagger-in grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
-                {related.map((variant) => (
-                  <Link key={variant.id} to={`/card/${variant.id}`} className="focus-ring">
-                    <CardVisual card={variant} size="xs" />
-                  </Link>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                {related.map((variant, index) => (
+                  <motion.div
+                    key={variant.id}
+                    initial={still ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.95 }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: DUR.base, ease: EASE.out, delay: still ? 0 : index * 0.035 }}
+                  >
+                    <Link to={`/card/${variant.id}`} className="focus-ring block">
+                      <CardVisual card={variant} size="xs" />
+                    </Link>
+                  </motion.div>
                 ))}
               </div>
             </Panel>

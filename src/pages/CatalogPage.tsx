@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, Filter, Layers } from 'lucide-react';
 import { CATALOG } from '../data/catalog';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { AnimatedNumber, DUR, EASE, SPRING, useStill } from '../components/motion';
 import { Button, Panel, btnClass, cx } from '../components/ui';
 import { formatNumber } from '../utils/format';
 
@@ -28,6 +30,7 @@ const DESCENDING_RARITIES = [...RARITY_ORDER].reverse();
 export default function CatalogPage() {
   const [rarity, setRarity] = useState<RarityKey | 'all'>('all');
   const [visible, setVisible] = useState(60);
+  const still = useStill();
 
   useEffect(() => {
     setVisible(60);
@@ -59,10 +62,12 @@ export default function CatalogPage() {
             <span className="mr-1 flex items-center gap-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#5f6774]">
               <Filter className="h-3 w-3" /> Rareté
             </span>
-            <button
+            <motion.button
               type="button"
               onClick={() => setRarity('all')}
               aria-pressed={rarity === 'all'}
+              whileTap={{ scale: 0.94 }}
+              transition={SPRING.snap}
               className={cx(
                 'focus-ring rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
                 rarity === 'all'
@@ -71,15 +76,17 @@ export default function CatalogPage() {
               )}
             >
               Toutes <span className="opacity-50">{formatNumber(CATALOG.length)}</span>
-            </button>
+            </motion.button>
             {DESCENDING_RARITIES.map((key) => {
               const active = rarity === key;
               return (
-                <button
+                <motion.button
                   key={key}
                   type="button"
                   onClick={() => setRarity(key)}
                   aria-pressed={active}
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING.snap}
                   className={cx(
                     'focus-ring rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
                     active ? 'text-white' : 'text-[#8b93a1] hover:text-white',
@@ -87,10 +94,11 @@ export default function CatalogPage() {
                   style={{
                     borderColor: active ? RARITIES[key].color : 'rgba(255,255,255,0.1)',
                     background: active ? `${RARITIES[key].color}22` : 'transparent',
+                    boxShadow: active ? `0 0 18px -8px ${RARITIES[key].color}` : undefined,
                   }}
                 >
                   {RARITIES[key].label} <span className="opacity-50">{formatNumber(RARITY_COUNTS.get(key) ?? 0)}</span>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -103,18 +111,43 @@ export default function CatalogPage() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#6f7887]">
           {rarity === 'all' ? 'Toutes les raretés' : RARITIES[rarity].label} ·{' '}
-          <span className="num text-white/80">{formatNumber(cards.length)}</span> cartes
+          <AnimatedNumber value={cards.length} className="num text-white/80" duration={420} /> cartes
         </p>
         <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#565e6b]">Iconique → Commune</p>
       </div>
 
-      <div className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-        {shown.map((card) => (
-          <Link key={card.id} to={`/card/${card.id}`} className="defer-card focus-ring block">
-            <CardVisual card={card} />
-          </Link>
-        ))}
-      </div>
+      {/* The set changes as one object: the old grid leaves, the new one settles
+          in with a short cascade. Only the first rows stagger, so a 60-card
+          page still answers instantly. */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={rarity}
+          className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+          initial={still ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={still ? { opacity: 0 } : { opacity: 0, scale: 0.992, transition: { duration: DUR.fast, ease: EASE.in } }}
+          transition={{ duration: still ? 0.15 : DUR.base, ease: EASE.out }}
+        >
+          {shown.map((card, index) => (
+            <motion.div
+              key={card.id}
+              className="defer-card"
+              initial={still ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.965, rotateX: -5 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+              transition={{
+                duration: still ? 0.15 : DUR.base,
+                ease: EASE.out,
+                delay: still ? 0 : Math.min(index, 18) * 0.018,
+              }}
+              style={{ transformPerspective: 900 }}
+            >
+              <Link key={card.id} to={`/card/${card.id}`} className="focus-ring block">
+                <CardVisual card={card} />
+              </Link>
+            </motion.div>
+          ))}
+        </motion.div>
+      </AnimatePresence>
 
       {remaining > 0 && (
         <div className="mt-5 flex justify-center">

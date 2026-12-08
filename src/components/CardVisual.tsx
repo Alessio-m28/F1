@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import {
   motion,
   useMotionTemplate,
@@ -98,6 +98,13 @@ function CardVisualBase({
   const mx = useMotionTemplate`${mxRaw}%`;
   const my = useMotionTemplate`${myRaw}%`;
   const glare = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.34), rgba(255,255,255,0.08) 28%, transparent 62%)`;
+  // The rainbow field turns with the card, as if the foil grain caught the light.
+  const holoTurnRaw = useTransform(springX, [-1, 1], [28, -28]);
+  const holoTurn = useMotionTemplate`${holoTurnRaw}deg`;
+  // Text sits on the surface: it drifts a couple of pixels against the artwork.
+  const textX = useTransform(springX, [-1, 1], [-3, 3]);
+  const textY = useTransform(springY, [-1, 1], [-2, 2]);
+  const [burst, setBurst] = useState(0);
 
   const handleMove = (e: React.PointerEvent) => {
     if (!ref.current || e.pointerType === 'touch' || cameraOff) return;
@@ -140,6 +147,7 @@ function CardVisualBase({
       onPointerMove={handleMove}
       onPointerDown={(e) => {
         if (e.pointerType === 'touch') hover.set(0.55);
+        if (!still) setBurst((n) => n + 1);
       }}
       onPointerUp={reset}
       onPointerCancel={reset}
@@ -162,6 +170,9 @@ function CardVisualBase({
           '--rarity-glow': `color-mix(in srgb, ${rarity.color} 55%, transparent)`,
           '--mx': mx,
           '--my': my,
+          '--pointer-x': mx,
+          '--pointer-y': my,
+          '--holo-turn': holoTurn,
           ...(cameraOff ? {} : { rotateX, rotateY, transformPerspective: 1100, y: liftY, scale: liftScale }),
         } as unknown as MotionStyle
       }
@@ -193,6 +204,7 @@ function CardVisualBase({
         </motion.div>
 
         {/* carbon fibre grain, artwork shading and speed texture */}
+        <div className="card-aura pointer-events-none absolute inset-0 opacity-40 mix-blend-screen" aria-hidden />
         <div className="card-carbon pointer-events-none absolute inset-0 opacity-[0.17]" aria-hidden />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,5,9,0.35)_0%,transparent_28%,transparent_52%,rgba(3,5,9,0.9)_100%)]" />
         {prismatic && <div className="card-speedlines pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden />}
@@ -211,7 +223,19 @@ function CardVisualBase({
           className="card-glare pointer-events-none absolute inset-0 z-[6]"
           style={{ background: glare }}
         />
+        <div className="card-shine pointer-events-none absolute inset-0" aria-hidden />
         <div className="card-sheen pointer-events-none absolute inset-0 z-[7]" aria-hidden />
+        {burst > 0 && (
+          <motion.span
+            key={burst}
+            className="pointer-events-none absolute inset-0 z-[11] rounded-[9px]"
+            style={{ background: `radial-gradient(circle at 50% 50%, ${rarity.color}66, transparent 66%)` }}
+            initial={{ opacity: 0.55, scale: 0.55 }}
+            animate={{ opacity: 0, scale: 1.25 }}
+            transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+            aria-hidden
+          />
+        )}
         {!flashOff && activeRing && <div className="card-flash pointer-events-none absolute inset-0 z-[8]" aria-hidden />}
 
         {/* floating dust for high rarities, only mounted when the pref allows it */}
@@ -271,7 +295,10 @@ function CardVisualBase({
         )}
 
         {/* footer */}
-        <div className={cx('absolute inset-x-0 bottom-0 z-10', s.pad)}>
+        <motion.div
+          className={cx('absolute inset-x-0 bottom-0 z-10', s.pad)}
+          style={cameraOff ? undefined : { x: textX, y: textY }}
+        >
           <div className="mb-1 flex items-center gap-1.5">
             <span className="h-[2px] w-4 rounded-full" style={{ background: rarity.color }} />
             <span className={cx('font-mono uppercase tracking-[0.16em] text-white/50', s.meta)}>
@@ -311,7 +338,7 @@ function CardVisualBase({
               </span>
             </div>
           )}
-        </div>
+        </motion.div>
       </div>
 
       {/* outer edge highlights; separate from the clipping inner surface */}

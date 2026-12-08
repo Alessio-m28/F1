@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, type MotionStyle } from 'framer-motion';
 import { ArrowLeft, ChevronsRight, Clock, Layers, Package, Percent, Sparkles } from 'lucide-react';
 import { CARD_BY_ID, CATALOG } from '../data/catalog';
 import { PACK_BULK_LIMIT, PACK_LIST, PACK_TIMER, PACKS, type PackConfig, type PackId } from '../data/packs';
@@ -11,6 +12,7 @@ import { PackOpening } from '../components/PackOpening';
 import { CardVisual } from '../components/CardVisual';
 import { Badge, Button, EmptyState, Modal, Panel, btnClass, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
+import { EASE, SPRING } from '../components/motion';
 import { packPoolSize } from '../services/packs';
 import { formatCredits, formatDate } from '../utils/format';
 
@@ -55,8 +57,8 @@ export default function PacksPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="stagger-in grid gap-4">
-          {PACK_LIST.map((pack) => {
+        <div className="grid gap-4">
+          {PACK_LIST.map((pack, packIndex) => {
             const price = pack.price;
             const canAfford = state.credits >= price;
             const disabled = price > 0 ? !canAfford : state.packs.available <= 0;
@@ -74,10 +76,14 @@ export default function PacksPage() {
                   ? 'Ouvrir le booster'
                   : 'Timer en cours';
             return (
-              <article
+              <motion.article
                 key={pack.id}
-                className="defer-render group relative overflow-hidden rounded-2xl border border-white/10 bg-[#090c12] p-4 transition duration-300 hover:border-white/25 hover:shadow-[0_36px_90px_-52px_var(--pack-accent)] sm:p-5"
-                style={{ '--pack-accent': pack.accent } as React.CSSProperties}
+                className="defer-render group relative overflow-hidden rounded-2xl border border-white/10 bg-[#090c12] p-4 transition-colors duration-300 hover:border-white/25 hover:shadow-[0_36px_90px_-52px_var(--pack-accent)] sm:p-5"
+                style={{ '--pack-accent': pack.accent } as MotionStyle}
+                initial={{ opacity: 0, y: 20, scale: 0.99 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.44, ease: EASE.out, delay: packIndex * 0.06 }}
+                whileHover={{ y: -5, transition: SPRING.soft }}
               >
                 <div
                   className="pointer-events-none absolute -left-24 -top-28 h-64 w-64 rounded-full blur-3xl"
@@ -97,9 +103,13 @@ export default function PacksPage() {
                       className="pointer-events-none absolute -inset-8 rounded-full opacity-70 blur-2xl transition-opacity duration-700 group-hover:opacity-100"
                       style={{ background: `radial-gradient(circle, ${pack.accent}44, transparent 68%)` }}
                     />
-                    <div className="animate-float relative">
+                    <motion.div
+                      className="relative"
+                      animate={{ y: [0, -7, 0] }}
+                      transition={{ duration: 6.5 + packIndex * 0.7, repeat: Infinity, ease: 'easeInOut' }}
+                    >
                       <PackArt pack={pack} size="lg" interactive />
-                    </div>
+                    </motion.div>
                     <div className="pointer-events-none absolute inset-x-8 -bottom-2 h-3 rounded-[50%] bg-black/60 blur-md" />
                   </div>
 
@@ -196,7 +206,7 @@ export default function PacksPage() {
                     )}
                   </div>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
         </div>

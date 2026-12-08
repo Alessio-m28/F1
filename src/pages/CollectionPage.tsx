@@ -8,7 +8,7 @@ import type { CategoryKey, RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
 import { SellDuplicatesModal } from '../components/SellDuplicatesModal';
-import { AnimatedNumber } from '../components/motion';
+import { AnimatedNumber, EASE } from '../components/motion';
 import { Button, EmptyState, Panel, ProgressBar, Segmented, inputClass, selectClass, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
@@ -246,7 +246,7 @@ export default function CollectionPage() {
                     key={rarity}
                     onClick={() => toggleRarity(rarity)}
                     className={cx(
-                      'focus-ring rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
+                      'pressable focus-ring rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
                       active ? 'text-white' : 'text-[#8b93a1] hover:text-white',
                     )}
                     style={{
@@ -262,7 +262,7 @@ export default function CollectionPage() {
               <button
                 onClick={() => setFavoritesOnly((v) => !v)}
                 className={cx(
-                  'focus-ring flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
+                  'pressable focus-ring flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
                   favoritesOnly ? 'border-[#ffcc4d]/60 bg-[#ffcc4d]/10 text-[#ffdc8a]' : 'border-white/10 text-[#8b93a1] hover:text-white',
                 )}
               >
@@ -271,7 +271,7 @@ export default function CollectionPage() {
               <button
                 onClick={() => setDuplicatesOnly((v) => !v)}
                 className={cx(
-                  'focus-ring rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
+                  'pressable focus-ring rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
                   duplicatesOnly ? 'border-[#47d16c]/60 bg-[#47d16c]/10 text-[#86e79e]' : 'border-white/10 text-[#8b93a1] hover:text-white',
                 )}
               >
@@ -340,7 +340,13 @@ export default function CollectionPage() {
             </Panel>
           ) : (
             <>
-              <div key={gridKey} className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+              <motion.div
+                key={gridKey}
+                className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, ease: EASE.out }}
+              >
                 {view === 'grid'
                   ? shown.map((row) => {
                       const { owned, card } = row as { owned: (typeof state.collection)[number]; card: (typeof CATALOG)[number] };
@@ -399,7 +405,7 @@ export default function CollectionPage() {
                         </Link>
                       ),
                     )}
-              </div>
+              </motion.div>
 
               {filteredTotal > visible && (
                 <div className="mt-5 flex justify-center">

@@ -63,7 +63,7 @@ export default function StatsPage() {
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="stagger-in mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <Kpi icon={<Activity className="h-4 w-4" />} label="Transactions 24 h" value={formatNumber(overview.trades24h)} />
         <Kpi icon={<Wallet className="h-4 w-4" />} label="Crédits échangés 24 h" value={formatCredits(overview.credits24h, true)} />
         <Kpi
@@ -77,7 +77,7 @@ export default function StatsPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Cartes les plus chères" subtitle="Valorisation du marché actuel" padded={false} action={<Link to="/market" className="font-mono text-[9.5px] uppercase tracking-wider text-[#8b93a1] hover:text-white">Marché →</Link>}>
-          <div className="divide-y divide-white/[0.05]">
+          <div className="stagger-in divide-y divide-white/[0.05]">
             {overview.topValue.map((row, index) => (
               <Row
                 key={row.cardId}
@@ -96,7 +96,7 @@ export default function StatsPage() {
           {overview.mostSought.length === 0 ? (
             <EmptyState icon={<Flame className="h-6 w-6" />} title="Pas encore assez de données" description="Les cartes les plus demandées apparaissent après quelques transactions sur le marché local." />
           ) : (
-            <div className="divide-y divide-white/[0.05]">
+            <div className="stagger-in divide-y divide-white/[0.05]">
               {overview.mostSought.map((row, index) => (
                 <Row
                   key={row.cardId}
@@ -120,7 +120,7 @@ export default function StatsPage() {
               description="Une variation nécessite au moins deux transactions sur la même carte. Aucun historique n'est simulé."
             />
           ) : (
-            <div className="divide-y divide-white/[0.05]">
+            <div className="stagger-in divide-y divide-white/[0.05]">
               {overview.gainers.map((row, index) => (
                 <Row
                   key={row.cardId}
@@ -145,7 +145,7 @@ export default function StatsPage() {
               description="Les baisses s'affichent dès que deux transactions encadrent une correction de prix."
             />
           ) : (
-            <div className="divide-y divide-white/[0.05]">
+            <div className="stagger-in divide-y divide-white/[0.05]">
               {overview.losers.map((row, index) => (
                 <Row
                   key={row.cardId}
@@ -166,7 +166,7 @@ export default function StatsPage() {
           {overview.mostTraded.length === 0 ? (
             <EmptyState icon={<BarChart3 className="h-6 w-6" />} title="Aucun échange enregistré" description="Ouvrez des boosters, achetez ou vendez pour alimenter le marché local." />
           ) : (
-            <div className="divide-y divide-white/[0.05]">
+            <div className="stagger-in divide-y divide-white/[0.05]">
               {overview.mostTraded.map((row, index) => (
                 <Row
                   key={row.cardId}
@@ -257,7 +257,7 @@ function Row({
   to: string;
 }) {
   return (
-    <Link to={to} className="focus-ring group flex items-center gap-3 px-4 py-2.5 transition hover:bg-white/[0.03]">
+    <Link to={to} className="focus-ring group flex items-center gap-3 px-4 py-2.5 transition hover:bg-white/[0.03] active:bg-white/[0.05]">
       <span className="num w-5 shrink-0 text-[10.5px] text-[#5f6774]">{String(index).padStart(2, '0')}</span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[12px] text-white">{name}</p>
@@ -272,7 +272,7 @@ function Row({
           <p className={cx('num text-[10px]', trend >= 0 ? 'text-[#86e79e]' : 'text-[#ff8b82]')}>{formatPct(trend)}</p>
         )}
       </div>
-      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#3f4652] group-hover:text-white" />
+      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#3f4652] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
     </Link>
   );
 }

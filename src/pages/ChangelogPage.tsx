@@ -121,7 +121,7 @@ export default function ChangelogPage() {
                   </div>
                 </div>
 
-                <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
+                <div className="stagger-in grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
                   {entry.groups.map((group) => {
                     const meta = KIND_META[group.kind];
                     const Icon = meta.icon;

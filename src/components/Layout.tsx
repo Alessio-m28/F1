@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring, type Variants } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -28,7 +28,7 @@ import { msUntilNextPack } from '../services/packs';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
 import { formatCredits, formatDuration } from '../utils/format';
-import { AnimatedNumber } from './motion';
+import { AnimatedNumber, DUR, EASE, SPRING, routeVariants } from './motion';
 import { ProgressBar, cx } from './ui';
 
 const ROUTE_ACCENT: Record<string, string> = {
@@ -43,41 +43,19 @@ const ROUTE_ACCENT: Record<string, string> = {
   catalog: '#c8ced8',
 };
 
-/** Each section enters with its own camera move, not a global copy-paste fade. */
-const PAGE_VARIANTS: Record<string, Variants> = {
-  home: {
-    hidden: { opacity: 0, y: 22, scale: 0.992 },
-    show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } },
-  },
-  collection: {
-    hidden: { opacity: 0, x: 26 },
-    show: { opacity: 1, x: 0, transition: { duration: 0.36, ease: [0.16, 1, 0.3, 1] } },
-  },
-  market: {
-    hidden: { opacity: 0, scale: 0.978, y: 10 },
-    show: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.34, ease: [0.16, 1, 0.3, 1] } },
-  },
-  auctions: {
-    hidden: { opacity: 0, x: 18, rotateX: 3 },
-    show: { opacity: 1, x: 0, rotateX: 0, transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } },
-  },
-  trading: {
-    hidden: { opacity: 0, x: -22 },
-    show: { opacity: 1, x: 0, transition: { duration: 0.38, ease: [0.16, 1, 0.3, 1] } },
-  },
-  friends: {
-    hidden: { opacity: 0, scale: 0.985, y: 12 },
-    show: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.36, ease: [0.16, 1, 0.3, 1] } },
-  },
-  packs: {
-    hidden: { opacity: 0, y: 28, scale: 0.985 },
-    show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1] } },
-  },
-  default: {
-    hidden: { opacity: 0, y: 14 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } },
-  },
-};
+/* Page camera moves live in the shared motion system (routeVariants). */
+const KNOWN_SECTIONS = new Set([
+  'home',
+  'collection',
+  'market',
+  'auctions',
+  'trading',
+  'friends',
+  'packs',
+  'card',
+  'hall',
+  'catalog',
+]);
 
 const NAV = [
   { to: '/', label: 'Accueil', icon: Home, end: true },
@@ -195,7 +173,7 @@ export function Layout() {
   const { prefs } = usePrefs();
   const motionOff = Boolean(reduceMotion || prefs.reduceMotion);
   const section = pathname.split('/')[1] || 'home';
-  const routeVariant = PAGE_VARIANTS[section] ? section : 'default';
+  const routeVariant = KNOWN_SECTIONS.has(section) ? section : 'default';
   const routeAccent = ROUTE_ACCENT[section] ?? '#e10600';
   const moreActive = MORE_NAV.some((item) => pathname === item.to);
   const [more, setMore] = useState(false);
@@ -385,18 +363,22 @@ export function Layout() {
           </header>
 
           <main className="mx-auto w-full max-w-[1480px] flex-1 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
-            {/* No exit animation: the next page mounts immediately instead of
-                waiting for the previous one, keeping navigation snappy. */}
-            <motion.div
-              key={pathname}
-              initial={motionOff ? { opacity: 0 } : 'hidden'}
-              animate={motionOff ? { opacity: 1 } : 'show'}
-              variants={motionOff ? undefined : PAGE_VARIANTS[routeVariant]}
-              transition={{ duration: motionOff ? 0.15 : 0.34, ease: [0.16, 1, 0.3, 1] }}
-              style={motionOff || section !== 'auctions' ? undefined : { transformPerspective: 1200 }}
-            >
-              {outlet}
-            </motion.div>
+            {/* One camera language for every route: the old page leaves on an
+                accelerating curve, the next one settles in with a shorter
+                deceleration. Reduced motion keeps a plain crossfade. */}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={pathname}
+                variants={motionOff ? undefined : routeVariants(routeVariant)}
+                initial={motionOff ? { opacity: 0 } : 'hidden'}
+                animate={motionOff ? { opacity: 1 } : 'show'}
+                exit={motionOff ? { opacity: 0 } : 'exit'}
+                transition={{ duration: motionOff ? 0.12 : undefined }}
+                style={motionOff || section !== 'auctions' ? undefined : { transformPerspective: 1200 }}
+              >
+                {outlet}
+              </motion.div>
+            </AnimatePresence>
           </main>
 
           <footer className="hidden border-t border-white/[0.04] px-8 py-4 text-[10px] text-[#5a6270] lg:block">
@@ -435,11 +417,12 @@ export function Layout() {
               exit={{ opacity: 0 }}
             />
             <motion.div
-              className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-white/10 bg-[#080a0e] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.8 }}
+              className="sheet-depth absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-white/10 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3"
+              initial={{ y: '100%', rotateX: 8, scale: 0.98 }}
+              animate={{ y: 0, rotateX: 0, scale: 1 }}
+              exit={{ y: '100%', transition: { duration: 0.22, ease: EASE.in } }}
+              transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.85 }}
+              style={{ transformPerspective: 1200, transformOrigin: '50% 100%' }}
             >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15" />
             <div className="mb-4 flex items-start justify-between gap-3">
@@ -475,19 +458,31 @@ export function Layout() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <motion.div
+              className="grid grid-cols-3 gap-2"
+              initial="hidden"
+              animate="show"
+              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.028, delayChildren: 0.08 } } }}
+            >
               {MORE_NAV.map((item) => (
-                <Link
+                <motion.div
                   key={item.to}
-                  to={item.to}
-                  onClick={() => setMore(false)}
-                  className="focus-ring flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-1 text-[10px] text-[#c3c9d6] transition active:scale-[0.98] active:bg-white/[0.06]"
+                  variants={{
+                    hidden: { opacity: 0, y: 14, scale: 0.94 },
+                    show: { opacity: 1, y: 0, scale: 1, transition: { duration: DUR.base, ease: EASE.out } },
+                  }}
                 >
-                  <item.icon className="h-5 w-5 text-[#8b93a1]" />
-                  <span className="truncate">{item.label}</span>
-                </Link>
+                  <Link
+                    to={item.to}
+                    onClick={() => setMore(false)}
+                    className="menu-item focus-ring flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-1 text-[10px] text-[#c3c9d6] hover:border-white/15 hover:bg-white/[0.05]"
+                  >
+                    <item.icon className="h-5 w-5 text-[#8b93a1]" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
 
             <Link
               to="/collection"
@@ -550,7 +545,7 @@ export function Layout() {
                       <motion.span
                         layoutId="mobile-tab-pill"
                         className="absolute top-0 h-0.5 w-6 rounded-full bg-racing shadow-[0_0_8px_rgba(225,6,0,0.8)]"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        transition={SPRING.snap}
                       />
                     )}
                     {item.primary ? (

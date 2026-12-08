@@ -24,7 +24,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export function btnClass(variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', full = false): string {
   const base =
-    'inline-flex touch-manipulation items-center justify-center gap-2 rounded-lg font-medium transition-all duration-200 focus-ring disabled:cursor-not-allowed disabled:opacity-40 select-none';
+    'pressable inline-flex touch-manipulation items-center justify-center gap-2 rounded-lg font-medium transition-all duration-200 focus-ring disabled:cursor-not-allowed disabled:opacity-40 select-none';
   const sizes: Record<ButtonSize, string> = {
     sm: 'h-11 px-3 text-[12px] sm:h-8',
     md: 'h-11 px-4 text-[13px] sm:h-10',
@@ -47,10 +47,45 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   full?: boolean;
+  /** Shows a spinner and blocks the press while the action resolves. */
+  loading?: boolean;
 }
 
-export function Button({ variant = 'secondary', size = 'md', full, className, ...props }: ButtonProps) {
-  return <button {...props} className={cx(btnClass(variant, size, full), className)} />;
+/**
+ * Every button answers the same way: it lifts, catches a moving specular
+ * highlight under the cursor, and compresses on press. The highlight is a
+ * CSS-only layer fed by two custom properties, so there is no re-render.
+ */
+export function Button({ variant = 'secondary', size = 'md', full, className, loading, disabled, children, ...props }: ButtonProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <button
+      {...props}
+      ref={ref}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      onPointerMove={(event) => {
+        const el = ref.current;
+        if (!el || event.pointerType === 'touch') return;
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty('--pointer-x', `${((event.clientX - rect.left) / rect.width) * 100}%`);
+        el.style.setProperty('--pointer-y', `${((event.clientY - rect.top) / rect.height) * 100}%`);
+      }}
+      className={cx(btnClass(variant, size, full), 'group/btn relative isolate overflow-hidden', className)}
+    >
+      {variant !== 'ghost' && (
+        <span className="pointer-light absolute inset-0 z-0" aria-hidden />
+      )}
+      <span className={cx('relative z-10 inline-flex items-center justify-center gap-2', loading && 'opacity-0')}>
+        {children}
+      </span>
+      {loading && (
+        <span className="absolute inset-0 z-10 flex items-center justify-center">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/25 border-t-current" />
+        </span>
+      )}
+    </button>
+  );
 }
 
 /* ------------------------------------------------------------------- panel */
@@ -161,10 +196,11 @@ export function Modal({
       {open && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-6">
           <motion.div
-            className="absolute inset-0 bg-black/72 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            className="absolute inset-0 bg-black/72 backdrop-blur-[3px]"
+            initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
+            animate={{ opacity: 1, backdropFilter: 'blur(4px)' }}
+            exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => dismissable && onClose()}
           />
           <motion.div
@@ -176,10 +212,11 @@ export function Modal({
               'glass relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl outline-none sm:max-h-[86dvh] sm:rounded-xl',
               widths[size],
             )}
-            initial={{ opacity: 0, y: 28, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 18, scale: 0.99 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+            initial={{ opacity: 0, y: 34, scale: 0.97, rotateX: 5 }}
+            animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+            exit={{ opacity: 0, y: 20, scale: 0.985, rotateX: 3 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.85 }}
+            style={{ transformPerspective: 1200, transformOrigin: '50% 100%' }}
           >
             {(title || dismissable) && (
               <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.07] px-4 py-3.5 sm:px-5 sm:py-4">
@@ -253,16 +290,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               layout
               role="status"
               onClick={() => dismiss(t.id)}
-              initial={{ opacity: 0, y: 16, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 24 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+              initial={{ opacity: 0, x: 28, scale: 0.96, filter: 'blur(4px)' }}
+              animate={{ opacity: 1, x: 0, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, x: 16, scale: 0.97, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
+              transition={{ type: 'spring', stiffness: 380, damping: 30, mass: 0.7 }}
               className={cx(
                 'glass pointer-events-auto relative flex w-full max-w-sm cursor-pointer items-start gap-3 overflow-hidden rounded-lg px-4 py-3 pr-8 shadow-2xl',
                 t.tone === 'error' && 'border-[#e10600]/40',
                 t.tone === 'success' && 'border-[#47d16c]/35',
+                t.tone === 'info' && 'border-[#3d8bff]/35',
               )}
             >
+              <span
+                className={cx(
+                  'toast-rail',
+                  t.tone === 'success' && 'text-[#47d16c]',
+                  t.tone === 'error' && 'text-[#e10600]',
+                  t.tone === 'info' && 'text-[#3d8bff]',
+                )}
+                aria-hidden
+              />
               <span
                 className={cx(
                   'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md',

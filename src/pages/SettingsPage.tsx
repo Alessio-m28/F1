@@ -98,7 +98,7 @@ export default function SettingsPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-4">
+        <div className="stagger-in min-w-0 space-y-4">
           <Panel title="Profil du collectionneur" subtitle="Affiché sur vos annonces, vos enchères et dans le Paddock">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex-1">

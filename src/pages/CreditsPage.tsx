@@ -14,7 +14,7 @@ export default function CreditsPage() {
         description={`${ALL_PHOTOS.length + LOGOS.length} visuels locaux, principalement issus de Wikimedia Commons. Chaque photo, logo ou tracé est crédité avec son auteur, sa licence ou sa page source lorsqu’elle est disponible.`}
       />
 
-      <div className="grid gap-4">
+      <div className="stagger-in grid gap-4">
         <Panel padded={false}>
           <ul className="divide-y divide-white/[0.07]">
             {ALL_PHOTOS.map((photo) => (

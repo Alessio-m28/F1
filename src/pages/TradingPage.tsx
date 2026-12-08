@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeftRight, Check, Coins, Handshake, Inbox, Search, Send, ShieldCheck, X } from 'lucide-react';
 import { CARD_BY_ID } from '../data/catalog';
 import type { TradeOffer, TradeStatus } from '../services/gameTypes';
@@ -7,7 +8,9 @@ import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
 import { MomentOverlay, type Moment } from '../components/Cinematic';
 import { Badge, Button, EmptyState, Field, Modal, Panel, Segmented, inputClass, useToast, cx } from '../components/ui';
+import { DUR, EASE, SPRING, useStill } from '../components/motion';
 import { useGame, useNow } from '../hooks/useGame';
+import { usePrefs } from '../hooks/prefs';
 import { gameStore } from '../services/game';
 import { FRIEND_TRADE_RATIO, isFriend } from '../services/friends';
 import { committedCardUids } from '../services/world';
@@ -144,9 +147,20 @@ export default function TradingPage() {
         </Panel>
       ) : (
         <div className="space-y-3">
-          {shown.map((trade) => (
-            <TradeRow key={trade.id} trade={trade} now={now} onReview={() => openReview(trade.id)} onDecline={() => decline(trade.id)} />
-          ))}
+          <AnimatePresence initial={false} mode="popLayout">
+            {shown.map((trade, index) => (
+              <motion.div
+                key={trade.id}
+                layout
+                initial={{ opacity: 0, y: 16, scale: 0.99 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, transition: { duration: DUR.fast, ease: EASE.in } }}
+                transition={{ ...SPRING.soft, delay: Math.min(index * 0.03, 0.2) }}
+              >
+                <TradeRow trade={trade} now={now} onReview={() => openReview(trade.id)} onDecline={() => decline(trade.id)} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
       )}
 
@@ -342,13 +356,33 @@ function ReviewTradeModal({
   onAccept: () => void;
 }) {
   const { state } = useGame();
+  const { prefs } = usePrefs();
+  const still = useStill(prefs.reduceMotion);
+  const [flying, setFlying] = useState(false);
+  const acceptRef = useRef(onAccept);
+  acceptRef.current = onAccept;
+
+  // The cards physically cross before the exchange is committed. One beat,
+  // skippable by clicking, and reduced motion collapses it to a flash.
+  useEffect(() => {
+    if (!flying) return;
+    const timer = window.setTimeout(() => {
+      setFlying(false);
+      acceptRef.current();
+    }, still ? 120 : 820);
+    return () => window.clearTimeout(timer);
+  }, [flying, still]);
+
   if (!trade) return null;
   const totals = tradeTotals(state, trade);
+  const given = trade.give.map((ref) => CARD_BY_ID.get(ref.cardId)).filter((card): card is NonNullable<typeof card> => Boolean(card)).slice(0, 3);
+  const received = trade.receive.map((ref) => CARD_BY_ID.get(ref.cardId)).filter((card): card is NonNullable<typeof card> => Boolean(card)).slice(0, 3);
 
   return (
     <Modal
       open
       onClose={onClose}
+      dismissable={!flying}
       title={step === 1 ? 'Étape 1 — Examiner la proposition' : 'Étape 2 — Confirmation définitive'}
       size="lg"
       footer={
@@ -364,8 +398,8 @@ function ReviewTradeModal({
               </>
             ) : (
               <>
-                <Button variant="ghost" onClick={() => onStep(1)}>Retour</Button>
-                <Button variant="primary" onClick={onAccept}>
+                <Button variant="ghost" onClick={() => onStep(1)} disabled={flying}>Retour</Button>
+                <Button variant="primary" onClick={() => setFlying(true)} loading={flying}>
                   <ShieldCheck className="h-4 w-4" /> Confirmer l'échange
                 </Button>
               </>
@@ -374,7 +408,79 @@ function ReviewTradeModal({
         </div>
       }
     >
-      <div className="space-y-4">
+      {flying && (
+        <motion.div
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-[#03050a]/88 px-6 backdrop-blur-sm"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => {
+            setFlying(false);
+            acceptRef.current();
+          }}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="w-full max-w-md text-center">
+            <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-[#8b93a1]">Transfert des cartes</p>
+            <div className="relative mt-6 h-32">
+              <div className="absolute inset-y-0 left-0 flex w-1/2 flex-col items-start justify-center gap-2">
+                {given.map((card, i) => (
+                  <motion.div
+                    key={`give-${card.id}-${i}`}
+                    className="w-[62px]"
+                    initial={{ x: 0, opacity: 0, rotate: 0 }}
+                    animate={still ? { opacity: [0, 1, 0] } : { x: [0, 46, 150], opacity: [0, 1, 0], rotate: [0, -4, -10] }}
+                    transition={{ duration: still ? 0.12 : 0.72, delay: i * 0.06, ease: EASE.inOut }}
+                  >
+                    <CardVisual card={card} size="xs" interactive={false} />
+                  </motion.div>
+                ))}
+                {given.length === 0 && trade.giveCredits > 0 && (
+                  <Chip icon={<Coins className="h-3 w-3" />} label={formatCredits(trade.giveCredits)} />
+                )}
+              </div>
+              <span className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#080b11]">
+                <motion.span
+                  animate={still ? undefined : { rotate: [0, 180] }}
+                  transition={{ duration: 0.72, ease: EASE.inOut }}
+                >
+                  <ArrowLeftRight className="h-4 w-4 text-white/70" />
+                </motion.span>
+              </span>
+              <div className="absolute inset-y-0 right-0 flex w-1/2 flex-col items-end justify-center gap-2">
+                {received.map((card, i) => (
+                  <motion.div
+                    key={`receive-${card.id}-${i}`}
+                    className="w-[62px]"
+                    initial={{ x: 0, opacity: 0, rotate: 0 }}
+                    animate={still ? { opacity: [0, 1, 0] } : { x: [0, -46, -150], opacity: [0, 1, 0], rotate: [0, 4, 10] }}
+                    transition={{ duration: still ? 0.12 : 0.72, delay: 0.08 + i * 0.06, ease: EASE.inOut }}
+                  >
+                    <CardVisual card={card} size="xs" interactive={false} />
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+            <motion.p
+              className="display mt-6 text-[18px] uppercase tracking-[0.08em] text-white"
+              initial={still ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ ...SPRING.snap, delay: still ? 0 : 0.32 }}
+            >
+              Échange conclu
+            </motion.p>
+          </div>
+        </motion.div>
+      )}
+
+      <motion.div
+        key={step}
+        className="space-y-4"
+        initial={still ? false : { opacity: 0, x: step === 1 ? -14 : 14 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: DUR.base, ease: EASE.out }}
+      >
         <div className="flex items-center gap-3 rounded-lg border border-white/[0.07] bg-white/[0.02] p-3">
           <span
             className="flex h-9 w-9 items-center justify-center rounded-lg font-mono text-[13px] font-bold"
@@ -420,7 +526,7 @@ function ReviewTradeModal({
             exemplaires, notamment en cas de doublon.
           </div>
         )}
-      </div>
+      </motion.div>
     </Modal>
   );
 }
@@ -558,7 +664,16 @@ function TradeBuilder({
                         className={cx('focus-ring relative rounded-md text-left', selected && 'ring-2 ring-racing')}
                       >
                         <CardVisual card={card} size="xs" interactive={false} dimmed={!selected} />
-                        {selected && <span className="absolute right-1 top-1 rounded bg-racing p-0.5 text-white"><Check className="h-3 w-3" /></span>}
+                        {selected && (
+                          <motion.span
+                            className="absolute right-1 top-1 rounded bg-racing p-0.5 text-white"
+                            initial={{ scale: 0.3, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={SPRING.snap}
+                          >
+                            <Check className="h-3 w-3" />
+                          </motion.span>
+                        )}
                       </button>
                     );
                   })}
@@ -583,7 +698,16 @@ function TradeBuilder({
                         className={cx('focus-ring relative rounded-md text-left', selected && 'ring-2 ring-[#47d16c]')}
                       >
                         <CardVisual card={card} size="xs" interactive={false} dimmed={!selected} />
-                        {selected && <span className="absolute right-1 top-1 rounded bg-[#1c7a3a] p-0.5 text-white"><Check className="h-3 w-3" /></span>}
+                        {selected && (
+                          <motion.span
+                            className="absolute right-1 top-1 rounded bg-[#1c7a3a] p-0.5 text-white"
+                            initial={{ scale: 0.3, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={SPRING.snap}
+                          >
+                            <Check className="h-3 w-3" />
+                          </motion.span>
+                        )}
                       </button>
                     );
                   })}

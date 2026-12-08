@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Laugh, Package, Search, Sparkles, Star } from 'lucide-react';
 import { CATALOG, cardSearchText } from '../data/catalog';
 import { memes } from '../data/memes';
@@ -7,6 +8,7 @@ import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { AnimatedNumber, DUR, EASE, SPRING, useStill } from '../components/motion';
 import { Badge, EmptyState, Panel, ProgressBar, inputClass, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
 import { uniqueOwned } from '../services/collection';
@@ -15,6 +17,7 @@ import { formatCredits, formatNumber } from '../utils/format';
 
 export default function MemePage() {
   const { state } = useGame();
+  const still = useStill();
   const [query, setQuery] = useState('');
   const [rarity, setRarity] = useState<RarityKey | 'all'>('all');
   const ctx = useMemo(() => buildMarketContext(state), [state]);
@@ -57,35 +60,94 @@ export default function MemePage() {
 
       <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {hero && (
-          <section className="glass relative overflow-hidden rounded-xl">
-            <div className="pointer-events-none absolute inset-0 opacity-50" style={{ background: `radial-gradient(500px 300px at 75% 20%, ${RARITIES[hero.rarity].color}33, transparent 70%)` }} />
+          <motion.section
+            className="glass relative overflow-hidden rounded-xl"
+            initial={still ? { opacity: 0 } : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: DUR.slow, ease: EASE.out }}
+          >
+            <motion.div
+              className="pointer-events-none absolute inset-0"
+              style={{ background: `radial-gradient(500px 300px at 75% 20%, ${RARITIES[hero.rarity].color}33, transparent 70%)` }}
+              initial={still ? { opacity: 0.5 } : { opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 0.5, scale: 1 }}
+              transition={{ duration: DUR.cinematic, ease: EASE.out, delay: 0.08 }}
+              aria-hidden
+            />
             <div className="relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
-              <Link to={`/card/${hero.id}`} className="focus-ring w-[170px] shrink-0 self-center">
-                <CardVisual card={hero} size="sm" tilt price={priceOf(hero, ctx)} />
-              </Link>
-              <div className="min-w-0">
-                <p className="eyebrow">Meme du jour</p>
-                <h2 className="display mt-1 text-[24px] uppercase leading-none text-white">{hero.name}</h2>
-                <p className="mt-1 font-mono text-[9.5px] uppercase tracking-wider" style={{ color: RARITIES[hero.rarity].color }}>
+              <motion.div
+                className="shrink-0 self-center"
+                initial={still ? { opacity: 0 } : { opacity: 0, y: 26, rotate: -3, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+                transition={still ? { duration: 0.2 } : { ...SPRING.soft, delay: 0.06 }}
+              >
+                <Link to={`/card/${hero.id}`} className="focus-ring block w-[170px]">
+                  <CardVisual card={hero} size="sm" tilt price={priceOf(hero, ctx)} />
+                </Link>
+              </motion.div>
+              <motion.div
+                className="min-w-0"
+                initial="hidden"
+                animate="show"
+                variants={{ hidden: {}, show: { transition: { staggerChildren: 0.055, delayChildren: 0.14 } } }}
+              >
+                <motion.p
+                  className="eyebrow"
+                  variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: DUR.base, ease: EASE.out } } }}
+                >
+                  Meme du jour
+                </motion.p>
+                <motion.h2
+                  className="display mt-1 text-[24px] uppercase leading-none text-white"
+                  variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: DUR.slow, ease: EASE.out } } }}
+                >
+                  {hero.name}
+                </motion.h2>
+                <motion.p
+                  className="mt-1 font-mono text-[9.5px] uppercase tracking-wider"
+                  style={{ color: RARITIES[hero.rarity].color }}
+                  variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: DUR.base, ease: EASE.out } } }}
+                >
                   {RARITIES[hero.rarity].label} · {hero.subtitle}
-                </p>
+                </motion.p>
                 {heroMeme && (
                   <>
-                    <p className="mt-3 text-[12px] leading-relaxed text-[#c3c9d6]">{heroMeme.description}</p>
-                    {heroMeme.quote && <p className="mt-2 text-[12px] italic text-white/80">« {heroMeme.quote} »</p>}
-                    <p className="mt-2 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-[#6f7887]">
+                    <motion.p
+                      className="mt-3 text-[12px] leading-relaxed text-[#c3c9d6]"
+                      variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: DUR.base, ease: EASE.out } } }}
+                    >
+                      {heroMeme.description}
+                    </motion.p>
+                    {heroMeme.quote && (
+                      <motion.p
+                        className="mt-2 text-[12px] italic text-white/80"
+                        variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: DUR.base, ease: EASE.out } } }}
+                      >
+                        « {heroMeme.quote} »
+                      </motion.p>
+                    )}
+                    <motion.p
+                      className="mt-2 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-[#6f7887]"
+                      variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: DUR.base, ease: EASE.out } } }}
+                    >
                       <Sparkles className="mt-0.5 h-3 w-3 shrink-0" /> Contexte : {heroMeme.context}
-                    </p>
+                    </motion.p>
                   </>
                 )}
-              </div>
+              </motion.div>
             </div>
-          </section>
+          </motion.section>
         )}
 
         <Panel title="Progression MEME" subtitle={`${ownedCount} / ${memeCards.length} cartes`}>
           <div className="flex items-end justify-between">
-            <span className="num text-[28px] text-white">{Math.round((ownedCount / Math.max(1, memeCards.length)) * 100)} %</span>
+            <span className="num text-[28px] text-white">
+              <AnimatedNumber
+                value={Math.round((ownedCount / Math.max(1, memeCards.length)) * 100)}
+                format={(next) => `${Math.round(next)} %`}
+                duration={520}
+              />
+            </span>
             <span className="font-mono text-[10px] text-[#6f7887]">{formatNumber(ownedCount)} / {formatNumber(memeCards.length)}</span>
           </div>
           <ProgressBar value={ownedCount / Math.max(1, memeCards.length)} className="mt-2" tone="gold" />
@@ -134,20 +196,37 @@ export default function MemePage() {
           <EmptyState icon={<Laugh className="h-6 w-6" />} title="Aucun meme trouvé" description="Essayez un autre mot-clé ou retirez le filtre de rareté." />
         </Panel>
       ) : (
-        <div className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
-          {rows.map((card) => {
-            const entry = owned.get(card.id);
-            return (
-              <Link key={card.id} to={`/card/${card.id}`} className="focus-ring relative block">
-                <CardVisual card={card} size="sm" price={priceOf(card, ctx)} favorite={entry?.favorite} quantity={entry?.count} dimmed={!entry} />
-                {!entry && (
-                  <span className="absolute right-2 top-[30px] z-20 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-wider text-white/50">
-                    Manquante
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {rows.map((card, index) => {
+              const entry = owned.get(card.id);
+              return (
+                <motion.div
+                  key={card.id}
+                  layout="position"
+                  initial={still ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.94 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={still ? { opacity: 0 } : { opacity: 0, scale: 0.94, transition: { duration: DUR.fast, ease: EASE.in } }}
+                  transition={{
+                    duration: still ? 0.15 : DUR.base,
+                    ease: EASE.out,
+                    delay: still ? 0 : Math.min(index, 14) * 0.02,
+                  }}
+                  whileHover={still ? undefined : { y: -4, rotate: index % 2 ? 0.6 : -0.6 }}
+                  className="relative"
+                >
+                  <Link to={`/card/${card.id}`} className="focus-ring relative block">
+                    <CardVisual card={card} size="sm" price={priceOf(card, ctx)} favorite={entry?.favorite} quantity={entry?.count} dimmed={!entry} />
+                    {!entry && (
+                      <span className="absolute right-2 top-[30px] z-20 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-wider text-white/50">
+                        Manquante
+                      </span>
+                    )}
+                  </Link>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
         </div>
       )}
 
@@ -156,11 +235,18 @@ export default function MemePage() {
           {memeCards
             .filter((c) => c.rarity === 'iconic' || c.rarity === 'mythic')
             .sort((a, b) => RARITIES[b.rarity].order - RARITIES[a.rarity].order)
-            .map((card) => {
+            .map((card, index) => {
               const meme = memes.find((m) => m.id === card.refId);
               const entry = owned.get(card.id);
               return (
-                <Link key={card.id} to={`/card/${card.id}`} className="focus-ring flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2 transition hover:border-white/20">
+                <motion.div
+                  key={card.id}
+                  initial={still ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: DUR.base, ease: EASE.out, delay: still ? 0 : Math.min(index, 8) * 0.04 }}
+                >
+                <Link to={`/card/${card.id}`} className="focus-ring menu-item flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2 hover:border-white/20 hover:bg-white/[0.04]">
                   <div className="w-[56px] shrink-0">
                     <CardVisual card={card} size="xs" interactive={false} />
                   </div>
@@ -179,6 +265,7 @@ export default function MemePage() {
                     {entry && <Star className="ml-auto mt-1 h-3 w-3 fill-[#ffcc4d] text-[#ffcc4d]" />}
                   </div>
                 </Link>
+                </motion.div>
               );
             })}
         </div>
@@ -189,12 +276,18 @@ export default function MemePage() {
 
 function FilterChip({ active, onClick, label, color }: { active: boolean; onClick: () => void; label: string; color: string }) {
   return (
-    <button
+    <motion.button
       onClick={onClick}
+      whileTap={{ scale: 0.93 }}
+      transition={SPRING.snap}
       className={cx('focus-ring rounded-md border px-1.5 py-1 font-mono text-[8.5px] uppercase tracking-wider transition', active ? 'text-white' : 'text-[#8b93a1] hover:text-white')}
-      style={{ borderColor: active ? color : 'rgba(255,255,255,0.1)', background: active ? `${color}22` : 'transparent' }}
+      style={{
+        borderColor: active ? color : 'rgba(255,255,255,0.1)',
+        background: active ? `${color}22` : 'transparent',
+        boxShadow: active ? `0 0 16px -8px ${color}` : undefined,
+      }}
     >
       {label}
-    </button>
+    </motion.button>
   );
 }

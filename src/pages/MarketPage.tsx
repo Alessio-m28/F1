@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BadgeCheck, Coins, Search, ShoppingBag, Tag, Timer, X } from 'lucide-react';
@@ -15,7 +15,7 @@ import { usePrefs } from '../hooks/prefs';
 import { buildMarketContext, feeFor, marketOverview, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { formatCredits, formatDate, timeAgo } from '../utils/format';
-import { AnimatedNumber } from '../components/motion';
+import { AnimatedNumber, DUR, EASE, SPRING, useStill } from '../components/motion';
 
 type SortKey = 'recent' | 'price-asc' | 'price-desc' | 'popularity' | 'value';
 
@@ -36,6 +36,10 @@ export default function MarketPage() {
   const [visible, setVisible] = useState(48);
   const [sellOpen, setSellOpen] = useState(false);
   const [buyId, setBuyId] = useState<string | null>(null);
+  const still = useStill(prefs.reduceMotion);
+  // A short ledger beat: the amount leaves the wallet in a single floating chip.
+  const [spend, setSpend] = useState<{ id: number; amount: number } | null>(null);
+  const spendTimer = useRef<number | undefined>(undefined);
 
   const ctx = useMemo(() => buildMarketContext(state), [state]);
   const overview = useMemo(() => marketOverview(state), [state]);
@@ -79,6 +83,14 @@ export default function MarketPage() {
   }, [state.listings, state.marketTrades, deferred, category, rarity, team, minPrice, maxPrice, sort, ctx]);
 
   useEffect(() => setVisible(48), [deferred, category, rarity, team, minPrice, maxPrice, sort]);
+  useEffect(() => () => window.clearTimeout(spendTimer.current), []);
+
+  const flashSpend = (amount: number) => {
+    if (still) return;
+    window.clearTimeout(spendTimer.current);
+    setSpend({ id: Date.now(), amount });
+    spendTimer.current = window.setTimeout(() => setSpend(null), 1300);
+  };
 
   const myListings = state.listings.filter((l) => l.origin === 'player');
   const activeBuy = buyId ? state.listings.find((l) => l.id === buyId) : undefined;
@@ -106,6 +118,7 @@ export default function MarketPage() {
         push({ tone: 'error', title: 'Achat impossible', description: direct.error });
         return;
       }
+      flashSpend(target.price);
       push({ tone: 'success', title: 'Carte achetée', description: `${CARD_BY_ID.get(target.cardId)?.name ?? 'Carte'} a rejoint votre collection.` });
       celebrate(target.cardId, target.price, target.sellerName);
       setBuyId(null);
@@ -116,6 +129,7 @@ export default function MarketPage() {
       push({ tone: 'error', title: 'Achat impossible', description: result.error });
       return;
     }
+    flashSpend(target.price);
     celebrate(target.cardId, target.price, target.sellerName);
     push({
       tone: 'success',
@@ -142,13 +156,28 @@ export default function MarketPage() {
         description="Achetez, vendez et comparez les prix. Les autres vendeurs sont des collectionneurs simulés localement."
         actions={
           <>
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
+            <div className="relative flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
               <Coins className="h-4 w-4 text-[#ffcc4d]" />
               <AnimatedNumber
                 value={state.credits}
                 format={(next) => formatCredits(next)}
                 className="num text-[12px] text-white"
               />
+              <AnimatePresence>
+                {spend && (
+                  <motion.span
+                    key={spend.id}
+                    className="num pointer-events-none absolute -top-1 right-0 translate-y-[-100%] rounded-md border border-[#ff8b82]/35 bg-[#1a0b0b] px-2 py-0.5 text-[10px] text-[#ff8b82] shadow-lg"
+                    initial={{ opacity: 0, y: 4, scale: 0.9 }}
+                    animate={{ opacity: 1, y: -6, scale: 1 }}
+                    exit={{ opacity: 0, y: -18, scale: 0.96 }}
+                    transition={{ duration: 0.42, ease: EASE.out }}
+                    aria-live="polite"
+                  >
+                    −{formatCredits(spend.amount)}
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </div>
             <Button variant="primary" onClick={() => setSellOpen(true)}>
               <Tag className="h-4 w-4" /> Vendre une carte
@@ -225,9 +254,18 @@ export default function MarketPage() {
                   aria-label="Prix maximum"
                 />
               </div>
-              <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#5f6774]">
-                {listings.length} annonce{listings.length !== 1 ? 's' : ''}
-              </span>
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={`count-${listings.length}`}
+                  className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#5f6774]"
+                  initial={still ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }}
+                  transition={{ duration: DUR.fast, ease: EASE.out }}
+                >
+                  {listings.length} annonce{listings.length !== 1 ? 's' : ''}
+                </motion.span>
+              </AnimatePresence>
               {(query || category !== 'all' || rarity !== 'all' || team !== 'all' || minPrice || maxPrice) && (
                 <button
                   onClick={() => {
@@ -258,15 +296,15 @@ export default function MarketPage() {
           ) : (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-                <AnimatePresence initial={false}>
+                <AnimatePresence initial={false} mode="popLayout">
                 {listings.slice(0, visible).map(({ listing, card }, cardIndex) => (
                   <motion.div
                     key={listing.id}
                     layout
-                    initial={{ opacity: 0, y: 20, scale: 0.96 }}
+                    initial={still ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.965 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -14, scale: 0.9, rotateZ: -1.5 }}
-                    transition={{ delay: Math.min(cardIndex * 0.025, 0.32), type: 'spring', stiffness: 300, damping: 28 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.94, rotateZ: -1.2, transition: { duration: DUR.fast, ease: EASE.in } }}
+                    transition={{ ...SPRING.soft, delay: Math.min(cardIndex * 0.018, 0.22) }}
                     className="glass group relative overflow-hidden rounded-xl p-2"
                   >
                     <Link to={`/card/${card.id}`} className="focus-ring block">
@@ -274,10 +312,24 @@ export default function MarketPage() {
                     </Link>
                     <div className="mt-2 px-0.5">
                       <div className="flex items-baseline justify-between gap-1">
-                        <span className="num text-[14px] font-semibold text-white">
+                        <motion.span
+                          key={listing.price}
+                          className="num text-[14px] font-semibold text-white"
+                          initial={still ? false : { opacity: 0.55, y: -3 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: DUR.base, ease: EASE.out }}
+                        >
                           <AnimatedNumber value={listing.price} format={(next) => formatCredits(next)} duration={520} />
-                        </span>
-                        {listing.price < priceOf(card, ctx) * 0.9 && <Badge tone="green">Affaire</Badge>}
+                        </motion.span>
+                        {listing.price < priceOf(card, ctx) * 0.9 && (
+                          <motion.span
+                            initial={still ? false : { scale: 0.7, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ ...SPRING.snap, delay: 0.08 }}
+                          >
+                            <Badge tone="green">Affaire</Badge>
+                          </motion.span>
+                        )}
                       </div>
                       <p className="mt-1 flex items-center gap-1 truncate font-mono text-[8.5px] uppercase tracking-wider text-[#6f7887]">
                         <BadgeCheck className="h-3 w-3 shrink-0" />
@@ -324,11 +376,20 @@ export default function MarketPage() {
               </p>
             ) : (
               <div className="space-y-2">
+                <AnimatePresence initial={false}>
                 {myListings.map((listing) => {
                   const card = CARD_BY_ID.get(listing.cardId);
                   if (!card) return null;
                   return (
-                    <div key={listing.id} className="flex items-center gap-2 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2">
+                    <motion.div
+                      key={listing.id}
+                      layout
+                      initial={still ? { opacity: 0 } : { opacity: 0, x: 10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 14, transition: { duration: DUR.fast, ease: EASE.in } }}
+                      transition={{ ...SPRING.soft }}
+                      className="flex items-center gap-2 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2"
+                    >
                       <div className="h-12 w-9 shrink-0">
                         <CardVisual card={card} size="xs" interactive={false} />
                       </div>
@@ -344,9 +405,10 @@ export default function MarketPage() {
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
-                    </div>
+                    </motion.div>
                   );
                 })}
+                </AnimatePresence>
               </div>
             )}
             <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={() => setSellOpen(true)}>

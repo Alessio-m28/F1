@@ -219,7 +219,7 @@ export default function FriendsPage() {
             />
           </Panel>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="stagger-in grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {shownFriends.map((view) => (
               <CollectorCard
                 key={view.collector.id}
@@ -258,7 +258,7 @@ export default function FriendsPage() {
           />
         </Panel>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger-in grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shownDiscover.map((view) => (
             <CollectorCard
               key={view.collector.id}
@@ -513,7 +513,7 @@ function CollectorProfileModal({
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="stagger-in space-y-4">
         <div
           className="flex items-center gap-3 rounded-xl border p-3"
           style={{
