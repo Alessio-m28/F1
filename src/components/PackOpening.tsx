@@ -92,7 +92,9 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       return;
     }
     setStatsOpen(true);
-    const timer = window.setTimeout(() => setStatsOpen(false), 1650);
+    const statCount = Math.min(Object.keys(active.meta).length, 4);
+    const hold = 1500 + statCount * STATS_STEP_MS + RARITIES[active.rarity].order * 140;
+    const timer = window.setTimeout(() => setStatsOpen(false), hold);
     return () => window.clearTimeout(timer);
   }, [phase, index, active?.id]);
 
@@ -122,8 +124,8 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
     setPhase('charging');
     vibrate([18, 35, 26]);
     clearTimers();
-    timers.current.push(window.setTimeout(() => setPhase('burst'), 1250));
-    timers.current.push(window.setTimeout(() => setPhase('reveal'), 1850));
+    timers.current.push(window.setTimeout(() => setPhase('burst'), 1700));
+    timers.current.push(window.setTimeout(() => setPhase('reveal'), 2750));
   };
 
   const advance = () => {
@@ -160,7 +162,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
             initial={{ opacity: 0.72 }}
             animate={{ opacity: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.48, ease: 'easeOut' }}
+            transition={{ duration: 0.9, ease: 'easeOut' }}
           />
         )}
       </AnimatePresence>
@@ -256,7 +258,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                       style={{ background: i % 3 === 0 ? '#ffffff' : lightColor }}
                       initial={{ x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, opacity: 0 }}
                       animate={{ x: 0, y: 0, opacity: [0, 0.9, 0] }}
-                      transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.045, ease: 'easeIn' }}
+                      transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.06, ease: 'easeIn' }}
                     />
                   );
                 })}
@@ -286,7 +288,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     style={{ background: `radial-gradient(circle, #ffffff 0%, ${lightColor} 45%, transparent 70%)` }}
                     initial={{ scale: 0.2, opacity: 1 }}
                     animate={{ scale: 7, opacity: 0 }}
-                    transition={{ duration: 0.75, ease: 'easeOut' }}
+                    transition={{ duration: 1.15, ease: 'easeOut' }}
                   />
                   {[0, 1, 2].map((i) => (
                     <motion.div
@@ -295,7 +297,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                       style={{ borderColor: lightColor, width: 220, height: 220 }}
                       initial={{ scale: 0.2, opacity: 0.8 }}
                       animate={{ scale: 3.2, opacity: 0 }}
-                      transition={{ duration: 0.9, delay: i * 0.08, ease: 'easeOut' }}
+                      transition={{ duration: 1.5, delay: i * 0.12, ease: 'easeOut' }}
                     />
                   ))}
                   {/* the wrapper tears in two */}
@@ -303,8 +305,8 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     className="pointer-events-none absolute top-1/2 w-[240px] overflow-hidden"
                     style={{ clipPath: 'inset(0 0 50% 0)', translateY: '-50%' }}
                     initial={{ y: 0, rotate: 0, opacity: 1 }}
-                    animate={{ y: -260, rotate: -14, opacity: 0 }}
-                    transition={{ duration: 0.8, ease: 'easeOut' }}
+                    animate={{ y: -300, rotate: -16, opacity: 0 }}
+                    transition={{ duration: 1.05, ease: 'easeOut' }}
                   >
                     <PackArt pack={pack} size="lg" />
                   </motion.div>
@@ -312,8 +314,8 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     className="pointer-events-none absolute top-1/2 w-[240px] overflow-hidden"
                     style={{ clipPath: 'inset(50% 0 0 0)', translateY: '-50%' }}
                     initial={{ y: 0, rotate: 0, opacity: 1 }}
-                    animate={{ y: 260, rotate: 12, opacity: 0 }}
-                    transition={{ duration: 0.8, ease: 'easeOut' }}
+                    animate={{ y: 300, rotate: 15, opacity: 0 }}
+                    transition={{ duration: 1.05, ease: 'easeOut' }}
                   >
                     <PackArt pack={pack} size="lg" />
                   </motion.div>
@@ -329,7 +331,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
               <AnimatePresence mode="wait">
                 {statsOpen ? (
                   <LegendaryStatsPanel
-                    key="stats"
+                    key={active.id}
                     card={active}
                     onReveal={() => setStatsOpen(false)}
                   />
@@ -456,13 +458,31 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
  * Legendary-and-above pre-reveal: the card's headline stats land first, then
  * the artwork flips in. This gives the big pulls a dedicated “fiche” moment.
  */
+const STATS_STEP_MS = 460;
+
 function LegendaryStatsPanel({ card, onReveal }: { card: CardDef; onReveal: () => void }) {
   const rarity = RARITIES[card.rarity];
   const edition = EDITIONS[card.edition];
   const stats = Object.entries(card.meta).slice(0, 4);
+  const reduce = useReducedMotion();
+  const [visible, setVisible] = useState(reduce ? stats.length : 1);
+  const complete = visible >= stats.length;
   const subtitle = card.subtitle.toLowerCase().includes(edition.label.toLowerCase())
     ? card.subtitle
     : `${edition.label} · ${card.subtitle}`;
+
+  useEffect(() => {
+    if (reduce) {
+      setVisible(stats.length);
+      return;
+    }
+    if (visible >= stats.length) return;
+    const timer = window.setTimeout(
+      () => setVisible((current) => Math.min(stats.length, current + 1)),
+      STATS_STEP_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [visible, stats.length, reduce]);
 
   return (
     <motion.div
@@ -497,48 +517,60 @@ function LegendaryStatsPanel({ card, onReveal }: { card: CardDef; onReveal: () =
       <p className="mt-1 text-[10.5px] text-white/50">{subtitle}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        {stats.map(([label, value], i) => (
-          <motion.div
-            key={label}
-            className="rounded-lg border border-white/[0.07] bg-white/[0.035] px-3 py-2.5 text-left"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.12 + i * 0.07, type: 'spring', stiffness: 300, damping: 24 }}
-          >
-            <span className="block truncate font-mono text-[7.5px] uppercase tracking-[0.14em] text-white/35">{label}</span>
-            <span className="num mt-0.5 block truncate text-[19px] font-semibold leading-tight text-white">
-              {/^\d[\d\s]*$/.test(value) && !/saison|année/i.test(label) ? (
-                <AnimatedNumber
-                  value={Number(value.replace(/\s/g, ''))}
-                  format={(next) => Math.round(next).toLocaleString('fr-FR')}
-                />
-              ) : (
-                value
-              )}
-            </span>
-          </motion.div>
-        ))}
+        {stats.map(([label, value], i) => {
+          const shown = i < visible;
+          const numeric = /^\d[\d\s]*$/.test(value) && !/saison|année/i.test(label);
+          return (
+            <motion.div
+              key={label}
+              className="rounded-lg border border-white/[0.07] bg-white/[0.035] px-3 py-2.5 text-left"
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
+              animate={shown ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 14, scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+            >
+              <span className="block truncate font-mono text-[7.5px] uppercase tracking-[0.14em] text-white/35">{label}</span>
+              <span className="num mt-0.5 block truncate text-[19px] font-semibold leading-tight text-white">
+                {shown ? (
+                  numeric ? (
+                    <AnimatedNumber
+                      value={Number(value.replace(/\s/g, ''))}
+                      format={(next) => Math.round(next).toLocaleString('fr-FR')}
+                    />
+                  ) : (
+                    value
+                  )
+                ) : (
+                  <span className="opacity-0">{value}</span>
+                )}
+              </span>
+            </motion.div>
+          );
+        })}
       </div>
 
       <div className="mt-4 text-left">
         <div className="flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-white/40">
-          <span>La carte se dévoile</span>
-          <span>{stats.length} stats</span>
+          <span>{complete ? 'Fiche complète' : 'Les statistiques arrivent'}</span>
+          <span>
+            {Math.min(visible, stats.length)} / {stats.length} stats
+          </span>
         </div>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
           <motion.div
             className="h-full origin-left rounded-full"
             style={{ background: `linear-gradient(90deg, ${rarity.color}, #fff)` }}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 1.55, ease: 'linear' }}
+            initial={false}
+            animate={{ scaleX: visible / stats.length }}
+            transition={{ duration: 0.45, ease: 'easeOut' }}
           />
         </div>
       </div>
 
-      <Button variant="primary" size="md" onClick={onReveal} className="mt-4 w-full">
-        Voir la carte <ChevronRight className="h-4 w-4" />
-      </Button>
+      <motion.div animate={{ opacity: complete ? 1 : 0.45 }} transition={{ duration: 0.4 }}>
+        <Button variant="primary" size="md" onClick={onReveal} className="mt-4 w-full">
+          Voir la carte <ChevronRight className="h-4 w-4" />
+        </Button>
+      </motion.div>
     </motion.div>
   );
 }
@@ -546,16 +578,17 @@ function LegendaryStatsPanel({ card, onReveal }: { card: CardDef; onReveal: () =
 /** Rarity-specific reveal backdrop: rays, shockwaves, sparkles and flash. */
 function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
   const config = RARITIES[rarity as keyof typeof RARITIES];
+  const order = config.order;
   const particles = useMemo(() => {
     const rng = seededRandom(hashString(seed));
-    return Array.from({ length: 30 }).map(() => ({
+    return Array.from({ length: 26 + order * 5 }).map(() => ({
       angle: rng() * Math.PI * 2,
-      distance: 90 + rng() * 220,
+      distance: 100 + rng() * 260,
       size: 1 + rng() * 3,
-      delay: rng() * 0.5,
-      duration: 0.9 + rng() * 1.1,
+      delay: rng() * 0.9,
+      duration: 1.5 + rng() * 1.8,
     }));
-  }, [seed]);
+  }, [seed, order]);
 
   const intense = config.order >= 4;
   const iconic = rarity === 'iconic';
@@ -567,9 +600,33 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
         className="absolute h-[320px] w-[320px] rounded-full"
         style={{ background: `radial-gradient(circle, ${config.color}55 0%, transparent 65%)` }}
         initial={{ scale: 0.4, opacity: 0.9 }}
-        animate={{ scale: intense ? 3.4 : 2.6, opacity: 0 }}
-        transition={{ duration: 1.2, ease: 'easeOut' }}
+        animate={{ scale: 2.6 + order * 0.18, opacity: 0 }}
+        transition={{ duration: 1.35 + order * 0.12, ease: 'easeOut' }}
       />
+      <motion.div
+        className="absolute h-[360px] w-[360px] rounded-full blur-2xl"
+        style={{ background: `radial-gradient(circle, ${config.color}40 0%, transparent 62%)` }}
+        initial={{ opacity: 0.2 }}
+        animate={{ opacity: [0.25, 0.55, 0.25], scale: [0.94, 1.06, 0.94] }}
+        transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      {order >= 2 &&
+        [0, 1, 2].map((ring) => (
+          <motion.div
+            key={`ring-${ring}`}
+            className="absolute rounded-full border"
+            style={{ width: 220, height: 220, borderColor: config.color }}
+            initial={{ scale: 0.25, opacity: 0.5 }}
+            animate={{ scale: 3.4, opacity: 0 }}
+            transition={{
+              duration: 2.2 + ring * 0.2,
+              delay: 0.15 + ring * 0.35,
+              repeat: Infinity,
+              repeatDelay: 0.9,
+              ease: 'easeOut',
+            }}
+          />
+        ))}
       {(intense || iconic) && (
         <motion.div
           className="absolute h-[560px] w-[560px] opacity-25"
@@ -581,7 +638,7 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
             WebkitMaskImage: 'radial-gradient(circle, transparent 25%, black 40%, black 60%, transparent 72%)',
           }}
           animate={{ rotate: 360 }}
-          transition={{ duration: iconic ? 9 : 16, repeat: Infinity, ease: 'linear' }}
+          transition={{ duration: iconic ? 18 : 32, repeat: Infinity, ease: 'linear' }}
         />
       )}
       {particles.map((p, i) => (
@@ -600,7 +657,7 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
             y: Math.sin(p.angle) * p.distance,
             opacity: [0, 0.95, 0],
           }}
-          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, repeatDelay: 0.4, ease: 'easeOut' }}
+          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, repeatDelay: 0.9, ease: 'easeOut' }}
         />
       ))}
       {iconic && (
@@ -617,9 +674,9 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
       {mythic && (
         <motion.div
           className="absolute inset-0 bg-white"
-          initial={{ opacity: 0.5 }}
+          initial={{ opacity: 0.45 }}
           animate={{ opacity: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.85 }}
         />
       )}
       {intense && (
@@ -627,7 +684,7 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
           className="absolute flex items-center gap-1"
           initial={{ opacity: 0, y: 20, scale: 0.8 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ delay: 0.3, type: 'spring' }}
+          transition={{ delay: 0.55, type: 'spring' }}
           style={{ top: '16%' }}
         >
           <Sparkles className="h-3 w-3" style={{ color: config.color }} />
