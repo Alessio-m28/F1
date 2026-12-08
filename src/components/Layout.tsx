@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -130,6 +130,7 @@ export function Layout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const outlet = useOutlet();
+  const reduceMotion = useReducedMotion();
   const moreActive = MORE_NAV.some((item) => pathname === item.to);
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState('');
@@ -196,6 +197,20 @@ export function Layout() {
           transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
         />
       </AnimatePresence>
+      {!reduceMotion && (
+        <motion.div
+          key={`wipe-${pathname}`}
+          className="pointer-events-none fixed inset-y-0 z-[45] w-[38vw] -skew-x-12"
+          style={{
+            left: '-55vw',
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(225,6,0,0.08) 34%, rgba(255,104,77,0.22) 50%, rgba(225,6,0,0.08) 66%, transparent 100%)',
+          }}
+          initial={{ x: 0 }}
+          animate={{ x: '155vw' }}
+          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+        />
+      )}
       <div className="relative z-[2] flex min-h-dvh">
         {/* desktop sidebar */}
         <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 border-r border-white/[0.05] bg-[#090b10] lg:block">
@@ -238,10 +253,10 @@ export function Layout() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={pathname}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.994, filter: 'blur(5px)' }}
+                animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.997 }}
+                transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
               >
                 {outlet}
               </motion.div>

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform, type MotionStyle } from 'framer-motion';
 import { Sparkles, Star } from 'lucide-react';
 import type { CardDef } from '../data/types';
 import { EDITIONS, RARITIES } from '../data/rarities';
@@ -55,19 +55,29 @@ export function CardVisual({
 
   const px = useMotionValue(0);
   const py = useMotionValue(0);
+  const glareX = useMotionValue(50);
+  const glareY = useMotionValue(50);
+  const glare = useMotionTemplate`radial-gradient(220px circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.3), transparent 62%)`;
   const rotateX = useSpring(useTransform(py, [-1, 1], [8, -8]), { stiffness: 220, damping: 22 });
   const rotateY = useSpring(useTransform(px, [-1, 1], [-9, 9]), { stiffness: 220, damping: 22 });
 
   const handleMove = (e: React.PointerEvent) => {
-    if (!tilt || !ref.current || e.pointerType === 'touch') return;
+    if (!ref.current || e.pointerType === 'touch') return;
     const rect = ref.current.getBoundingClientRect();
-    px.set(((e.clientX - rect.left) / rect.width) * 2 - 1);
-    py.set(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    glareX.set(((nx + 1) / 2) * 100);
+    glareY.set(((ny + 1) / 2) * 100);
+    if (!tilt) return;
+    px.set(nx);
+    py.set(ny);
   };
 
   const reset = () => {
     px.set(0);
     py.set(0);
+    glareX.set(50);
+    glareY.set(50);
   };
 
   const metaEntries = Object.entries(card.meta).slice(0, size === 'xs' || size === 'sm' ? 2 : 4);
@@ -90,16 +100,23 @@ export function CardVisual({
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       aria-label={`${card.name}, ${rarity.label}`}
-      style={tilt ? { rotateX, rotateY, transformPerspective: 900 } : undefined}
-      whileHover={interactive ? { y: -5, scale: 1.012 } : undefined}
-      whileTap={interactive ? { scale: 0.985 } : undefined}
+      style={
+        {
+          ...(tilt ? { rotateX, rotateY, transformPerspective: 900 } : {}),
+          ...(interactive
+            ? { '--rarity-glow': `color-mix(in srgb, ${rarity.color} 55%, transparent)` }
+            : {}),
+        } as unknown as MotionStyle
+      }
+      whileHover={interactive ? { y: -7, scale: 1.025 } : undefined}
+      whileTap={interactive ? { scale: 0.978 } : undefined}
       transition={{ type: 'spring', stiffness: 430, damping: 28, mass: 0.7 }}
       className={cx(
         'rarity-' + card.rarity,
         'card-sheen group relative isolate aspect-[3/4.15] w-full select-none overflow-hidden rounded-[11px]',
         'border transition-shadow duration-300',
         onClick && 'cursor-pointer focus-ring',
-        interactive && 'hover:shadow-[0_18px_38px_-22px_rgba(0,0,0,0.95)]',
+        interactive && 'will-change-transform hover:shadow-[0_26px_60px_-24px_var(--rarity-glow)]',
         selected && 'ring-2 ring-white/80 ring-offset-2 ring-offset-[#06070a]',
         dimmed && 'opacity-40 saturate-50',
         className,
@@ -115,7 +132,7 @@ export function CardVisual({
       />
 
       {/* artwork */}
-      <div className="absolute inset-0">
+      <div className="card-artwork absolute inset-0">
         <CardArt card={card} />
       </div>
 
@@ -123,6 +140,13 @@ export function CardVisual({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06080c] via-[#06080c]/50 to-transparent" />
 
       {isHolo && <div className="holo pointer-events-none absolute inset-0 rounded-[11px]" style={{ opacity: 0.9 }} />}
+
+      {interactive && (
+        <motion.div
+          className="pointer-events-none absolute inset-0 z-[5] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          style={{ background: glare }}
+        />
+      )}
 
       {/* top row */}
       <div className={cx('relative z-10 flex items-start justify-between gap-1', s.pad, 'pb-0')}>

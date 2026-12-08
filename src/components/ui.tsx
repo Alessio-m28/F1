@@ -3,13 +3,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Check, Info, X } from 'lucide-react';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
@@ -346,18 +347,26 @@ export function Segmented<T extends string>({
   options: Array<{ value: T; label: string }>;
   className?: string;
 }) {
+  const id = useId();
   return (
-          <div className={cx('inline-flex max-w-full touch-manipulation overflow-x-auto rounded-lg border border-white/[0.07] bg-black/20 p-0.5', className)}>
+    <div className={cx('inline-flex max-w-full touch-manipulation overflow-x-auto rounded-lg border border-white/[0.07] bg-black/20 p-0.5', className)}>
       {options.map((option) => (
         <button
           key={option.value}
           onClick={() => onChange(option.value)}
           className={cx(
-            'focus-ring min-h-11 shrink-0 rounded-[7px] px-3 py-2 text-[11.5px] font-medium transition sm:min-h-0 sm:py-1.5',
-            value === option.value ? 'bg-white/[0.08] text-white' : 'text-[#8b93a1] hover:text-white',
+            'focus-ring relative min-h-11 shrink-0 rounded-[7px] px-3 py-2 text-[11.5px] font-medium transition sm:min-h-0 sm:py-1.5',
+            value === option.value ? 'text-white' : 'text-[#8b93a1] hover:text-white',
           )}
         >
-          {option.label}
+          {value === option.value && (
+            <motion.span
+              layoutId={`segmented-${id}`}
+              className="absolute inset-0 rounded-[7px] bg-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            />
+          )}
+          <span className="relative z-10">{option.label}</span>
         </button>
       ))}
     </div>
@@ -367,16 +376,20 @@ export function Segmented<T extends string>({
 /* ---------------------------------------------------------------- progress */
 
 export function ProgressBar({ value, className, tone = 'red' }: { value: number; className?: string; tone?: 'red' | 'gold' | 'silver' }) {
+  const reduce = useReducedMotion();
   const tones = {
     red: 'from-[#e10600] to-[#ff5a3d]',
     gold: 'from-[#c99b2b] to-[#ffe089]',
     silver: 'from-[#6f7885] to-[#d6dce6]',
   };
+  const percent = Math.min(100, Math.max(0, value * 100));
   return (
     <div className={cx('h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]', className)}>
-      <div
-        className={cx('h-full rounded-full bg-gradient-to-r transition-[width] duration-500', tones[tone])}
-        style={{ width: `${Math.min(100, Math.max(0, value * 100))}%` }}
+      <motion.div
+        className={cx('h-full rounded-full bg-gradient-to-r', tones[tone])}
+        initial={reduce ? false : { width: 0 }}
+        animate={{ width: `${percent}%` }}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
       />
     </div>
   );

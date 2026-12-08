@@ -6,6 +6,7 @@ import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { CategoryKey, RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { AnimatedNumber } from '../components/motion';
 import { Button, EmptyState, Panel, ProgressBar, Segmented, inputClass, selectClass, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
@@ -165,10 +166,15 @@ export default function CollectionPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <Stat label="Valeur estimée" value={formatCredits(value)} accent="#ffcc4d" />
-            <Stat label="Cartes" value={formatNumber(state.collection.length)} accent="#e10600" />
-            <Stat label="Uniques" value={`${formatNumber(stats.unique)} / ${formatNumber(stats.total)}`} accent="#3d8bff" />
-            <Stat label="Doublons" value={formatNumber(stats.duplicates)} accent="#47d16c" />
+            <Stat label="Valeur estimée" value={value} format={(n) => formatCredits(n)} accent="#ffcc4d" />
+            <Stat label="Cartes" value={state.collection.length} format={(n) => formatNumber(n)} accent="#e10600" />
+            <Stat
+              label="Uniques"
+              value={stats.unique}
+              format={(n) => `${formatNumber(n)} / ${formatNumber(stats.total)}`}
+              accent="#3d8bff"
+            />
+            <Stat label="Doublons" value={stats.duplicates} format={(n) => formatNumber(n)} accent="#47d16c" />
           </div>
 
           <div className="glass mb-4 rounded-xl p-3">
@@ -428,14 +434,26 @@ export default function CollectionPage() {
   );
 }
 
-function Stat({ label, value, accent }: { label: string; value: string; accent: string }) {
+function Stat({
+  label,
+  value,
+  accent,
+  format,
+}: {
+  label: string;
+  value: number;
+  accent: string;
+  format: (value: number) => string;
+}) {
   return (
     <div className="glass rounded-lg p-3">
       <p className="flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.12em] text-[#78808e]">
         <span className="h-1 w-1 rounded-full" style={{ background: accent }} />
         {label}
       </p>
-      <p className="num mt-1.5 truncate text-[15px] text-white">{value}</p>
+      <p className="num mt-1.5 truncate text-[15px] text-white">
+        <AnimatedNumber value={value} format={format} />
+      </p>
     </div>
   );
 }
