@@ -2,7 +2,9 @@ import { CATALOG, CARD_BY_ID, CHAMPIONSHIP_YEARS } from '../data/catalog';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { drivers } from '../data/drivers';
-import type { GameState } from './gameTypes';
+import { duplicateBuybackPrice, type CardMarketContext } from './economy';
+import type { GameState, OwnedCard } from './gameTypes';
+import { committedCardUids } from './world';
 
 /** Collection analytics and progression goals. */
 
@@ -38,6 +40,54 @@ export function uniqueOwned(state: GameState): Map<string, UniqueEntry> {
 
 export function ownedCardIds(state: GameState): Set<string> {
   return new Set(state.collection.map((c) => c.cardId));
+}
+
+export interface DuplicateSaleGroup {
+  card: CardDef;
+  /** Total copies owned, including protected ones. */
+  owned: number;
+  /** Extra copies that can be sold right now. */
+  sellable: number;
+  uids: string[];
+  unitPrice: number;
+  total: number;
+}
+
+/**
+ * Extra copies that can be liquidated without breaking the collection:
+ * one free copy of every card is always kept, favourites and copies engaged
+ * in a listing, auction or trade are never touched.
+ */
+export function duplicateSaleGroups(state: GameState, ctx: CardMarketContext): DuplicateSaleGroup[] {
+  const committed = committedCardUids(state);
+  const byCard = new Map<string, OwnedCard[]>();
+  for (const owned of state.collection) {
+    const list = byCard.get(owned.cardId) ?? [];
+    list.push(owned);
+    byCard.set(owned.cardId, list);
+  }
+
+  const groups: DuplicateSaleGroup[] = [];
+  for (const [cardId, copies] of byCard) {
+    const card = CARD_BY_ID.get(cardId);
+    if (!card) continue;
+    const free = copies.filter((copy) => !committed.has(copy.uid));
+    if (free.length < 2) continue;
+    const keeper = free.find((copy) => copy.favorite) ?? free[0];
+    const sellable = free.filter((copy) => copy.uid !== keeper.uid && !copy.favorite);
+    if (sellable.length === 0) continue;
+    const unitPrice = duplicateBuybackPrice(card, ctx);
+    groups.push({
+      card,
+      owned: copies.length,
+      sellable: sellable.length,
+      uids: sellable.map((copy) => copy.uid),
+      unitPrice,
+      total: unitPrice * sellable.length,
+    });
+  }
+
+  return groups.sort((a, b) => b.total - a.total || RARITIES[b.card.rarity].order - RARITIES[a.card.rarity].order);
 }
 
 export interface CatalogCompletion {

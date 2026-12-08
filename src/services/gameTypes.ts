@@ -170,6 +170,7 @@ export interface GameStoreApi {
   error: string | null;
   openPack(packId: string): CardDef[];
   listCard(uid: string, price: number): { ok: boolean; error?: string };
+  sellDuplicateCards(cardIds?: string[]): { ok: boolean; error?: string; data?: { sold: number; credits: number } };
   cancelListing(id: string): { ok: boolean; error?: string };
   buyListing(id: string): { ok: boolean; error?: string };
   createAuction(input: {

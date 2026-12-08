@@ -11,6 +11,8 @@ export const MIN_PRICE = 10;
 export const MAX_PRICE = 2_000_000;
 /** Maximum simultaneous active listings per player. */
 export const MAX_PLAYER_LISTINGS = 25;
+/** Instant buy-back applied to extra copies, as a share of the market value. */
+export const DUPLICATE_BUYBACK_RATE = 0.72;
 /** Listing lifetime before automatic removal. */
 export const LISTING_LIFETIME_MS = 7 * 24 * 3600_000;
 
@@ -71,6 +73,11 @@ export function buildMarketContext(state: GameState): CardMarketContext {
 
 export function priceOf(card: CardDef, ctx: CardMarketContext): number {
   return estimateValue(card, ctx.listingCounts.get(card.id) ?? 0, ctx.tradesByCard.get(card.id) ?? []);
+}
+
+/** Immediate sale price for a spare copy: below market, with no listing wait. */
+export function duplicateBuybackPrice(card: CardDef, ctx: CardMarketContext): number {
+  return Math.max(MIN_PRICE, Math.round((priceOf(card, ctx) * DUPLICATE_BUYBACK_RATE) / 5) * 5);
 }
 
 export function feeFor(price: number): number {

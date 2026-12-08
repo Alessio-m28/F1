@@ -21,6 +21,7 @@ import {
   type TradeOffer,
   type TradeStatus,
 } from './gameTypes';
+import { duplicateSaleGroups } from './collection';
 import { accruePacks, consumePack, drawPack } from './packs';
 import { clearSave, loadSave, saveGame, saveGameMirror } from './storage';
 import {
@@ -388,6 +389,47 @@ class GameStore {
     });
     this.commit(next);
     return { ok: true };
+  }
+
+  /**
+   * Instant bulk sale of spare copies. One free copy of every card is kept;
+   * favourites and committed cards are excluded by duplicateSaleGroups().
+   */
+  sellDuplicateCards(cardIds?: string[]): ActionResult<{ sold: number; credits: number }> {
+    const state = this.snapshot.state;
+    const allowed = cardIds ? new Set(cardIds) : null;
+    const groups = duplicateSaleGroups(state, buildMarketContext(state)).filter(
+      (group) => !allowed || allowed.has(group.card.id),
+    );
+    if (groups.length === 0) {
+      return { ok: false, error: 'Aucun doublon vendable : les favoris et les cartes engagées sont protégés.' };
+    }
+
+    const next = clone(state);
+    let sold = 0;
+    let earned = 0;
+    let lastCardId: string | undefined;
+    for (const group of groups) {
+      for (const cardUid of group.uids) {
+        if (!removeOwnedCard(next, cardUid)) continue;
+        sold += 1;
+        earned += group.unitPrice;
+        lastCardId = group.card.id;
+      }
+    }
+    if (sold === 0) return { ok: false, error: 'Ces doublons ne sont plus disponibles.' };
+
+    next.credits = Number.isFinite(next.credits) ? next.credits + earned : next.credits;
+    next.stats.creditsEarned += earned;
+    next.stats.sales += sold;
+    addActivity(
+      next,
+      'market',
+      `Vente express : ${sold} doublon${sold > 1 ? 's' : ''} vendu${sold > 1 ? 's' : ''} pour ${formatCredits(earned)}.`,
+      { amount: earned, cardId: lastCardId },
+    );
+    this.commit(next);
+    return { ok: true, data: { sold, credits: earned } };
   }
 
   cancelListing(id: string): ActionResult {

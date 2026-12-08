@@ -38,7 +38,7 @@ Aucun compte et aucune clé API. La collection, l'économie et la sauvegarde viv
 | --- | --- |
 | **Tableau de bord** | portefeuille, valeur estimée de la collection, timer de boosters, dernières cartes, activité du marché, objectifs |
 | **Boosters** | 7 séries (Classique, Légendes, Constructeurs, Circuits, Champions, Meme, Limité), probabilités configurables et affichées, animation d'ouverture en 4 phases avec effets par rareté |
-| **Collection** | recherche, filtres rareté/catégorie/écurie, tri, favoris, doublons, album avec silhouettes manquantes, progression et objectifs |
+| **Collection** | recherche, filtres rareté/catégorie/écurie, tri, favoris, doublons, vente groupée des doublons, album avec silhouettes manquantes, progression et objectifs |
 | **Marché** | annonces, achat, vente, annulation, commission 5 %, filtres et tris, prix issus de l'offre et de la demande |
 | **Enchères** | lots, offres minimales croissantes, achat immédiat, comptes à rebours, règlement automatique, remboursement des offres perdantes |
 | **Échanges** | propositions entrantes/sortantes, sélection multi-cartes + crédits, confirmation en deux étapes, verrouillage anti-double-transaction |

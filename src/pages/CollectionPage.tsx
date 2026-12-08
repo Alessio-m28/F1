@@ -1,17 +1,18 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Filter, Layers, Search, Star, Target } from 'lucide-react';
+import { Coins, Filter, Layers, Search, Star, Target } from 'lucide-react';
 import { CATALOG, CARD_BY_ID, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { CategoryKey, RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { SellDuplicatesModal } from '../components/SellDuplicatesModal';
 import { AnimatedNumber } from '../components/motion';
 import { Button, EmptyState, Panel, ProgressBar, Segmented, inputClass, selectClass, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
-import { buildGoals, completion, uniqueOwned } from '../services/collection';
+import { buildGoals, completion, duplicateSaleGroups, uniqueOwned } from '../services/collection';
 import { buildMarketContext, collectionValue, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { committedCardUids } from '../services/world';
@@ -44,6 +45,7 @@ export default function CollectionPage() {
   const [sort, setSort] = useState<SortKey>((params.get('sort') as SortKey) ?? prefs.defaultSort);
   const [view, setView] = useState<'grid' | 'album'>(prefs.collectionView);
   const [visible, setVisible] = useState(60);
+  const [sellDuplicatesOpen, setSellDuplicatesOpen] = useState(false);
 
   const queryParam = params.get('q') ?? '';
   useEffect(() => {
@@ -56,6 +58,8 @@ export default function CollectionPage() {
   const goals = useMemo(() => buildGoals(state), [state]);
   const value = useMemo(() => collectionValue(state.collection, ctx), [state.collection, ctx]);
   const committed = useMemo(() => committedCardUids(state), [state]);
+  const duplicateSale = useMemo(() => duplicateSaleGroups(state, ctx), [state, ctx]);
+  const duplicateSaleCount = duplicateSale.reduce((total, group) => total + group.sellable, 0);
 
   useEffect(() => {
     const next = new URLSearchParams(params);
@@ -284,13 +288,31 @@ export default function CollectionPage() {
             </div>
           </div>
 
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#6f7887]">
               <span>{view === 'grid' ? 'Vos cartes' : 'Album complet'} ·</span>
               <AnimatedNumber value={filteredTotal} format={(next) => formatNumber(next)} className="text-white/80" />
               <span className="sr-only">{view === 'grid' ? 'exemplaires' : 'cartes'}</span>
               <span aria-hidden>{view === 'grid' ? 'exemplaires' : 'cartes'}</span>
             </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setSellDuplicatesOpen(true)}
+              disabled={duplicateSaleCount === 0}
+              className="border-[#47d16c]/25 bg-[#47d16c]/[0.055] text-[#b9f2c8] hover:border-[#47d16c]/40 hover:bg-[#47d16c]/10"
+              title={
+                duplicateSaleCount > 0
+                  ? `Vendre ${formatNumber(duplicateSaleCount)} doublons au marché`
+                  : 'Aucun doublon vendable pour le moment'
+              }
+            >
+              <Coins className="h-3.5 w-3.5 text-[#86e79e]" />
+              Vendre les doublons
+              <span className="num rounded bg-[#47d16c]/15 px-1.5 py-0.5 text-[9px] text-[#86e79e]">
+                {formatNumber(duplicateSaleCount)}
+              </span>
+            </Button>
           </div>
 
           {shown.length === 0 ? (
@@ -452,6 +474,8 @@ export default function CollectionPage() {
           </Panel>
         </div>
       </div>
+
+      <SellDuplicatesModal open={sellDuplicatesOpen} onClose={() => setSellDuplicatesOpen(false)} />
     </div>
   );
 }
