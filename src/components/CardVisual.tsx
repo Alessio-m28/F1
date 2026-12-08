@@ -116,7 +116,7 @@ export function CardVisual({
         'card-sheen group relative isolate aspect-[3/4.15] w-full select-none overflow-hidden rounded-[11px]',
         'border transition-shadow duration-300',
         onClick && 'cursor-pointer focus-ring',
-        interactive && 'will-change-transform hover:shadow-[0_26px_60px_-24px_var(--rarity-glow)]',
+        interactive && 'hover:shadow-[0_26px_60px_-24px_var(--rarity-glow)]',
         selected && 'ring-2 ring-white/80 ring-offset-2 ring-offset-[#06070a]',
         dimmed && 'opacity-40 saturate-50',
         className,
@@ -151,7 +151,7 @@ export function CardVisual({
       {/* top row */}
       <div className={cx('relative z-10 flex items-start justify-between gap-1', s.pad, 'pb-0')}>
         <span
-          className="rounded border px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.1em] backdrop-blur-sm"
+          className="rounded border px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.1em]"
           style={{
             borderColor: `color-mix(in srgb, ${edition.accent} 40%, transparent)`,
             color: edition.accent,
@@ -164,7 +164,7 @@ export function CardVisual({
           {favorite && <Star className="h-3 w-3 fill-[#ffcc4d] text-[#ffcc4d] drop-shadow" />}
           {card.rarity === 'iconic' && <Sparkles className="h-3 w-3 text-white" />}
           <span
-            className="rounded px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.08em] text-white/90 backdrop-blur-sm"
+            className="rounded px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.08em] text-white/90"
             style={{ background: 'rgba(6,8,12,0.6)', boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${rarity.color} 45%, transparent)` }}
           >
             {rarity.label}

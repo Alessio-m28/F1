@@ -242,7 +242,7 @@ export function Layout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-[50] border-b border-white/[0.05] bg-[#080a0e]/88 pt-safe backdrop-blur-xl">
+          <header className="sticky top-0 z-[50] border-b border-white/[0.05] bg-[#080a0e]/95 pt-safe">
             <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5">
               <div className="min-w-0 lg:hidden">
                 <Logo />
@@ -284,13 +284,13 @@ export function Layout() {
           </header>
 
           <main className="mx-auto w-full max-w-[1480px] flex-1 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={pathname}
-                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.994 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.997 }}
-                transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={{ duration: reduceMotion ? 0.15 : 0.26, ease: [0.16, 1, 0.3, 1] }}
               >
                 {outlet}
               </motion.div>
@@ -401,7 +401,7 @@ export function Layout() {
       </AnimatePresence>
 
       {/* mobile nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/[0.07] bg-[#090b10]/96 pb-safe backdrop-blur-xl lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/[0.07] bg-[#090b10]/96 pb-safe lg:hidden">
         <div className="mx-auto grid max-w-md grid-cols-5 items-end px-1 pt-1.5">
           {MOBILE_NAV.map((item) => {
             if (item.more) {

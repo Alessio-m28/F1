@@ -82,6 +82,7 @@ export default function CollectionPage() {
   };
 
   const ownedInstances = useMemo(() => {
+    if (view !== 'grid') return [];
     const rows = state.collection
       .map((owned) => ({ owned, card: CARD_BY_ID.get(owned.cardId) }))
       .filter((row): row is { owned: typeof state.collection[number]; card: NonNullable<ReturnType<typeof CARD_BY_ID.get>> } => Boolean(row.card));
@@ -92,9 +93,10 @@ export default function CollectionPage() {
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.collection, category, rarities, team, deferredQuery, favoritesOnly, duplicatesOnly, unique]);
+  }, [view, state.collection, category, rarities, team, deferredQuery, favoritesOnly, duplicatesOnly, unique]);
 
   const sortedInstances = useMemo(() => {
+    if (view !== 'grid') return [];
     const rows = [...ownedInstances];
     rows.sort((a, b) => {
       switch (sort) {
@@ -111,9 +113,10 @@ export default function CollectionPage() {
       }
     });
     return rows;
-  }, [ownedInstances, sort, ctx]);
+  }, [view, ownedInstances, sort, ctx]);
 
   const albumRows = useMemo(() => {
+    if (view !== 'album') return [];
     const rows = CATALOG.filter(matchesFilters).map((card) => ({
       card,
       entry: unique.get(card.id),
@@ -131,7 +134,7 @@ export default function CollectionPage() {
     });
     return rows;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category, rarities, team, deferredQuery, favoritesOnly, duplicatesOnly, sort, unique, ctx]);
+  }, [view, category, rarities, team, deferredQuery, favoritesOnly, duplicatesOnly, sort, unique, ctx]);
 
   const filteredTotal = view === 'grid' ? sortedInstances.length : albumRows.length;
   const shown = view === 'grid' ? sortedInstances.slice(0, visible) : albumRows.slice(0, visible);
@@ -334,7 +337,7 @@ export default function CollectionPage() {
                             whileTap={{ scale: 0.82 }}
                             transition={{ type: 'spring', stiffness: 520, damping: 24 }}
                             className={cx(
-                              'focus-ring absolute bottom-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-black/60 backdrop-blur transition-colors',
+                              'focus-ring absolute bottom-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-black/60 transition-colors',
                               owned.favorite ? 'text-[#ffcc4d]' : 'text-white/50 hover:text-white',
                             )}
                             aria-label={owned.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
@@ -7,18 +7,22 @@ import { PrefsProvider, usePrefs } from './hooks/prefs';
 import { useGame, usePersistOnHide } from './hooks/useGame';
 import { gameStore } from './services/game';
 import HomePage from './pages/HomePage';
-import PacksPage from './pages/PacksPage';
-import CollectionPage from './pages/CollectionPage';
-import MarketPage from './pages/MarketPage';
-import AuctionsPage from './pages/AuctionsPage';
-import TradingPage from './pages/TradingPage';
-import StatsPage from './pages/StatsPage';
-import HallPage from './pages/HallPage';
-import MemePage from './pages/MemePage';
-import SettingsPage from './pages/SettingsPage';
-import CardPage from './pages/CardPage';
-import CreditsPage from './pages/CreditsPage';
 import NotFoundPage from './pages/NotFoundPage';
+
+const loadPacks = () => import('./pages/PacksPage');
+const loadCollection = () => import('./pages/CollectionPage');
+
+const PacksPage = lazy(loadPacks);
+const CollectionPage = lazy(loadCollection);
+const MarketPage = lazy(() => import('./pages/MarketPage'));
+const AuctionsPage = lazy(() => import('./pages/AuctionsPage'));
+const TradingPage = lazy(() => import('./pages/TradingPage'));
+const StatsPage = lazy(() => import('./pages/StatsPage'));
+const HallPage = lazy(() => import('./pages/HallPage'));
+const MemePage = lazy(() => import('./pages/MemePage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const CardPage = lazy(() => import('./pages/CardPage'));
+const CreditsPage = lazy(() => import('./pages/CreditsPage'));
 
 function MotionRoot({ children }: { children: React.ReactNode }) {
   const { prefs } = usePrefs();
@@ -33,21 +37,44 @@ function ScrollToTop() {
   return null;
 }
 
+function PageFallback() {
+  return (
+    <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3" role="status" aria-live="polite">
+      <div className="h-7 w-7 animate-spin rounded-full border-2 border-white/10 border-t-[#e10600]" />
+      <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#5f6774]">Chargement…</p>
+    </div>
+  );
+}
+
+function PageBoundary({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<PageFallback />}>{children}</Suspense>;
+}
+
 function Boot() {
   const { ready, error } = useGame();
   usePersistOnHide();
 
   useEffect(() => {
     void gameStore.init();
-    const interval = window.setInterval(() => gameStore.tick(), 15_000);
-    const onVisible = () => {
+    const syncWorld = () => {
       if (document.visibilityState === 'visible') gameStore.tick();
     };
-    document.addEventListener('visibilitychange', onVisible);
+    const interval = window.setInterval(syncWorld, 15_000);
+    document.addEventListener('visibilitychange', syncWorld);
     return () => {
       window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('visibilitychange', syncWorld);
     };
+  }, []);
+
+  // Warm the two primary destinations once the home view has settled, so tab
+  // changes and the booster CTA open instantly without delaying first paint.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadPacks().catch(() => undefined);
+      void loadCollection().catch(() => undefined);
+    }, 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   if (!ready) {
@@ -91,17 +118,17 @@ export default function App() {
           <Routes>
             <Route element={<Boot />}>
               <Route index element={<HomePage />} />
-              <Route path="packs" element={<PacksPage />} />
-              <Route path="collection" element={<CollectionPage />} />
-              <Route path="market" element={<MarketPage />} />
-              <Route path="auctions" element={<AuctionsPage />} />
-              <Route path="trading" element={<TradingPage />} />
-              <Route path="stats" element={<StatsPage />} />
-              <Route path="hall" element={<HallPage />} />
-              <Route path="memes" element={<MemePage />} />
-              <Route path="settings" element={<SettingsPage />} />
-              <Route path="credits" element={<CreditsPage />} />
-              <Route path="card/:cardId" element={<CardPage />} />
+              <Route path="packs" element={<PageBoundary><PacksPage /></PageBoundary>} />
+              <Route path="collection" element={<PageBoundary><CollectionPage /></PageBoundary>} />
+              <Route path="market" element={<PageBoundary><MarketPage /></PageBoundary>} />
+              <Route path="auctions" element={<PageBoundary><AuctionsPage /></PageBoundary>} />
+              <Route path="trading" element={<PageBoundary><TradingPage /></PageBoundary>} />
+              <Route path="stats" element={<PageBoundary><StatsPage /></PageBoundary>} />
+              <Route path="hall" element={<PageBoundary><HallPage /></PageBoundary>} />
+              <Route path="memes" element={<PageBoundary><MemePage /></PageBoundary>} />
+              <Route path="settings" element={<PageBoundary><SettingsPage /></PageBoundary>} />
+              <Route path="credits" element={<PageBoundary><CreditsPage /></PageBoundary>} />
+              <Route path="card/:cardId" element={<PageBoundary><CardPage /></PageBoundary>} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
