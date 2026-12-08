@@ -255,13 +255,18 @@ export default function CardPage() {
             )}
             {!logo && photo && (
               <p className="mt-2 text-[10px] leading-relaxed text-[#7c7c85]">
-                {photo.illustrative ? 'Visuel d’illustration' : 'Photo'} : {photo.author}, « {photo.title} »,{' '}
+                {photo.illustrative
+                  ? 'Visuel d’illustration'
+                  : photo.license === 'Illustration originale'
+                    ? 'Illustration'
+                    : 'Photo'}{' '}
+                : {photo.author}, « {photo.title} »,{' '}
                 <a href={photo.licenseUrl} target="_blank" rel="noreferrer" className="underline hover:text-white">
                   {photo.license}
                 </a>
                 , via{' '}
                 <a href={photo.sourceUrl} target="_blank" rel="noreferrer" className="underline hover:text-white">
-                  Wikimedia Commons
+                  {photo.license === 'Illustration originale' ? 'F1 LEGENDS' : 'Wikimedia Commons'}
                 </a>
                 .{photo.illustrative ? ' Il ne représente pas nécessairement le sujet de la carte.' : ''}
               </p>

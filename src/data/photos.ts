@@ -1,6 +1,7 @@
 import type { CardDef } from './types';
 import { hashString } from '../utils/format';
 import { ENTITY_PHOTOS } from './entityPhotos';
+import { DRIVER_PORTRAITS } from './driverPortraits';
 
 /**
  * Photographies Wikimedia Commons vérifiées (auteur, licence, page source).
@@ -44,86 +45,6 @@ export const PHOTOS: Record<string, CardPhoto> = {
     licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
     sourceUrl: commons('Lewis_Hamilton,_2019_Canadian_Grand_Prix_%28cropped%29.jpg'),
     position: 'center 25%',
-  },
-  'max-verstappen': {
-    src: file('verstappen.jpg'),
-    alt: 'Max Verstappen au Grand Prix de Chine 2024',
-    title: 'Max Verstappen 2024 Chinese GP',
-    author: 'Liauzh',
-    license: 'CC BY-SA 4.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    sourceUrl: commons('Max_Verstappen_2024_Chinese_GP.jpg'),
-    position: 'center 30%',
-  },
-  'ayrton-senna': {
-    src: file('senna.jpg'),
-    alt: 'Ayrton Senna au Grand Prix des États-Unis 1991',
-    title: 'Ayrton Senna 1991 USA',
-    author: 'Stuart Seeger',
-    license: 'CC BY 2.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
-    sourceUrl: commons('Ayrton_Senna_1991_USA.jpg'),
-    position: 'center 40%',
-  },
-  'michael-schumacher': {
-    src: file('schumacher.jpg'),
-    alt: 'Michael Schumacher avec la Ferrari en 2004',
-    title: 'Michael Schumacher Ferrari 2004',
-    author: 'Rick Dikeman',
-    license: 'CC BY-SA 3.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
-    sourceUrl: commons('Michael_Schumacher_Ferrari_2004.jpg'),
-    position: 'center 30%',
-  },
-  'charles-leclerc': {
-    src: file('leclerc.jpg'),
-    alt: 'Charles Leclerc en 2024',
-    title: 'Charles Leclerc (53837544592)',
-    author: 'Peter Menzel',
-    license: 'CC BY-SA 2.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/',
-    sourceUrl: commons('Charles_Leclerc_%2853837544592%29.jpg'),
-    position: 'center 30%',
-  },
-  'fernando-alonso': {
-    src: file('alonso.jpg'),
-    alt: 'Fernando Alonso au Grand Prix de Chine 2024',
-    title: 'Fernando Alonso 2024 Chinese GP',
-    author: 'Liauzh',
-    license: 'CC BY-SA 4.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    sourceUrl: commons('Fernando_Alonso_2024_Chinese_GP.jpg'),
-    position: 'center 30%',
-  },
-  'sebastian-vettel': {
-    src: file('vettel.jpg'),
-    alt: 'Sebastian Vettel au Grand Prix de Chine 2019',
-    title: 'Sebastian Vettel, 2019 Chinese GP',
-    author: 'Liauzh',
-    license: 'CC BY-SA 4.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    sourceUrl: commons('Sebastian_Vettel,_2019_Chinese_GP.jpg'),
-    position: 'center 30%',
-  },
-  'alain-prost': {
-    src: file('prost.jpg'),
-    alt: 'Alain Prost au Grand Prix des États-Unis 1990 à Phoenix',
-    title: 'Alain Prost, 1990 USA GP Phoenix',
-    author: 'Stuart Seeger',
-    license: 'CC BY 2.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
-    sourceUrl: commons('Alain_Prost,_1990_USA_GP_Phoenix.jpg'),
-    position: 'center 30%',
-  },
-  'niki-lauda': {
-    src: file('lauda.jpg'),
-    alt: 'Niki Lauda au Grand Prix de Grande-Bretagne 1976',
-    title: 'Niki Lauda 1976 British Grand Prix',
-    author: 'Smudge 9000',
-    license: 'CC BY 2.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
-    sourceUrl: commons('Niki_Lauda_1976_British_Grand_Prix.jpg'),
-    position: 'center 30%',
   },
 
   /* ------------------------------------------------------------- liveries */
@@ -289,6 +210,12 @@ const CIRCUIT_PHOTOS: CardPhoto[] = [
 export function photoForCard(card: CardDef): CardPhoto | undefined {
   if (card.category === 'meme') return undefined;
 
+  // A driver card always shows a head, never a car: curated portraits first,
+  // then the generated portrait library, and no illustrative car fallback.
+  if (card.category === 'driver') {
+    return DRIVER_PORTRAITS[card.refId] ?? PHOTOS[card.refId] ?? ENTITY_PHOTOS.driver?.[card.refId];
+  }
+
   const exact = PHOTOS[card.refId];
   if (exact) {
     if (TEAM_PHOTO_IDS.has(card.refId) && !card.id.endsWith('-identity')) {
@@ -308,7 +235,10 @@ function illustrativePhoto(card: CardDef): CardPhoto {
 }
 
 export const PHOTO_LIST: CardPhoto[] = Object.values(PHOTOS);
-export const ENTITY_PHOTO_LIST: CardPhoto[] = Object.values(ENTITY_PHOTOS).flatMap((group) => Object.values(group));
+export const ENTITY_PHOTO_LIST: CardPhoto[] = [
+  ...Object.values(ENTITY_PHOTOS).flatMap((group) => Object.values(group)),
+  ...Object.values(DRIVER_PORTRAITS),
+];
 
 /** Every local image used by the game, deduplicated by file path. */
 export const ALL_PHOTOS: CardPhoto[] = Array.from(
