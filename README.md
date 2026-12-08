@@ -42,6 +42,7 @@ Aucun compte et aucune clé API. La collection, l'économie et la sauvegarde viv
 | **Marché** | annonces, achat, vente, annulation, commission 5 %, filtres et tris, prix issus de l'offre et de la demande |
 | **Enchères** | lots, offres minimales croissantes, achat immédiat, comptes à rebours, règlement automatique, remboursement des offres perdantes |
 | **Échanges** | propositions entrantes/sortantes, sélection multi-cartes + crédits, confirmation en deux étapes, verrouillage anti-double-transaction |
+| **Amis** | cercle persistant de collectionneurs, recherche, profils et vitrines, présence simulée, ajout/retrait, seuil d'échange privilégié à 97 % |
 | **Paddock** | salon pair-à-pair, présence, chat en direct, profils partagés, flux des tirages/ventes/enchères/échanges, bots identifiés et fallback local |
 | **Statistiques** | graphiques de prix 24 h / 7 j / 30 j / 90 j / tout, volumes, variations, classements marché |
 | **Panthéon** | sélections pilotes, livrées, circuits et cartes de championnat |

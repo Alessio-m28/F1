@@ -13,6 +13,7 @@ import {
   Star,
   TrendingDown,
   TrendingUp,
+  Users,
 } from 'lucide-react';
 import { CARD_BY_ID } from '../data/catalog';
 import { PACKS, type PackId } from '../data/packs';
@@ -200,6 +201,7 @@ export default function HomePage() {
                         event.kind === 'trade' && 'text-[#d3aaff]',
                         event.kind === 'pack' && 'text-[#ff8b82]',
                         event.kind === 'wallet' && 'text-[#86e79e]',
+                        event.kind === 'friend' && 'text-[#4ce0d2]',
                       )}
                     >
                       {event.kind === 'market' && <ShoppingIcon />}
@@ -207,6 +209,7 @@ export default function HomePage() {
                       {event.kind === 'trade' && <ArrowLeftRight className="h-3 w-3" />}
                       {event.kind === 'pack' && <Package className="h-3 w-3" />}
                       {event.kind === 'wallet' && <Coins className="h-3 w-3" />}
+                      {event.kind === 'friend' && <Users className="h-3 w-3" />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[12px] leading-snug text-[#c3c9d6]">{event.text}</p>

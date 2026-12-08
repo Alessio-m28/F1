@@ -19,6 +19,7 @@ import {
   ShoppingBag,
   Timer,
   Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { APP_VERSION } from '../data/changelog';
@@ -35,6 +36,7 @@ const ROUTE_ACCENT: Record<string, string> = {
   market: '#47d16c',
   auctions: '#ffcc4d',
   trading: '#b06bff',
+  friends: '#4ce0d2',
   packs: '#e10600',
   paddock: '#ff7a3d',
   stats: '#8dbcff',
@@ -63,6 +65,10 @@ const PAGE_VARIANTS: Record<string, Variants> = {
     hidden: { opacity: 0, x: -22 },
     show: { opacity: 1, x: 0, transition: { duration: 0.38, ease: [0.16, 1, 0.3, 1] } },
   },
+  friends: {
+    hidden: { opacity: 0, scale: 0.985, y: 12 },
+    show: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.36, ease: [0.16, 1, 0.3, 1] } },
+  },
   packs: {
     hidden: { opacity: 0, y: 28, scale: 0.985 },
     show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1] } },
@@ -81,6 +87,7 @@ const NAV = [
   { to: '/market', label: 'Marché', icon: ShoppingBag },
   { to: '/auctions', label: 'Enchères', icon: Gavel },
   { to: '/trading', label: 'Échanges', icon: ArrowLeftRight },
+  { to: '/friends', label: 'Amis', icon: Users },
   { to: '/paddock', label: 'Paddock', icon: Radio },
   { to: '/stats', label: 'Statistiques', icon: LineChart },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
@@ -100,6 +107,7 @@ const MOBILE_NAV = [
 const MORE_NAV = [
   { to: '/auctions', label: 'Enchères', icon: Gavel },
   { to: '/trading', label: 'Échanges', icon: ArrowLeftRight },
+  { to: '/friends', label: 'Amis', icon: Users },
   { to: '/paddock', label: 'Paddock', icon: Radio },
   { to: '/stats', label: 'Stats', icon: LineChart },
   { to: '/hall', label: 'Panthéon', icon: Trophy },

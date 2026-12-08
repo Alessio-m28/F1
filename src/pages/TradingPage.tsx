@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowLeftRight, Check, Coins, Handshake, Inbox, Search, Send, ShieldCheck, X } from 'lucide-react';
 import { CARD_BY_ID } from '../data/catalog';
 import type { TradeOffer, TradeStatus } from '../services/gameTypes';
@@ -8,6 +9,7 @@ import { MomentOverlay, type Moment } from '../components/Cinematic';
 import { Badge, Button, EmptyState, Field, Modal, Panel, Segmented, inputClass, useToast, cx } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
 import { gameStore } from '../services/game';
+import { FRIEND_TRADE_RATIO, isFriend } from '../services/friends';
 import { committedCardUids } from '../services/world';
 import { cardValue } from '../services/world';
 import { formatCredits, formatRelativeDeadline, formatPct, timeAgo } from '../utils/format';
@@ -32,7 +34,24 @@ export default function TradingPage() {
   const [moment, setMoment] = useState<Moment | null>(null);
   const closeMoment = useCallback(() => setMoment(null), []);
   const [step, setStep] = useState<1 | 2>(1);
-  const [builderOpen, setBuilderOpen] = useState(false);
+  const [searchParams] = useSearchParams();
+  const requestedPartner = searchParams.get('partner');
+  const initialPartnerId =
+    requestedPartner && state.collectors.some((collector) => collector.id === requestedPartner)
+      ? requestedPartner
+      : undefined;
+  const [builderPartnerId, setBuilderPartnerId] = useState<string | undefined>(initialPartnerId);
+  const [builderOpen, setBuilderOpen] = useState(Boolean(initialPartnerId));
+
+  const openBuilder = () => {
+    setBuilderPartnerId(undefined);
+    setBuilderOpen(true);
+  };
+
+  const closeBuilder = () => {
+    setBuilderOpen(false);
+    setBuilderPartnerId(undefined);
+  };
 
   const incoming = state.trades.filter((t) => t.direction === 'incoming' && t.status === 'proposed');
   const outgoing = state.trades.filter((t) => t.direction === 'outgoing' && t.status === 'proposed');
@@ -96,7 +115,7 @@ export default function TradingPage() {
                 { value: 'history', label: 'Historique' },
               ]}
             />
-            <Button variant="primary" onClick={() => setBuilderOpen(true)}>
+            <Button variant="primary" onClick={openBuilder}>
               <Send className="h-4 w-4" /> Proposer un échange
             </Button>
           </>
@@ -120,7 +139,7 @@ export default function TradingPage() {
                 ? 'Les collectionneurs simulés vous proposeront régulièrement des échanges contre vos cartes. Vous pouvez aussi en initier un.'
                 : 'Construisez une offre avec vos cartes et vos crédits, choisissez les cartes convoitées, puis confirmez en deux étapes.'
             }
-            action={<Button variant="primary" onClick={() => setBuilderOpen(true)}>Proposer un échange</Button>}
+            action={<Button variant="primary" onClick={openBuilder}>Proposer un échange</Button>}
           />
         </Panel>
       ) : (
@@ -159,7 +178,7 @@ export default function TradingPage() {
         onAccept={accept}
       />
 
-      <TradeBuilder open={builderOpen} onClose={() => setBuilderOpen(false)} />
+      <TradeBuilder open={builderOpen} initialPartnerId={builderPartnerId} onClose={closeBuilder} />
       <MomentOverlay moment={moment} onClose={closeMoment} />
     </div>
   );
@@ -406,18 +425,31 @@ function ReviewTradeModal({
   );
 }
 
-function TradeBuilder({ open, onClose }: { open: boolean; onClose: () => void }) {
+function TradeBuilder({
+  open,
+  onClose,
+  initialPartnerId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  initialPartnerId?: string;
+}) {
   const { state } = useGame();
   const { push } = useToast();
   const committed = useMemo(() => committedCardUids(state), [state]);
   const [step, setStep] = useState<1 | 2>(1);
-  const [partnerId, setPartnerId] = useState(state.collectors[0]?.id ?? '');
+  const [partnerId, setPartnerId] = useState(initialPartnerId ?? state.collectors[0]?.id ?? '');
+
+  useEffect(() => {
+    if (open && initialPartnerId) setPartnerId(initialPartnerId);
+  }, [open, initialPartnerId]);
   const [giveUids, setGiveUids] = useState<string[]>([]);
   const [receiveIds, setReceiveIds] = useState<string[]>([]);
   const [credits, setCredits] = useState(0);
   const [message, setMessage] = useState('');
 
   const partner = state.collectors.find((c) => c.id === partnerId) ?? state.collectors[0];
+  const friendPartner = Boolean(partner && isFriend(state, partner.id));
   const giveValue =
     giveUids.reduce((sum, uid) => {
       const owned = state.collection.find((c) => c.uid === uid);
@@ -492,10 +524,22 @@ function TradeBuilder({ open, onClose }: { open: boolean; onClose: () => void })
           <Field label="Collectionneur partenaire">
             <select value={partnerId} onChange={(e) => { setPartnerId(e.target.value); setReceiveIds([]); }} className={inputClass}>
               {state.collectors.map((c) => (
-                <option key={c.id} value={c.id}>{c.name} — {c.inventory.length} cartes</option>
+                <option key={c.id} value={c.id}>
+                  {isFriend(state, c.id) ? '★ ' : ''}{c.name} — {c.inventory.length} cartes
+                </option>
               ))}
             </select>
           </Field>
+
+          {friendPartner && partner && (
+            <div className="flex items-start gap-2 rounded-lg border border-[#47d16c]/25 bg-[#47d16c]/[0.05] px-3 py-2.5">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#86e79e]" />
+              <p className="text-[11px] leading-relaxed text-[#b7dcc1]">
+                <span className="font-medium text-white">{partner.name} est dans votre cercle d’amis.</span> Cette
+                proposition sera acceptée dès {Math.round(FRIEND_TRADE_RATIO * 100)} % de la valeur demandée.
+              </p>
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

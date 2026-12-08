@@ -19,6 +19,7 @@ const CatalogPage = lazy(() => import('./pages/CatalogPage'));
 const MarketPage = lazy(() => import('./pages/MarketPage'));
 const AuctionsPage = lazy(() => import('./pages/AuctionsPage'));
 const TradingPage = lazy(() => import('./pages/TradingPage'));
+const FriendsPage = lazy(() => import('./pages/FriendsPage'));
 const PaddockPage = lazy(() => import('./pages/PaddockPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const HallPage = lazy(() => import('./pages/HallPage'));
@@ -130,6 +131,7 @@ export default function App() {
               <Route path="market" element={<PageBoundary><MarketPage /></PageBoundary>} />
               <Route path="auctions" element={<PageBoundary><AuctionsPage /></PageBoundary>} />
               <Route path="trading" element={<PageBoundary><TradingPage /></PageBoundary>} />
+              <Route path="friends" element={<PageBoundary><FriendsPage /></PageBoundary>} />
               <Route path="paddock" element={<PageBoundary><PaddockPage /></PageBoundary>} />
               <Route path="stats" element={<PageBoundary><StatsPage /></PageBoundary>} />
               <Route path="hall" element={<PageBoundary><HallPage /></PageBoundary>} />

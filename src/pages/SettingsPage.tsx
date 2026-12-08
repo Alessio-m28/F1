@@ -331,6 +331,7 @@ export default function SettingsPage() {
               <SaveRow label="Historique d'ouvertures" value={`${state.openedPacks.length} boosters`} />
               <SaveRow label="Favoris" value={`${state.collection.filter((c) => c.favorite).length}`} />
               <SaveRow label="Échanges" value={`${state.trades.length}`} />
+              <SaveRow label="Amis" value={`${state.friends.length}`} />
               <SaveRow label="Enchères" value={`${state.auctions.length}`} />
               <SaveRow label="Collectionneurs" value={`${state.collectors.length}`} />
             </div>

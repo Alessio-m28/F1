@@ -1,0 +1,601 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeftRight, Check, Search, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import type { CardDef } from '../data/types';
+import { PageHeader } from '../components/Layout';
+import { CardVisual } from '../components/CardVisual';
+import { Badge, Button, EmptyState, Modal, Panel, Segmented, btnClass, inputClass, useToast, cx } from '../components/ui';
+import { useGame, useNow } from '../hooks/useGame';
+import { buildMarketContext } from '../services/economy';
+import { gameStore } from '../services/game';
+import type { Collectors } from '../services/gameTypes';
+import {
+  FRIEND_PRESENCE,
+  FRIEND_TRADE_RATIO,
+  STANDARD_TRADE_RATIO,
+  collectorShowcase,
+  collectorTitle,
+  collectorUniqueCards,
+  collectorValue,
+  friendPresence,
+  type FriendPresence,
+} from '../services/friends';
+import { formatCredits, formatNumber } from '../utils/format';
+
+type Tab = 'friends' | 'discover';
+
+interface CollectorView {
+  collector: Collectors;
+  since?: number;
+  presence: FriendPresence;
+  title: string;
+  cards: CardDef[];
+  showcase: CardDef[];
+  value: number;
+}
+
+const PRESENCE_ORDER: Record<FriendPresence, number> = { online: 0, away: 1, offline: 2 };
+
+function makeView(
+  collector: Collectors,
+  ctx: ReturnType<typeof buildMarketContext>,
+  now: number,
+  since?: number,
+): CollectorView {
+  return {
+    collector,
+    since,
+    presence: friendPresence(collector.id, now),
+    title: collectorTitle(collector),
+    cards: collectorUniqueCards(collector),
+    showcase: collectorShowcase(collector),
+    value: collectorValue(collector, ctx),
+  };
+}
+
+export default function FriendsPage() {
+  const { state } = useGame();
+  const { push } = useToast();
+  const now = useNow(30_000);
+  const [tab, setTab] = useState<Tab>('friends');
+  const [query, setQuery] = useState('');
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const ctx = useMemo(() => buildMarketContext(state), [state]);
+
+  const friendViews = useMemo(() => {
+    const views = state.friends.flatMap((friend) => {
+      const collector = state.collectors.find((candidate) => candidate.id === friend.collectorId);
+      return collector ? [makeView(collector, ctx, now, friend.since)] : [];
+    });
+    return views.sort(
+      (a, b) =>
+        PRESENCE_ORDER[a.presence] - PRESENCE_ORDER[b.presence] ||
+        a.collector.name.localeCompare(b.collector.name, 'fr'),
+    );
+  }, [state.friends, state.collectors, ctx, now]);
+
+  const friendIds = useMemo(() => new Set(friendViews.map((view) => view.collector.id)), [friendViews]);
+
+  const discoverViews = useMemo(
+    () =>
+      state.collectors
+        .filter((collector) => !friendIds.has(collector.id))
+        .map((collector) => makeView(collector, ctx, now))
+        .sort(
+          (a, b) =>
+            PRESENCE_ORDER[a.presence] - PRESENCE_ORDER[b.presence] ||
+            a.collector.name.localeCompare(b.collector.name, 'fr'),
+        ),
+    [state.collectors, friendIds, ctx, now],
+  );
+
+  const profileView = profileId
+    ? [...friendViews, ...discoverViews].find((view) => view.collector.id === profileId) ?? null
+    : null;
+
+  const onlineCount = friendViews.filter((view) => view.presence === 'online').length;
+  const discoverableCards = useMemo(
+    () => new Set(friendViews.flatMap((view) => view.cards.map((card) => card.id))).size,
+    [friendViews],
+  );
+  const friendTrades = useMemo(
+    () => state.trades.filter((trade) => friendIds.has(trade.partnerId) && trade.status === 'settled').length,
+    [state.trades, friendIds],
+  );
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const matchesQuery = (view: CollectorView) =>
+    !normalizedQuery ||
+    `${view.collector.name} ${view.collector.motto} ${view.title}`.toLowerCase().includes(normalizedQuery);
+
+  const shownFriends = friendViews.filter(matchesQuery);
+  const shownDiscover = discoverViews.filter(matchesQuery);
+
+  const addFriend = (collector: Collectors) => {
+    const result = gameStore.addFriend(collector.id);
+    if (!result.ok) {
+      push({ tone: 'error', title: 'Ajout impossible', description: result.error });
+      return;
+    }
+    push({
+      tone: 'success',
+      title: 'Ami ajouté',
+      description: `${collector.name} rejoint votre cercle. Vos échanges avec cette personne sont désormais facilités.`,
+    });
+  };
+
+  const removeFriend = (collector: Collectors) => {
+    const result = gameStore.removeFriend(collector.id);
+    if (!result.ok) {
+      push({ tone: 'error', title: 'Retrait impossible', description: result.error });
+      return;
+    }
+    setProfileId(null);
+    push({
+      tone: 'info',
+      title: 'Ami retiré',
+      description: `${collector.name} ne fait plus partie de votre cercle.`,
+    });
+  };
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Cercle privé"
+        title="Vos amis du paddock"
+        description="Composez votre cercle, explorez les vitrines et profitez d’un seuil d’échange privilégié. Présence et inventaires sont simulés localement."
+        actions={
+          <Button
+            variant={tab === 'discover' ? 'secondary' : 'primary'}
+            onClick={() => {
+              setTab(tab === 'discover' ? 'friends' : 'discover');
+              setQuery('');
+            }}
+          >
+            {tab === 'discover' ? <Users className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+            {tab === 'discover' ? 'Voir mes amis' : 'Découvrir des amis'}
+          </Button>
+        }
+      />
+
+      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <FriendMetric label="Amis" value={formatNumber(friendViews.length)} />
+        <FriendMetric label="En ligne" value={formatNumber(onlineCount)} tone={onlineCount > 0 ? 'online' : undefined} />
+        <FriendMetric label="Cartes à découvrir" value={formatNumber(discoverableCards)} />
+        <FriendMetric label="Échanges conclus" value={formatNumber(friendTrades)} />
+      </div>
+
+      <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <Segmented
+          value={tab}
+          onChange={(next) => {
+            setTab(next);
+            setQuery('');
+          }}
+          options={[
+            { value: 'friends', label: `Mes amis (${friendViews.length})` },
+            { value: 'discover', label: `Découvrir (${discoverViews.length})` },
+          ]}
+        />
+        <div className="relative w-full sm:w-80">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6f7887]" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={tab === 'friends' ? 'Rechercher un ami…' : 'Rechercher un collectionneur…'}
+            className={cx(inputClass, 'pl-9')}
+            aria-label={tab === 'friends' ? 'Rechercher un ami' : 'Rechercher un collectionneur'}
+          />
+        </div>
+      </div>
+
+      {tab === 'friends' ? (
+        friendViews.length === 0 ? (
+          <Panel>
+            <EmptyState
+              icon={<Users className="h-6 w-6" />}
+              title="Votre cercle est encore vide"
+              description="Ajoutez des collectionneurs pour suivre leurs vitrines et négocier avec le seuil ami. Vous restez libre de retirer un profil à tout moment."
+              action={
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setTab('discover');
+                    setQuery('');
+                  }}
+                >
+                  <UserPlus className="h-4 w-4" /> Découvrir les collectionneurs
+                </Button>
+              }
+            />
+          </Panel>
+        ) : shownFriends.length === 0 ? (
+          <Panel>
+            <EmptyState
+              icon={<Search className="h-6 w-6" />}
+              title="Aucun ami ne correspond"
+              description="Essayez un autre nom ou une autre devise de collectionneur."
+              action={<Button onClick={() => setQuery('')}>Effacer la recherche</Button>}
+            />
+          </Panel>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {shownFriends.map((view) => (
+              <CollectorCard
+                key={view.collector.id}
+                view={view}
+                isFriend
+                onProfile={() => setProfileId(view.collector.id)}
+              />
+            ))}
+          </div>
+        )
+      ) : discoverViews.length === 0 ? (
+        <Panel>
+          <EmptyState
+            icon={<Check className="h-6 w-6" />}
+            title="Tout le paddock est dans votre cercle"
+            description="Vous avez ajouté tous les collectionneurs disponibles. Vos seuils d’échange sont activés pour chacun d’eux."
+            action={
+              <Button
+                onClick={() => {
+                  setTab('friends');
+                  setQuery('');
+                }}
+              >
+                Revoir mes amis
+              </Button>
+            }
+          />
+        </Panel>
+      ) : shownDiscover.length === 0 ? (
+        <Panel>
+          <EmptyState
+            icon={<Search className="h-6 w-6" />}
+            title="Aucun collectionneur trouvé"
+            description="Essayez un autre nom ou une autre devise de collectionneur."
+            action={<Button onClick={() => setQuery('')}>Effacer la recherche</Button>}
+          />
+        </Panel>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {shownDiscover.map((view) => (
+            <CollectorCard
+              key={view.collector.id}
+              view={view}
+              onProfile={() => setProfileId(view.collector.id)}
+              onAdd={() => addFriend(view.collector)}
+            />
+          ))}
+        </div>
+      )}
+
+      <Panel
+        className="mt-4"
+        title="Comment fonctionne votre cercle"
+        subtitle="Une relation locale, enregistrée avec votre collection"
+      >
+        <div className="grid gap-3 text-[11.5px] leading-relaxed text-muted sm:grid-cols-3">
+          <div>
+            <p className="mb-1 flex items-center gap-1.5 font-medium text-white">
+              <UserPlus className="h-3.5 w-3.5 text-[#4ce0d2]" /> Ajouter et retirer
+            </p>
+            Un ami rejoint immédiatement votre cercle et devient visible dans cet onglet. Le retrait est tout aussi
+            immédiat : aucune carte ni aucun crédit n’est engagé par une amitié.
+          </div>
+          <div>
+            <p className="mb-1 flex items-center gap-1.5 font-medium text-white">
+              <ArrowLeftRight className="h-3.5 w-3.5 text-[#8dbcff]" /> Seuil privilégié
+            </p>
+            Un ami accepte vos propositions d’échange dès {Math.round(FRIEND_TRADE_RATIO * 100)} % de la valeur
+            demandée, contre {Math.round(STANDARD_TRADE_RATIO * 100)} % pour les autres collectionneurs.
+          </div>
+          <div>
+            <p className="mb-1 flex items-center gap-1.5 font-medium text-white">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#86e79e]" /> Sans faux compte
+            </p>
+            Les profils, présences et inventaires sont simulés localement. Aucun nom, aucune présence et aucune carte
+            ne sont envoyés à un serveur ; la liste suit votre sauvegarde.
+          </div>
+        </div>
+      </Panel>
+
+      <CollectorProfileModal
+        key={profileView?.collector.id ?? 'closed'}
+        view={profileView}
+        onClose={() => setProfileId(null)}
+        onAdd={() => profileView && addFriend(profileView.collector)}
+        onRemove={() => profileView && removeFriend(profileView.collector)}
+      />
+    </div>
+  );
+}
+
+function FriendMetric({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: 'online';
+}) {
+  return (
+    <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
+      <p className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-[#6f7887]">{label}</p>
+      <p className={cx('num mt-1 flex items-center gap-1.5 text-[15px]', tone === 'online' ? 'text-[#86e79e]' : 'text-white')}>
+        {tone === 'online' && <span className="h-1.5 w-1.5 rounded-full bg-[#47d16c]" />}
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function CollectorAvatar({ view, size = 'md' }: { view: CollectorView; size?: 'md' | 'lg' }) {
+  const dimensions = size === 'lg' ? 'h-12 w-12 text-[17px]' : 'h-10 w-10 text-[14px]';
+  const meta = FRIEND_PRESENCE[view.presence];
+  return (
+    <span
+      className={cx('relative flex shrink-0 items-center justify-center rounded-xl font-mono font-bold', dimensions)}
+      style={{
+        background: `${view.collector.color}24`,
+        border: `1px solid ${view.collector.color}66`,
+        color: view.collector.color,
+      }}
+      aria-hidden
+    >
+      {view.collector.name.slice(0, 1).toUpperCase()}
+      <span
+        className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#090b10]"
+        style={{ background: meta.color }}
+      />
+    </span>
+  );
+}
+
+function CollectorCard({
+  view,
+  isFriend = false,
+  onProfile,
+  onAdd,
+}: {
+  view: CollectorView;
+  isFriend?: boolean;
+  onProfile: () => void;
+  onAdd?: () => void;
+}) {
+  const meta = FRIEND_PRESENCE[view.presence];
+  return (
+    <article className="glass flex flex-col overflow-hidden rounded-xl">
+      <div className="flex-1 p-4">
+        <div className="flex items-start gap-3">
+          <CollectorAvatar view={view} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <p className="truncate text-[13px] font-semibold text-white">{view.collector.name}</p>
+              {isFriend && <Badge tone="green">AMI</Badge>}
+            </div>
+            <p className="mt-0.5 truncate text-[10.5px] text-[#8b93a1]">{view.title}</p>
+            <p className="mt-1 flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.1em]">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
+              <span style={{ color: meta.color }}>{meta.label}</span>
+              <span className="text-[#565e6b]">· simulé</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onProfile}
+            className="focus-ring rounded-md px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-[#6f7887] transition hover:bg-white/[0.06] hover:text-white"
+            aria-label={`Voir le profil de ${view.collector.name}`}
+          >
+            Profil
+          </button>
+        </div>
+
+        <p className="mt-3 min-h-[2.4em] text-[11px] italic leading-relaxed text-[#7f8795]">
+          « {view.collector.motto} »
+        </p>
+
+        <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/[0.06] pt-3">
+          <div>
+            <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#565e6b]">Cartes</p>
+            <p className="num mt-0.5 text-[12px] text-white">{formatNumber(view.collector.inventory.length)}</p>
+          </div>
+          <div>
+            <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#565e6b]">Vitrine</p>
+            <p className="num mt-0.5 text-[12px] text-white">{formatCredits(view.value, true)}</p>
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center gap-1.5">
+          {view.showcase.map((card) => (
+            <Link
+              key={card.id}
+              to={`/card/${card.id}`}
+              className="focus-ring block w-[48px] shrink-0 rounded"
+              aria-label={`Voir ${card.name}`}
+            >
+              <CardVisual card={card} size="xs" interactive={false} />
+            </Link>
+          ))}
+          {view.cards.length > view.showcase.length && (
+            <span className="ml-0.5 font-mono text-[9px] text-[#5f6774]">+{view.cards.length - view.showcase.length}</span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex gap-2 border-t border-white/[0.06] bg-black/20 p-3">
+        <Button variant="secondary" size="sm" full onClick={onProfile}>
+          Profil
+        </Button>
+        {isFriend ? (
+          <Link
+            to={`/trading?partner=${encodeURIComponent(view.collector.id)}`}
+            className={cx(btnClass('primary', 'sm'), 'w-full')}
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" /> Échanger
+          </Link>
+        ) : (
+          <Button variant="primary" size="sm" full onClick={onAdd}>
+            <UserPlus className="h-3.5 w-3.5" /> Ajouter
+          </Button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function CollectorProfileModal({
+  view,
+  onClose,
+  onAdd,
+  onRemove,
+}: {
+  view: CollectorView | null;
+  onClose: () => void;
+  onAdd: () => void;
+  onRemove: () => void;
+}) {
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  if (!view) return null;
+
+  const isFriend = Boolean(view.since);
+  const meta = FRIEND_PRESENCE[view.presence];
+  const since = view.since
+    ? new Date(view.since).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : null;
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={
+        <span className="flex items-center gap-2">
+          Profil de {view.collector.name}
+          {isFriend && <Badge tone="green">AMI</Badge>}
+        </span>
+      }
+      size="lg"
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Fermer
+          </Button>
+          <div className="flex items-center gap-2">
+            {isFriend && (
+              <Button
+                variant="danger"
+                onClick={() => {
+                  if (!confirmRemove) {
+                    setConfirmRemove(true);
+                    return;
+                  }
+                  onRemove();
+                }}
+              >
+                {confirmRemove ? 'Confirmer' : 'Retirer'}
+              </Button>
+            )}
+            {isFriend ? (
+              <Link
+                to={`/trading?partner=${encodeURIComponent(view.collector.id)}`}
+                onClick={onClose}
+                className={btnClass('primary', 'md')}
+              >
+                <ArrowLeftRight className="h-4 w-4" /> Échanger
+              </Link>
+            ) : (
+              <Button variant="primary" onClick={onAdd}>
+                <UserPlus className="h-4 w-4" /> Ajouter
+              </Button>
+            )}
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <div
+          className="flex items-center gap-3 rounded-xl border p-3"
+          style={{
+            borderColor: `${view.collector.color}33`,
+            background: `linear-gradient(135deg, ${view.collector.color}12, transparent 65%)`,
+          }}
+        >
+          <CollectorAvatar view={view} size="lg" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-white">{view.collector.name}</p>
+            <p className="mt-0.5 text-[11.5px] text-[#8b93a1]">{view.title}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.1em]">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.color }} />
+              <span style={{ color: meta.color }}>{meta.label}</span>
+              <span className="text-[#565e6b]">· présence simulée</span>
+            </p>
+          </div>
+        </div>
+
+        <p className="text-[12px] italic leading-relaxed text-[#9aa2af]">« {view.collector.motto} »</p>
+
+        <div className="grid grid-cols-3 gap-2">
+          <ProfileStat label="Cartes" value={formatNumber(view.collector.inventory.length)} />
+          <ProfileStat label="Uniques" value={formatNumber(view.cards.length)} />
+          <ProfileStat label="Vitrine" value={formatCredits(view.value, true)} />
+        </div>
+
+        <div
+          className={cx(
+            'rounded-lg border p-3',
+            isFriend ? 'border-[#47d16c]/25 bg-[#47d16c]/[0.05]' : 'border-[#4ce0d2]/20 bg-[#4ce0d2]/[0.04]',
+          )}
+        >
+          <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-white">
+            {isFriend ? (
+              <ShieldCheck className="h-3.5 w-3.5 text-[#86e79e]" />
+            ) : (
+              <UserPlus className="h-3.5 w-3.5 text-[#4ce0d2]" />
+            )}
+            {isFriend ? 'Avantage ami actif' : 'Débloquez le seuil ami'}
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
+            {isFriend
+              ? `Vos propositions d’échange sont acceptées dès ${Math.round(FRIEND_TRADE_RATIO * 100)} % de la valeur demandée.`
+              : `Ajoutez ${view.collector.name} à votre cercle pour que vos propositions soient acceptées dès ${Math.round(FRIEND_TRADE_RATIO * 100)} % de la valeur demandée.`}
+          </p>
+          {since && <p className="mt-1 font-mono text-[8.5px] uppercase tracking-[0.1em] text-[#5f6774]">Ami depuis le {since}</p>}
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <p className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#6f7887]">Sa vitrine</p>
+            <span className="font-mono text-[9px] text-[#565e6b]">{view.cards.length} cartes uniques</span>
+          </div>
+          {view.cards.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-white/10 px-3 py-5 text-center text-[11px] text-[#6f7887]">
+              Aucune carte dans cet inventaire.
+            </p>
+          ) : (
+            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+              {view.cards.map((card) => (
+                <Link key={card.id} to={`/card/${card.id}`} onClick={onClose} className="focus-ring block rounded">
+                  <CardVisual card={card} size="xs" interactive={false} />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <p className="font-mono text-[8.5px] leading-relaxed text-[#565e6b]">
+          Inventaire simulé localement, non synchronisé avec le Paddock. Aucune carte ne quitte votre collection sans confirmation d’échange.
+        </p>
+      </div>
+    </Modal>
+  );
+}
+
+function ProfileStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2">
+      <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-[#6f7887]">{label}</p>
+      <p className="num mt-0.5 truncate text-[12px] text-white">{value}</p>
+    </div>
+  );
+}

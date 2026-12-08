@@ -3,6 +3,7 @@ import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { clamp, hashString, seededRandom, uid } from '../utils/format';
 import { buildMarketContext, priceOf, SALE_FEE_RATE } from './economy';
+import { FRIEND_TRADE_RATIO, isFriend, STANDARD_TRADE_RATIO } from './friends';
 import type {
   Auction,
   Collectors,
@@ -289,13 +290,17 @@ export interface TradeEvaluation {
 export function evaluateOutgoingTrade(state: GameState, trade: TradeOffer): TradeEvaluation {
   const given = trade.give.reduce((sum, ref) => sum + cardValue(state, ref.cardId), 0) + trade.giveCredits;
   const requested = trade.receive.reduce((sum, ref) => sum + cardValue(state, ref.cardId), 0) + trade.receiveCredits;
-  const accepted = given >= requested * 1.03 && requested > 0;
+  const friend = isFriend(state, trade.partnerId);
+  const ratio = friend ? FRIEND_TRADE_RATIO : STANDARD_TRADE_RATIO;
+  const accepted = given >= requested * ratio && requested > 0;
   return {
     accepted,
     offeredValue: given,
     requestedValue: requested,
     reason: accepted
-      ? 'Proposition acceptée par le collectionneur.'
+      ? friend
+        ? 'Proposition acceptée : votre ami vous fait confiance.'
+        : 'Proposition acceptée par le collectionneur.'
       : given < requested
         ? 'Votre offre est inférieure à la valeur demandée.'
         : 'Le collectionneur préfère conserver cette carte.',
@@ -440,6 +445,7 @@ export function advanceWorld(state: GameState, now: number): WorldTickResult {
     stats: { ...state.stats },
     openedPacks: [...state.openedPacks],
     packs: state.packs,
+    friends: state.friends.map((friend) => ({ ...friend })),
   };
 
   let changed = false;

@@ -23,6 +23,11 @@ export interface Collectors {
   inventory: string[];
 }
 
+export interface FriendLink {
+  collectorId: string;
+  since: number;
+}
+
 export interface Listing {
   id: string;
   cardId: string;
@@ -111,7 +116,7 @@ export interface MarketTrade {
   rarity: RarityKey;
 }
 
-export type ActivityKind = 'pack' | 'market' | 'auction' | 'trade' | 'wallet' | 'system';
+export type ActivityKind = 'pack' | 'market' | 'auction' | 'trade' | 'wallet' | 'friend' | 'system';
 
 export interface ActivityEvent {
   id: string;
@@ -154,6 +159,7 @@ export interface GameState {
   packs: PackTimerState;
   collection: OwnedCard[];
   collectors: Collectors[];
+  friends: FriendLink[];
   listings: Listing[];
   auctions: Auction[];
   trades: TradeOffer[];
@@ -193,6 +199,8 @@ export interface GameStoreApi {
   acceptTrade(id: string): { ok: boolean; error?: string };
   declineTrade(id: string): { ok: boolean; error?: string };
   cancelTrade(id: string): { ok: boolean; error?: string };
+  addFriend(collectorId: string): { ok: boolean; error?: string };
+  removeFriend(collectorId: string): { ok: boolean; error?: string };
   toggleFavorite(uid: string): void;
   setPlayerName(name: string): void;
   tick(): void;

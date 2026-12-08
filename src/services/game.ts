@@ -14,6 +14,7 @@ import {
 import {
   SAVE_VERSION,
   type Collectors,
+  type FriendLink,
   type GameState,
   type Listing,
   type OwnedCard,
@@ -58,6 +59,7 @@ const clone = (state: GameState): GameState => ({
   ...state,
   collection: [...state.collection],
   collectors: state.collectors.map((c) => ({ ...c, inventory: [...c.inventory] })),
+  friends: state.friends.map((f) => ({ ...f })),
   listings: [...state.listings],
   auctions: state.auctions.map((a) => ({ ...a, bids: [...a.bids] })),
   trades: state.trades.map((t) => ({ ...t, give: [...t.give], receive: [...t.receive] })),
@@ -95,6 +97,7 @@ export function createInitialState(now = Date.now()): GameState {
     packs: { available: PACK_TIMER.startingPacks, lastTick: now },
     collection: [],
     collectors: createCollectors(hashString(`seed:${now}`)),
+    friends: [],
     listings: [],
     auctions: [],
     trades: [],
@@ -168,6 +171,21 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
       CARD_BY_ID.has(id),
     );
   }
+  const collectorIds = new Set(state.collectors.map((collector) => collector.id));
+  const friendIds = new Set<string>();
+  state.friends = (Array.isArray(input.friends) ? input.friends : [])
+    .filter((friend): friend is FriendLink =>
+      Boolean(friend && typeof friend.collectorId === 'string' && collectorIds.has(friend.collectorId)),
+    )
+    .filter((friend) => {
+      if (friendIds.has(friend.collectorId)) return false;
+      friendIds.add(friend.collectorId);
+      return true;
+    })
+    .map((friend) => ({
+      collectorId: friend.collectorId,
+      since: Number.isFinite(friend.since) ? friend.since : now,
+    }));
   state.listings = (Array.isArray(input.listings) ? input.listings : []).filter(
     (l): l is Listing => Boolean(l && CARD_BY_ID.has(l.cardId) && Number.isFinite(l.price)),
   );
@@ -724,6 +742,34 @@ class GameStore {
     const next = clone(this.snapshot.state);
     next.playerName = clean;
     this.commit(next);
+  }
+
+  addFriend(collectorId: string): ActionResult {
+    const state = this.snapshot.state;
+    const collector = state.collectors.find((candidate) => candidate.id === collectorId);
+    if (!collector) return { ok: false, error: 'Collectionneur introuvable.' };
+    if (state.friends.some((friend) => friend.collectorId === collectorId)) {
+      return { ok: false, error: `${collector.name} fait déjà partie de vos amis.` };
+    }
+    const next = clone(state);
+    next.friends.push({ collectorId, since: Date.now() });
+    addActivity(next, 'friend', `${collector.name} a rejoint votre cercle d'amis.`);
+    this.commit(next);
+    return { ok: true };
+  }
+
+  removeFriend(collectorId: string): ActionResult {
+    const state = this.snapshot.state;
+    const collector = state.collectors.find((candidate) => candidate.id === collectorId);
+    if (!collector) return { ok: false, error: 'Collectionneur introuvable.' };
+    if (!state.friends.some((friend) => friend.collectorId === collectorId)) {
+      return { ok: false, error: `${collector.name} ne fait pas partie de vos amis.` };
+    }
+    const next = clone(state);
+    next.friends = next.friends.filter((friend) => friend.collectorId !== collectorId);
+    addActivity(next, 'friend', `${collector.name} a quitté votre cercle d'amis.`);
+    this.commit(next);
+    return { ok: true };
   }
 
   tick(): void {
