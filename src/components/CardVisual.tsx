@@ -71,10 +71,16 @@ const SHORT_META: Record<string, string> = {
   'écuries': 'ÉCUR.',
   pilotes: 'PIL.',
   'première apparition': '1RE APP.',
+  série: 'SÉR.',
+  serie: 'SÉR.',
+  surnom: 'SUR.',
+  'meme collection': 'MEME',
 };
 
 function compactMetaLabel(label: string, size: CardSize): string {
-  if (size !== 'xs' && size !== 'sm') return label;
+  // Only the full-bleed card can afford long labels; below that they were
+  // rendered as "SU…" or "SAISO…" on phone-width cards.
+  if (size === 'lg') return label;
   return SHORT_META[label.toLowerCase()] ?? label;
 }
 
@@ -163,7 +169,7 @@ function CardVisualBase({
     }));
   }, [card.id, card.rarity, particlesOff, size]);
 
-  const metaEntries = Object.entries(card.meta).slice(0, size === 'xs' || size === 'sm' ? 2 : 4);
+  const metaEntries = Object.entries(card.meta).slice(0, size === 'lg' ? 4 : 2);
   const shownPrice = prefs.showValues ? price : undefined;
 
   return (
