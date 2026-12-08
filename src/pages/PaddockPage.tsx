@@ -458,7 +458,9 @@ export default function PaddockPage() {
         </div>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      {/* Phone-first: the chat is the point of this screen, so the secondary
+          metrics no longer push the composer below the fold. */}
+      <div className="mb-4 hidden grid-cols-2 gap-2.5 sm:grid sm:grid-cols-4">
         <MiniStat label="Joueurs" value={String(onlineHumans.length)} hint={role === 'host' ? 'vous hébergez le salon' : 'dans le salon'} />
         <MiniStat label="Bots actifs" value={String(onlineBots.length)} hint="présence simulée" />
         <MiniStat label="Messages" value={String(messages.length)} hint="conservés pour la session" />
