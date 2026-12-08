@@ -268,3 +268,6 @@ export const PACK_TIMER = {
   startingPacks: 5,
   startingCredits: 5000,
 };
+
+/** Maximum number of boosters consumed by one bulk opening. */
+export const PACK_BULK_LIMIT = 20;

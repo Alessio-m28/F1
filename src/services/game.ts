@@ -1,5 +1,5 @@
 import { CATALOG, CARD_BY_ID } from '../data/catalog';
-import { PACKS, PACK_TIMER, type PackId } from '../data/packs';
+import { PACK_BULK_LIMIT, PACKS, PACK_TIMER, type PackId } from '../data/packs';
 import type { CardDef } from '../data/types';
 import { formatCredits, hashString, safeJsonParse, uid } from '../utils/format';
 import { cardEligibleForPack } from '../data/catalog';
@@ -270,49 +270,72 @@ class GameStore {
 
   /* ------------------------------------------------------------- packs */
 
-  openPack(packId: PackId): ActionResult<CardDef[]> {
+  /**
+   * Opens one or several boosters in a single atomic update. The requested
+   * count is capped by the free reserve, the wallet, and PACK_BULK_LIMIT.
+   */
+  openPacks(
+    packId: PackId,
+    count: number,
+  ): ActionResult<{ cards: CardDef[]; packsOpened: number; spentCredits: number }> {
     const state = this.snapshot.state;
     const pack = PACKS[packId];
     if (!pack) return { ok: false, error: 'Booster inconnu.' };
     const price = pack.price;
-    if (price > 0) {
-      if (state.credits < price) {
-        return {
-          ok: false,
-          error: `Il manque ${formatCredits(price - state.credits)} pour ouvrir ce booster.`,
-        };
-      }
-    } else if (state.packs.available <= 0) {
-      return { ok: false, error: 'Aucune ouverture disponible. La prochaine arrive dans quelques minutes.' };
+    const requested = Math.max(1, Math.floor(Number.isFinite(count) ? count : 1));
+    const affordable = price > 0 ? Math.floor(state.credits / price) : state.packs.available;
+    const openings = Math.min(requested, affordable, PACK_BULK_LIMIT);
+    if (openings <= 0) {
+      return {
+        ok: false,
+        error:
+          price > 0
+            ? `Il manque ${formatCredits(price - state.credits)} pour ouvrir ce booster.`
+            : 'Aucune ouverture disponible. La prochaine arrive dans quelques minutes.',
+      };
     }
-    const now = Date.now();
-    const draw = drawPack(packId);
-    if (draw.cards.length === 0) return { ok: false, error: 'Ce booster est indisponible pour le moment.' };
 
+    const now = Date.now();
     const next = clone(state);
-    if (price > 0) next.credits = Math.max(0, next.credits - price);
-    else next.packs = consumePack(next.packs, now);
-    for (const card of draw.cards) {
-      addOwnedCard(next, card.id, 'pack', now);
+    const cards: CardDef[] = [];
+    let packsOpened = 0;
+    for (let i = 0; i < openings; i += 1) {
+      const draw = drawPack(packId);
+      if (draw.cards.length === 0) break;
+      if (price > 0) next.credits = Math.max(0, next.credits - price);
+      else next.packs = consumePack(next.packs, now);
+      for (const card of draw.cards) addOwnedCard(next, card.id, 'pack', now);
+      next.stats.packsOpened += 1;
+      next.openedPacks.unshift({ id: uid('open'), packId, at: now, cardIds: draw.cards.map((c) => c.id) });
+      cards.push(...draw.cards);
+      packsOpened += 1;
     }
-    next.stats.packsOpened += 1;
-    const best = [...draw.cards].sort((a, b) => b.baseValue - a.baseValue)[0];
+    if (packsOpened === 0) return { ok: false, error: 'Ce booster est indisponible pour le moment.' };
+
+    next.openedPacks = next.openedPacks.slice(0, 40);
+    const best = [...cards].sort((a, b) => b.baseValue - a.baseValue)[0];
     if (best && (!next.stats.bestPullId || best.baseValue > (CARD_BY_ID.get(next.stats.bestPullId)?.baseValue ?? 0))) {
       next.stats.bestPullId = best.id;
       next.stats.bestPullRarity = best.rarity;
     }
-    next.openedPacks.unshift({ id: uid('open'), packId, at: now, cardIds: draw.cards.map((c) => c.id) });
-    next.openedPacks = next.openedPacks.slice(0, 40);
+    const spentCredits = price * packsOpened;
+    const packLabel = packsOpened > 1 ? `${pack.name} × ${packsOpened}` : pack.name;
     addActivity(
       next,
       'pack',
       price > 0
-        ? `${pack.name} acheté pour ${formatCredits(price)} : ${draw.cards.length} cartes ajoutées.`
-        : `${pack.name} ouvert : ${draw.cards.length} cartes ajoutées.`,
+        ? `${packLabel} acheté${packsOpened > 1 ? 's' : ''} pour ${formatCredits(spentCredits)} : ${cards.length} cartes ajoutées.`
+        : `${packLabel} ouvert${packsOpened > 1 ? 's' : ''} : ${cards.length} cartes ajoutées.`,
       { cardId: best?.id },
     );
     this.commit(next);
-    return { ok: true, data: draw.cards };
+    return { ok: true, data: { cards, packsOpened, spentCredits } };
+  }
+
+  openPack(packId: PackId): ActionResult<CardDef[]> {
+    const result = this.openPacks(packId, 1);
+    if (!result.ok || !result.data) return { ok: false, error: result.error };
+    return { ok: true, data: result.data.cards };
   }
 
   /**

@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.5.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.5.0',
+    date: '2026-12-08',
+    title: 'Ouverture en série',
+    summary: 'Tout le stock de boosters peut partir d’un coup, avec une révélation carte par carte et des raccourcis vers les hautes raretés.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Bouton « Tout ouvrir » pour enchaîner jusqu’à 20 boosters disponibles en une seule cérémonie.',
+          'Révélation combinée triée de la carte commune à la plus rare, toujours une par une.',
+          'Raccourci Épique+ et saut direct à chaque palier de rareté présent dans le tirage.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Disponible pour le Classique gratuit comme pour l’ULTRA, dans la limite des crédits.',
+          'Barre de progression compacte pour les gros tirages, à la place des points trop nombreux.',
+        ],
+      },
+    ],
+  },
   {
     version: '1.4.0',
     date: '2026-12-08',

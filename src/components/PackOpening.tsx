@@ -4,8 +4,8 @@ import { ArrowRight, ChevronRight, Layers, Package, RotateCw, Sparkles, Volume2,
 import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { PACKS, type PackId } from '../data/packs';
-import { EDITIONS, RARITIES, rarityAtLeast } from '../data/rarities';
-import type { CardDef } from '../data/types';
+import { EDITIONS, RARITIES, RARITY_ORDER, rarityAtLeast } from '../data/rarities';
+import type { CardDef, RarityKey } from '../data/types';
 import { useGame } from '../hooks/useGame';
 import { gameStore } from '../services/game';
 import { buildMarketContext, priceOf } from '../services/economy';
@@ -74,20 +74,44 @@ const PACK_SPARKS = [
  * player; legendary-and-above pulls get their stat sheet a beat later. The
  * paper sounds are synthesised in utils/audio.ts.
  */
-export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () => void }) {
+export function PackOpening({
+  packId,
+  initialCount = 1,
+  onClose,
+}: {
+  packId: PackId;
+  initialCount?: number;
+  onClose: () => void;
+}) {
   const pack = PACKS[packId];
   const price = pack.price;
   const { state } = useGame();
   const { push } = useToast();
-  const canAfford = price <= 0 || state.credits >= price;
-  const canOpen = price > 0 ? canAfford : state.packs.available > 0;
+  const [batchSize, setBatchSize] = useState(() => Math.max(1, Math.floor(initialCount)));
+  const [packsOpened, setPacksOpened] = useState(0);
+  const totalPrice = price * batchSize;
+  const canAfford = price <= 0 || state.credits >= totalPrice;
+  const canOpen = price > 0 ? canAfford : state.packs.available >= batchSize;
+  const canOpenSingle = price > 0 ? state.credits >= price : state.packs.available > 0;
   const openLabel = canOpen
     ? price > 0
-      ? `Acheter et ouvrir · ${formatCredits(price)}`
-      : 'Déchirer et ouvrir'
+      ? batchSize > 1
+        ? `Tout ouvrir · ${batchSize} ULTRA`
+        : `Acheter et ouvrir · ${formatCredits(price)}`
+      : batchSize > 1
+        ? `Tout ouvrir · ${batchSize} boosters`
+        : 'Déchirer et ouvrir'
     : price > 0
       ? 'Crédits insuffisants'
-      : 'Timer en cours';
+      : batchSize > 1 && state.packs.available > 0
+        ? "Pas assez d'ouvertures"
+        : 'Timer en cours';
+  const unavailableDescription =
+    price > 0
+      ? `Il faut ${formatCredits(totalPrice)} pour ouvrir ${batchSize > 1 ? `ce lot de ${batchSize} boosters` : 'ce booster'}.`
+      : state.packs.available <= 0
+        ? 'La prochaine ouverture gratuite arrive dans quelques minutes.'
+        : `Il ne reste que ${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} pour ce lot de ${batchSize}.`;
   const [phase, setPhase] = useState<Phase>('pack');
   const [cards, setCards] = useState<CardDef[]>([]);
   const [index, setIndex] = useState(0);
@@ -122,6 +146,20 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   );
   const lightColor = bestCard ? RARITIES[bestCard.rarity].color : pack.accent;
   const ambientColor = phase === 'reveal' ? (flipped ? rarity.color : pack.accent) : lightColor;
+  const rarityCounts = useMemo(() => {
+    const counts = new Map<RarityKey, number>();
+    for (const card of cards) counts.set(card.rarity, (counts.get(card.rarity) ?? 0) + 1);
+    return counts;
+  }, [cards]);
+  const jumpTiers = useMemo(
+    () => [...RARITY_ORDER].reverse().filter((tier) => (rarityCounts.get(tier) ?? 0) > 0),
+    [rarityCounts],
+  );
+  const firstEpicPlus = cards.findIndex((card) => RARITIES[card.rarity].order >= RARITIES.epic.order);
+  const epicPlusCount = useMemo(
+    () => cards.filter((card) => RARITIES[card.rarity].order >= RARITIES.epic.order).length,
+    [cards],
+  );
 
   const clearTimers = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -178,16 +216,13 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       push({
         tone: 'error',
         title: price > 0 ? 'Crédits insuffisants' : 'Aucune ouverture disponible',
-        description:
-          price > 0
-            ? `Il faut ${formatCredits(price)} pour ouvrir ce booster.`
-            : 'La prochaine ouverture gratuite arrive dans quelques minutes.',
+        description: unavailableDescription,
       });
       return;
     }
     openingRef.current = true;
-    const result = gameStore.openPack(packId);
-    if (!result.ok || !result.data) {
+    const result = gameStore.openPacks(packId, batchSize);
+    if (!result.ok || !result.data || result.data.cards.length === 0) {
       openingRef.current = false;
       tearTriggeredRef.current = false;
       setTearing(false);
@@ -196,7 +231,14 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       push({ tone: 'error', title: 'Ouverture impossible', description: result.error });
       return;
     }
-    setCards(result.data);
+    const drawn = [...result.data.cards].sort((a, b) => {
+      const byRarity = RARITIES[a.rarity].order - RARITIES[b.rarity].order;
+      if (byRarity !== 0) return byRarity;
+      return a.baseValue - b.baseValue || a.name.localeCompare(b.name, 'fr');
+    });
+    setCards(drawn);
+    setPacksOpened(result.data.packsOpened);
+    setBatchSize(result.data.packsOpened);
     setIndex(0);
     setFlipped(false);
     setStatsOpen(false);
@@ -213,10 +255,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       push({
         tone: 'error',
         title: price > 0 ? 'Crédits insuffisants' : 'Aucune ouverture disponible',
-        description:
-          price > 0
-            ? `Il faut ${formatCredits(price)} pour ouvrir ce booster.`
-            : 'La prochaine ouverture gratuite arrive dans quelques minutes.',
+        description: unavailableDescription,
       });
       return;
     }
@@ -252,10 +291,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
       push({
         tone: 'error',
         title: price > 0 ? 'Crédits insuffisants' : 'Aucune ouverture disponible',
-        description:
-          price > 0
-            ? `Il faut ${formatCredits(price)} pour ouvrir ce booster.`
-            : 'La prochaine ouverture gratuite arrive dans quelques minutes.',
+        description: unavailableDescription,
       });
       return;
     }
@@ -321,6 +357,19 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
     setStatsOpen(false);
     setPhase('summary');
   };
+
+  const jumpToIndex = (target: number) => {
+    if (target < 0 || target === index) return;
+    setStatsOpen(false);
+    setFlipped(false);
+    setIndex(target);
+  };
+
+  const jumpToRarity = (target: RarityKey) => {
+    jumpToIndex(cards.findIndex((card) => card.rarity === target));
+  };
+
+  const jumpToEpic = () => jumpToIndex(firstEpicPlus);
 
   const toggleSound = () => {
     const next = !soundOn;
@@ -428,6 +477,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
           <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/60">
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: pack.accent }} />
             {pack.name}
+            {batchSize > 1 && <span className="text-white/45">× {batchSize}</span>}
             {phase === 'reveal' && (
               <span className="ml-1 text-white/35">
                 · {index + 1}/{cards.length}
@@ -484,7 +534,11 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 whileTap={{ scale: 0.99 }}
                 animate={{ y: tearing ? 0 : [0, -7, 0] }}
                 transition={{ y: tearing ? { duration: 0.2 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' } }}
-                aria-label={`Déchirer et ouvrir ${pack.name}`}
+                aria-label={
+                  batchSize > 1
+                    ? `Déchirer et ouvrir ${batchSize} boosters ${pack.name}`
+                    : `Déchirer et ouvrir ${pack.name}`
+                }
                 aria-disabled={!canOpen}
               >
                 <div className="relative overflow-hidden rounded-[11px]">
@@ -564,10 +618,14 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
 
               <p className="mt-7 text-center text-[12px] text-white/60">
                 {canOpen
-                  ? 'Glisse sur la bande « Ouvrir ici » pour déchirer'
+                  ? batchSize > 1
+                    ? `Déchire pour ouvrir ${batchSize} boosters d'un coup`
+                    : 'Glisse sur la bande « Ouvrir ici » pour déchirer'
                   : price > 0
-                    ? 'Crédits insuffisants pour ce booster'
-                    : 'La prochaine ouverture gratuite arrive bientôt'}
+                    ? 'Crédits insuffisants pour ce lot'
+                    : batchSize > 1 && state.packs.available > 0
+                      ? `Il ne reste que ${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} pour ce lot`
+                      : 'La prochaine ouverture gratuite arrive bientôt'}
               </p>
               <div className="mt-3 flex items-center gap-3">
                 <Button
@@ -582,8 +640,12 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
               </div>
               <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
                 {price > 0
-                  ? `${formatCredits(price)} · solde ${formatCredits(state.credits)}`
-                  : `${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} disponible${state.packs.available !== 1 ? 's' : ''}`}
+                  ? batchSize > 1
+                    ? `${formatCredits(price)} / booster · total ${formatCredits(totalPrice)} · solde ${formatCredits(state.credits)}`
+                    : `${formatCredits(price)} · solde ${formatCredits(state.credits)}`
+                  : batchSize > 1
+                    ? `Lot de ${batchSize} boosters · ${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} disponible${state.packs.available !== 1 ? 's' : ''}`
+                    : `${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} disponible${state.packs.available !== 1 ? 's' : ''}`}
               </p>
             </motion.div>
           )}
@@ -760,6 +822,47 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
 
           {phase === 'reveal' && active && (
             <motion.div key={`reveal-${index}`} className="relative flex w-full max-w-[330px] flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <div className="relative z-10 mb-3 flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <span className="shrink-0 pr-0.5 font-mono text-[8px] uppercase tracking-[0.18em] text-white/30">Passer à</span>
+                {firstEpicPlus >= 0 && (
+                  <button
+                    type="button"
+                    onClick={jumpToEpic}
+                    className="focus-ring inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.1em] transition hover:border-white/30"
+                    style={{
+                      borderColor: `${RARITIES.epic.color}55`,
+                      background: `${RARITIES.epic.color}18`,
+                      color: RARITIES.epic.color,
+                    }}
+                    title="Passer directement aux cartes Épiques ou plus rares"
+                    aria-label={`Passer à la première carte épique ou plus rare (${epicPlusCount})`}
+                  >
+                    Épique+ <span className="num text-white/45">{epicPlusCount}</span>
+                  </button>
+                )}
+                {jumpTiers.map((tier) => {
+                  const count = rarityCounts.get(tier) ?? 0;
+                  const selected = active.rarity === tier;
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => jumpToRarity(tier)}
+                      className={cx(
+                        'focus-ring inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.1em] transition',
+                        selected
+                          ? 'border-white/35 bg-white/10 text-white'
+                          : 'border-white/10 bg-black/30 text-white/50 hover:border-white/25 hover:text-white/80',
+                      )}
+                      title={`Passer à la première carte ${RARITIES[tier].label}`}
+                      aria-label={`Passer à la première carte ${RARITIES[tier].label} (${count})`}
+                    >
+                      {RARITIES[tier].label}
+                      <span className="num text-white/35">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
               {flipped && <RevealBackdrop rarity={active.rarity} seed={active.id} />}
               {flipped && rarityAtLeast(active.rarity, 'legendary') && (
                 <motion.div
@@ -936,14 +1039,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                         <ChevronRight className="h-4 w-4" />
                       </Button>
                     </div>
-                    <div className="mt-4 flex items-center gap-1.5">
-                      {cards.map((card, i) => (
-                        <span
-                          key={`${card.id}-${i}`}
-                          className={cx('h-1 rounded-full transition-all', i === index ? 'w-5 bg-white' : i < index ? 'w-1.5 bg-white/50' : 'w-1.5 bg-white/15')}
-                        />
-                      ))}
-                    </div>
+                    <RevealProgress index={index} total={cards.length} />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -953,10 +1049,14 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
           {phase === 'summary' && (
             <motion.div key="summary" className="w-full max-w-3xl" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
               <div className="mb-4 flex flex-col items-center text-center">
-                <span className="eyebrow">Booster ouvert</span>
-                <h2 className="display mt-1 text-[26px] uppercase text-white">{pack.name}</h2>
+                <span className="eyebrow">{packsOpened > 1 ? 'Boosters ouverts' : 'Booster ouvert'}</span>
+                <h2 className="display mt-1 text-[26px] uppercase text-white">
+                  {pack.name}
+                  {packsOpened > 1 && <span className="text-white/50"> × {packsOpened}</span>}
+                </h2>
                 <p className="mt-1 text-[12px] text-muted">
-                  {cards.length} cartes ajoutées à votre collection · valeur estimée{' '}
+                  {cards.length} cartes ajoutées à votre collection
+                  {packsOpened > 1 && ` · ${packsOpened} boosters`} · valeur estimée{' '}
                   <AnimatedNumber value={totalValue} format={(next) => formatCredits(next)} className="num text-white" />
                 </p>
               </div>
@@ -989,7 +1089,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     key={`${card.id}-sum-${i}`}
                     initial={{ opacity: 0, y: 20, scale: 0.9 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ delay: i * 0.07, type: 'spring', stiffness: 260, damping: 24 }}
+                    transition={{ delay: Math.min(i * 0.04, 1.2), type: 'spring', stiffness: 260, damping: 24 }}
                   >
                     <CardVisual card={card} size="sm" />
                   </motion.div>
@@ -1010,14 +1110,16 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     setStatsOpen(false);
                     setCards([]);
                     setIndex(0);
+                    setPacksOpened(0);
+                    setBatchSize(1);
                     setPhase('pack');
                   }}
-                  disabled={!canOpen}
+                  disabled={!canOpenSingle}
                   className="w-full sm:w-auto"
                 >
                   <Package className="h-4 w-4" />
                   {price > 0 ? (
-                    canOpen ? `Un autre ${pack.name.replace(/^Booster\s+/i, '')} · ${formatCredits(price)}` : 'Crédits insuffisants'
+                    canOpenSingle ? `Un autre ${pack.name.replace(/^Booster\s+/i, '')} · ${formatCredits(price)}` : 'Crédits insuffisants'
                   ) : (
                     <>
                       Ouvrir un autre booster
@@ -1034,7 +1136,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                   Fermer <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
-              {!canOpen && (
+              {!canOpenSingle && (
                 <p className="mt-4 text-center text-[11px] text-white/40">
                   {price > 0
                     ? `Il manque ${formatCredits(Math.max(0, price - state.credits))} pour un autre ${pack.name.replace(/^Booster\s+/i, '')}.`
@@ -1112,18 +1214,40 @@ function CardBackStage({
       <Button variant="primary" size="md" onClick={onReveal} className="mt-4 w-full max-w-[300px]">
         <RotateCw className="h-4 w-4" /> Retourner la carte
       </Button>
-      <div className="mt-4 flex items-center gap-1.5">
-        {Array.from({ length: total }).map((_, i) => (
-          <span
-            key={i}
-            className={cx(
-              'h-1 rounded-full transition-all',
-              i === index ? 'w-5 bg-white' : i < index ? 'w-1.5 bg-white/50' : 'w-1.5 bg-white/15',
-            )}
-          />
-        ))}
-      </div>
+      <RevealProgress index={index} total={total} />
     </motion.div>
+  );
+}
+
+/** Dots for a normal pull; a compact bar once a bulk opening has many cards. */
+function RevealProgress({ index, total }: { index: number; total: number }) {
+  if (total > 15) {
+    return (
+      <div className="mt-4 flex w-full max-w-[220px] items-center gap-2">
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-white/60 transition-all duration-300"
+            style={{ width: `${((index + 1) / total) * 100}%` }}
+          />
+        </div>
+        <span className="num shrink-0 font-mono text-[8px] text-white/35">
+          {index + 1}/{total}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 flex items-center gap-1.5">
+      {Array.from({ length: total }).map((_, i) => (
+        <span
+          key={i}
+          className={cx(
+            'h-1 rounded-full transition-all',
+            i === index ? 'w-5 bg-white' : i < index ? 'w-1.5 bg-white/50' : 'w-1.5 bg-white/15',
+          )}
+        />
+      ))}
+    </div>
   );
 }
 

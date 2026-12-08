@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Clock, Layers, Package, Percent, Sparkles } from 'lucide-react';
+import { ArrowLeft, ChevronsRight, Clock, Layers, Package, Percent, Sparkles } from 'lucide-react';
 import { CARD_BY_ID, CATALOG } from '../data/catalog';
-import { PACK_LIST, PACK_TIMER, PACKS, type PackConfig, type PackId } from '../data/packs';
+import { PACK_BULK_LIMIT, PACK_LIST, PACK_TIMER, PACKS, type PackConfig, type PackId } from '../data/packs';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import { PageHeader } from '../components/Layout';
 import { PackTimerCard } from '../components/PackTimer';
@@ -16,7 +16,7 @@ import { formatCredits, formatDate } from '../utils/format';
 
 export default function PacksPage() {
   const { state } = useGame();
-  const [activePack, setActivePack] = useState<PackId | null>(null);
+  const [activePack, setActivePack] = useState<{ packId: PackId; count: number } | null>(null);
   const [oddsPack, setOddsPack] = useState<PackConfig | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
 
@@ -58,6 +58,10 @@ export default function PacksPage() {
             const price = pack.price;
             const canAfford = state.credits >= price;
             const disabled = price > 0 ? !canAfford : state.packs.available <= 0;
+            const bulkCount = Math.min(
+              PACK_BULK_LIMIT,
+              price > 0 ? Math.floor(state.credits / price) : state.packs.available,
+            );
             const legPlus = pack.odds.legendary + pack.odds.mythic + pack.odds.iconic;
             const openLabel =
               price > 0
@@ -157,7 +161,7 @@ export default function PacksPage() {
                         size="md"
                         className="flex-1 sm:max-w-[230px]"
                         disabled={disabled}
-                        onClick={() => setActivePack(pack.id)}
+                        onClick={() => setActivePack({ packId: pack.id, count: 1 })}
                         title={price > 0 ? `Booster premium : ${formatCredits(price)}` : undefined}
                       >
                         <Package className="h-4 w-4" />
@@ -172,6 +176,22 @@ export default function PacksPage() {
                         <Percent className="h-3.5 w-3.5" />
                       </button>
                     </div>
+                    {bulkCount > 1 && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="mt-2 w-full justify-center sm:max-w-[230px]"
+                        onClick={() => setActivePack({ packId: pack.id, count: bulkCount })}
+                        title={
+                          price > 0
+                            ? `Acheter et ouvrir ${bulkCount} boosters pour ${formatCredits(price * bulkCount)}`
+                            : `Ouvrir ${bulkCount} boosters d'un coup`
+                        }
+                      >
+                        <ChevronsRight className="h-3.5 w-3.5" />
+                        Tout ouvrir · {bulkCount}
+                      </Button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -243,7 +263,13 @@ export default function PacksPage() {
         )}
       </Panel>
 
-      {activePack && <PackOpening packId={activePack} onClose={() => setActivePack(null)} />}
+      {activePack && (
+        <PackOpening
+          packId={activePack.packId}
+          initialCount={activePack.count}
+          onClose={() => setActivePack(null)}
+        />
+      )}
 
       <Modal open={Boolean(oddsPack)} onClose={() => setOddsPack(null)} title={oddsPack ? `Probabilités — ${oddsPack.name}` : ''} size="md">
         {oddsPack && (
