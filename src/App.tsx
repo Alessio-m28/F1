@@ -14,6 +14,7 @@ const loadCollection = () => import('./pages/CollectionPage');
 
 const PacksPage = lazy(loadPacks);
 const CollectionPage = lazy(loadCollection);
+const CatalogPage = lazy(() => import('./pages/CatalogPage'));
 const MarketPage = lazy(() => import('./pages/MarketPage'));
 const AuctionsPage = lazy(() => import('./pages/AuctionsPage'));
 const TradingPage = lazy(() => import('./pages/TradingPage'));
@@ -121,6 +122,7 @@ export default function App() {
               <Route index element={<HomePage />} />
               <Route path="packs" element={<PageBoundary><PacksPage /></PageBoundary>} />
               <Route path="collection" element={<PageBoundary><CollectionPage /></PageBoundary>} />
+              <Route path="catalog" element={<PageBoundary><CatalogPage /></PageBoundary>} />
               <Route path="market" element={<PageBoundary><MarketPage /></PageBoundary>} />
               <Route path="auctions" element={<PageBoundary><AuctionsPage /></PageBoundary>} />
               <Route path="trading" element={<PageBoundary><TradingPage /></PageBoundary>} />

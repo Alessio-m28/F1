@@ -32,6 +32,7 @@ const NAV = [
   { to: '/', label: 'Accueil', icon: Home, end: true },
   { to: '/packs', label: 'Boosters', icon: Package },
   { to: '/collection', label: 'Ma Collection', icon: Layers },
+  { to: '/catalog', label: 'Catalogue', icon: LayoutGrid },
   { to: '/market', label: 'Marché', icon: ShoppingBag },
   { to: '/auctions', label: 'Enchères', icon: Gavel },
   { to: '/trading', label: 'Échanges', icon: ArrowLeftRight },
@@ -56,6 +57,7 @@ const MORE_NAV = [
   { to: '/stats', label: 'Stats', icon: LineChart },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Memes', icon: Laugh },
+  { to: '/catalog', label: 'Catalogue', icon: LayoutGrid },
   { to: '/changelog', label: 'Nouveautés', icon: History },
   { to: '/settings', label: 'Réglages', icon: Settings },
   { to: '/credits', label: 'Crédits', icon: ImageIcon },
@@ -181,11 +183,11 @@ export function Layout() {
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-2">
         <p className="eyebrow px-3 pb-1.5 pt-2">Jeu</p>
-        {NAV.slice(0, 7).map((item) => (
+        {NAV.slice(0, 8).map((item) => (
           <SidebarLink key={item.to} {...item} />
         ))}
         <p className="eyebrow px-3 pb-1.5 pt-4">Univers</p>
-        {NAV.slice(7).map((item) => (
+        {NAV.slice(8).map((item) => (
           <SidebarLink key={item.to} {...item} />
         ))}
       </nav>

@@ -14,9 +14,29 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.4.0',
+    date: '2026-12-08',
+    title: 'Le grand catalogue',
+    summary: 'Toutes les cartes du jeu réunies dans une nouvelle page, de la rareté la plus haute à la plus commune.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Nouvelle page Catalogue accessible depuis le menu.',
+          '1 150 cartes triées par rareté descendante, de l’Iconique à la Commune.',
+          'Filtres par rareté avec compteurs et affichage progressif.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: ['Chaque carte reste cliquable pour ouvrir sa fiche et son historique de marché.'],
+      },
+    ],
+  },
   {
     version: '1.3.0',
     date: '2026-12-08',
