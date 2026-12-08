@@ -284,17 +284,16 @@ export function Layout() {
           </header>
 
           <main className="mx-auto w-full max-w-[1480px] flex-1 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div
-                key={pathname}
-                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                transition={{ duration: reduceMotion ? 0.15 : 0.26, ease: [0.16, 1, 0.3, 1] }}
-              >
-                {outlet}
-              </motion.div>
-            </AnimatePresence>
+            {/* No exit animation: the next page mounts immediately instead of
+                waiting for the previous one, keeping navigation snappy. */}
+            <motion.div
+              key={pathname}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0.15 : 0.26, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {outlet}
+            </motion.div>
           </main>
 
           <footer className="hidden border-t border-white/[0.04] px-8 py-4 text-[10px] text-[#5a6270] lg:block">
