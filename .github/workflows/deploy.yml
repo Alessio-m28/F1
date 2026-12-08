@@ -27,10 +27,18 @@ jobs:
           bun-version: latest
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v5
+        with:
+          # Creates the Pages site on the first run instead of failing when the
+          # repository has never had Pages enabled.
+          enablement: true
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Report Pages configuration
+        run: echo "Building ${{ github.repository }} for ${{ steps.pages.outputs.base_url }}"
 
       - name: Typecheck
         run: bun run typecheck
