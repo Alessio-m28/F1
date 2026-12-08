@@ -40,6 +40,7 @@ export function CardArt({ card }: { card: CardDef }) {
         <img
           src={photo.src}
           alt={photo.alt}
+          loading="lazy"
           decoding="async"
           draggable={false}
           onError={() => setFailedSrc(candidate?.src ?? null)}
@@ -106,6 +107,7 @@ function TeamLogoArt({
         <img
           src={logo.src}
           alt={logo.alt}
+          loading="lazy"
           decoding="async"
           draggable={false}
           onError={onError}

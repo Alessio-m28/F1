@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowUpRight,
   ArrowLeftRight,
@@ -28,6 +29,8 @@ import { formatCredits, formatNumber, formatPct, timeAgo } from '../utils/format
 
 export default function HomePage() {
   const { state } = useGame();
+  const reduceMotion = useReducedMotion();
+  const ring = 2 * Math.PI * 42;
   const ctx = useMemo(() => buildMarketContext(state), [state]);
   const value = useMemo(() => collectionValue(state.collection, ctx), [state, ctx]);
   const stats = useMemo(() => completion(state), [state]);
@@ -70,10 +73,10 @@ export default function HomePage() {
         description="Votre garage de collectionneur : boosters, portefeuille et activité du marché local en un coup d'œil."
         actions={
           <>
-            <Link to="/packs" className={cx(btnClass('primary', 'md'), 'flex-1 sm:flex-none')}>
-              <Package className="h-4 w-4" /> Ouvrir un booster
+            <Link to="/packs" className={cx(btnClass('primary', 'md'), 'flex-1 whitespace-nowrap sm:flex-none')}>
+              <Package className="h-4 w-4" /> Ouvrir<span className="hidden sm:inline"> un booster</span>
             </Link>
-            <Link to="/stats" className={cx(btnClass('secondary', 'md'), 'flex-1 sm:flex-none')}>
+            <Link to="/market" className={cx(btnClass('secondary', 'md'), 'flex-1 whitespace-nowrap sm:flex-none')}>
               <LineChart className="h-4 w-4" /> Marché
             </Link>
           </>
@@ -83,7 +86,15 @@ export default function HomePage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-4">
           <section className="glass relative overflow-hidden rounded-xl p-5 sm:p-6">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <span
+              className="pointer-events-none absolute -right-20 -top-28 h-64 w-64 rounded-full bg-racing/[0.13] blur-3xl"
+              aria-hidden
+            />
+            <span
+              className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-racing/60 to-transparent"
+              aria-hidden
+            />
+            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="eyebrow">Valeur estimée de la collection</p>
                 <p className="num mt-2 text-[34px] leading-none text-white sm:text-[40px]">
@@ -110,7 +121,7 @@ export default function HomePage() {
                 <div className="relative h-[72px] w-[72px]">
                   <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
                     <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="8" />
-                    <circle
+                    <motion.circle
                       cx="50"
                       cy="50"
                       r="42"
@@ -118,8 +129,11 @@ export default function HomePage() {
                       stroke="#e10600"
                       strokeWidth="8"
                       strokeLinecap="round"
-                      strokeDasharray={2 * Math.PI * 42}
-                      strokeDashoffset={2 * Math.PI * 42 * (1 - stats.pct)}
+                      strokeDasharray={ring}
+                      initial={reduceMotion ? false : { strokeDashoffset: ring }}
+                      animate={{ strokeDashoffset: ring * (1 - stats.pct) }}
+                      transition={{ duration: 1.15, ease: [0.16, 1, 0.3, 1] }}
+                      style={{ filter: 'drop-shadow(0 0 6px rgba(225,6,0,0.45))' }}
                     />
                   </svg>
                   <Sparkles className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 text-white/70" />
@@ -128,13 +142,32 @@ export default function HomePage() {
             </div>
 
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <MiniStat icon={<Coins className="h-3.5 w-3.5" />} label="Portefeuille" value={formatCredits(state.credits)} to="/market" />
-              <MiniStat icon={<Package className="h-3.5 w-3.5" />} label="Boosters" value={`${state.packs.available} / 20`} to="/packs" />
-              <MiniStat icon={<Layers className="h-3.5 w-3.5" />} label="Uniques" value={formatNumber(stats.unique)} to="/collection" />
+              <MiniStat
+                icon={<Coins className="h-3.5 w-3.5" />}
+                label="Portefeuille"
+                value={state.credits}
+                format={(next) => formatCredits(next)}
+                to="/market"
+              />
+              <MiniStat
+                icon={<Package className="h-3.5 w-3.5" />}
+                label="Boosters"
+                value={state.packs.available}
+                format={(next) => `${Math.round(next)} / 20`}
+                to="/packs"
+              />
+              <MiniStat
+                icon={<Layers className="h-3.5 w-3.5" />}
+                label="Uniques"
+                value={stats.unique}
+                format={(next) => formatNumber(next)}
+                to="/collection"
+              />
               <MiniStat
                 icon={<Star className="h-3.5 w-3.5" />}
                 label="Favoris"
-                value={formatNumber(state.collection.filter((c) => c.favorite).length)}
+                value={state.collection.filter((c) => c.favorite).length}
+                format={(next) => formatNumber(next)}
                 to="/collection"
               />
             </div>
@@ -151,7 +184,7 @@ export default function HomePage() {
                   tone={overview.indexChangePct === null ? 'muted' : overview.indexChangePct >= 0 ? 'up' : 'down'}
                 />
               </div>
-              <div className="divide-y divide-white/[0.05]">
+              <div className="stagger-in divide-y divide-white/[0.05]">
                 {activity.length === 0 && (
                   <p className="px-4 py-6 text-center text-[12px] text-muted">
                     Aucune transaction encore enregistrée. Le marché démarre avec vous.
@@ -354,17 +387,31 @@ export default function HomePage() {
   );
 }
 
-function MiniStat({ icon, label, value, to }: { icon: React.ReactNode; label: string; value: string; to: string }) {
+function MiniStat({
+  icon,
+  label,
+  value,
+  format,
+  to,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number;
+  format: (value: number) => string;
+  to: string;
+}) {
   return (
     <Link
       to={to}
-      className="focus-ring group rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition hover:border-white/12 hover:bg-white/[0.04]"
+      className="focus-ring group rounded-lg border border-white/[0.05] bg-white/[0.02] p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.045] hover:shadow-[0_10px_24px_-18px_rgba(0,0,0,0.9)]"
     >
-      <div className="flex items-center gap-1.5 text-[#6f7887]">
+      <div className="flex items-center gap-1.5 text-[#6f7887] transition group-hover:text-[#a9b1bf]">
         {icon}
         <span className="font-mono text-[8.5px] uppercase tracking-[0.12em]">{label}</span>
       </div>
-      <p className="num mt-1 truncate text-[13px] text-white">{value}</p>
+      <p className="num mt-1 truncate text-[13px] text-white">
+        <AnimatedNumber value={value} format={format} />
+      </p>
     </Link>
   );
 }

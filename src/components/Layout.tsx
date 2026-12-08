@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -24,7 +24,7 @@ import { msUntilNextPack } from '../services/packs';
 import { useGame, useNow } from '../hooks/useGame';
 import { formatCredits, formatDuration } from '../utils/format';
 import { AnimatedNumber } from './motion';
-import { cx } from './ui';
+import { ProgressBar, cx } from './ui';
 
 const NAV = [
   { to: '/', label: 'Accueil', icon: Home, end: true },
@@ -134,7 +134,32 @@ export function Layout() {
   const moreActive = MORE_NAV.some((item) => pathname === item.to);
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
   const { state } = useGame();
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, restDelta: 0.001 });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (() => {
+        const el = e.target as HTMLElement | null;
+        return Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable));
+      })();
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+        return;
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === '/') {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,15 +193,14 @@ export function Layout() {
         >
           <div className="flex items-center justify-between">
             <span className="eyebrow">Collection</span>
-            <span className="num text-[11px] text-white">{state.collection.length}</span>
-          </div>
-          <p className="mt-1 truncate text-[11px] text-muted">cartes possédées</p>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-racing/80"
-              style={{ width: `${Math.min(100, (state.collection.length / 1000) * 100)}%` }}
+            <AnimatedNumber
+              value={state.collection.length}
+              format={(next) => Math.round(next).toLocaleString('fr-FR')}
+              className="num text-[11px] text-white"
             />
           </div>
+          <p className="mt-1 truncate text-[11px] text-muted">cartes possédées</p>
+          <ProgressBar value={Math.min(1, state.collection.length / 1000)} className="mt-2" />
         </Link>
         <p className="mt-3 px-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#565e6b]">
           Données locales · v1.0
@@ -227,12 +251,17 @@ export function Layout() {
               <form onSubmit={submitSearch} className="relative ml-1 hidden max-w-xs flex-1 md:block">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6f7887]" />
                 <input
+                  ref={searchRef}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Rechercher une carte, un pilote…"
-                  className="h-9 w-full rounded-lg border border-white/[0.07] bg-white/[0.025] pl-9 pr-3 text-[12px] text-white outline-none transition placeholder:text-[#626a78] focus:border-white/20 focus:bg-white/[0.04]"
+                  className="h-9 w-full rounded-lg border border-white/[0.07] bg-white/[0.025] pl-9 pr-12 text-[12px] text-white outline-none transition placeholder:text-[#626a78] hover:border-white/15 focus:border-racing/40 focus:bg-white/[0.04] focus:ring-2 focus:ring-racing/10"
                   aria-label="Rechercher dans la collection"
+                  aria-keyshortcuts="/ Control+K Meta+K"
                 />
+                <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] leading-none text-[#6f7887]">
+                  /
+                </kbd>
               </form>
 
               <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
@@ -247,6 +276,11 @@ export function Layout() {
                 </Link>
               </div>
             </div>
+            <motion.div
+              className="absolute inset-x-0 bottom-[-1px] h-[2px] origin-left bg-gradient-to-r from-racing via-[#ff684d] to-[#ffb4ad]/50"
+              style={{ scaleX: reduceMotion ? scrollYProgress : smoothProgress }}
+              aria-hidden
+            />
           </header>
 
           <main className="mx-auto w-full max-w-[1480px] flex-1 px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12">
@@ -376,11 +410,17 @@ export function Layout() {
                   key="more"
                   onClick={() => setMore(true)}
                   className={cx(
-                    'focus-ring flex min-h-[54px] flex-col items-center justify-end gap-1 rounded-lg pb-1.5 text-[9px] transition-colors',
+                    'focus-ring relative flex min-h-[54px] flex-col items-center justify-end gap-1 rounded-lg pb-1.5 text-[9px] transition-colors',
                     moreActive ? 'text-white' : 'text-[#6f7887]',
                   )}
                   aria-label="Ouvrir tout le menu"
                 >
+                  {moreActive && (
+                    <motion.span
+                      layoutId="mobile-tab-pill"
+                      className="absolute top-0 h-0.5 w-6 rounded-full bg-racing shadow-[0_0_8px_rgba(225,6,0,0.8)]"
+                    />
+                  )}
                   <item.icon className={cx('h-[19px] w-[19px]', moreActive && 'text-racing')} />
                   <span className={cx(moreActive && 'font-semibold')}>{item.label}</span>
                 </button>
@@ -400,6 +440,13 @@ export function Layout() {
               >
                 {({ isActive }) => (
                   <>
+                    {isActive && !item.primary && (
+                      <motion.span
+                        layoutId="mobile-tab-pill"
+                        className="absolute top-0 h-0.5 w-6 rounded-full bg-racing shadow-[0_0_8px_rgba(225,6,0,0.8)]"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      />
+                    )}
                     {item.primary ? (
                       <motion.span
                         className={cx(
@@ -450,7 +497,9 @@ function SidebarLink({
       className={({ isActive }) =>
         cx(
           'focus-ring group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[12.5px] transition',
-          isActive ? 'bg-white/[0.06] text-white' : 'text-[#8b93a1] hover:bg-white/[0.03] hover:text-white',
+          isActive
+            ? 'bg-gradient-to-r from-white/[0.075] to-white/[0.02] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]'
+            : 'text-[#8b93a1] hover:bg-white/[0.03] hover:text-white',
         )
       }
     >
@@ -463,7 +512,12 @@ function SidebarLink({
               transition={{ type: 'spring', stiffness: 420, damping: 34 }}
             />
           )}
-          <Icon className={cx('h-[16px] w-[16px] transition', isActive ? 'text-white/90' : 'group-hover:text-white')} />
+          <Icon
+            className={cx(
+              'h-[16px] w-[16px] transition duration-200',
+              isActive ? 'scale-105 text-white/90' : 'group-hover:scale-105 group-hover:text-white',
+            )}
+          />
           <span className="truncate">{label}</span>
         </>
       )}

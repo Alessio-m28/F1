@@ -32,13 +32,13 @@ export function btnClass(variant: ButtonVariant = 'secondary', size: ButtonSize 
   };
   const variants: Record<ButtonVariant, string> = {
     primary:
-      'bg-racing text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] hover:bg-[#f01a12] active:scale-[0.99]',
+      'btn-shine bg-[linear-gradient(180deg,#ff2418,#d40500)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_10px_24px_-14px_rgba(225,6,0,0.9)] hover:-translate-y-px hover:brightness-110 active:translate-y-0 active:scale-[0.985]',
     secondary:
-      'bg-white/[0.045] text-white border border-white/[0.09] hover:bg-white/[0.07] hover:border-white/15 active:scale-[0.99]',
+      'bg-white/[0.045] text-white border border-white/[0.09] hover:-translate-y-px hover:bg-white/[0.07] hover:border-white/15 active:translate-y-0 active:scale-[0.99]',
     ghost: 'text-[#c3c9d6] hover:text-white hover:bg-white/[0.05]',
     danger:
-      'bg-[#2c0e0f] text-[#ff9a92] border border-[#6a1a1a] hover:bg-[#3a1213] hover:text-[#ffb4ad]',
-    gold: 'bg-[#e8bd55] text-[#1f1700] font-semibold hover:bg-[#f2c96a]',
+      'bg-[#2c0e0f] text-[#ff9a92] border border-[#6a1a1a] hover:-translate-y-px hover:bg-[#3a1213] hover:text-[#ffb4ad] active:translate-y-0',
+    gold: 'btn-shine bg-[linear-gradient(180deg,#f4cd6d,#dfae3f)] text-[#1f1700] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] hover:-translate-y-px hover:brightness-105 active:translate-y-0',
   };
   return cx(base, sizes[size], variants[variant], full && 'w-full');
 }
@@ -161,7 +161,7 @@ export function Modal({
       {open && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-6">
           <motion.div
-            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/72 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -195,7 +195,7 @@ export function Modal({
                 )}
               </header>
             )}
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">{children}</div>
             {footer && (
               <div className="shrink-0 border-t border-white/[0.06] bg-white/[0.02] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pb-3">
                 {footer}
@@ -236,6 +236,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => setItems((prev) => prev.filter((t) => t.id !== id)), 4600);
   }, []);
 
+  const dismiss = useCallback((id: number) => {
+    setItems((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
   const value = useMemo(() => ({ push }), [push]);
 
   return (
@@ -247,11 +251,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <motion.div
               key={t.id}
               layout
+              role="status"
+              onClick={() => dismiss(t.id)}
               initial={{ opacity: 0, y: 16, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 24 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               className={cx(
-                'glass pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg px-4 py-3 shadow-2xl',
+                'glass pointer-events-auto relative flex w-full max-w-sm cursor-pointer items-start gap-3 overflow-hidden rounded-lg px-4 py-3 pr-8 shadow-2xl',
                 t.tone === 'error' && 'border-[#e10600]/40',
                 t.tone === 'success' && 'border-[#47d16c]/35',
               )}
@@ -269,6 +276,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <div className="min-w-0">
                 <p className="text-[13px] font-medium text-white">{t.title}</p>
                 {t.description && <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{t.description}</p>}
+              </div>
+              <X className="absolute right-2.5 top-2.5 h-3 w-3 text-white/25" aria-hidden />
+              <div className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-white/[0.06]">
+                <motion.div
+                  className={cx(
+                    'h-full origin-left',
+                    t.tone === 'success' ? 'bg-[#47d16c]/70' : t.tone === 'error' ? 'bg-[#e10600]/80' : 'bg-white/40',
+                  )}
+                  initial={{ scaleX: 1 }}
+                  animate={{ scaleX: 0 }}
+                  transition={{ duration: 4.6, ease: 'linear' }}
+                />
               </div>
             </motion.div>
           ))}
@@ -296,8 +315,9 @@ export function EmptyState({
   return (
     <div className={cx('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
       {icon && (
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.025] text-[#8b93a1]">
-          {icon}
+        <div className="relative mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.025] text-[#8b93a1]">
+          <span className="pointer-events-none absolute inset-0 rounded-lg bg-racing/10 blur-md" aria-hidden />
+          <span className="relative animate-float">{icon}</span>
         </div>
       )}
       <h3 className="text-sm font-semibold text-white">{title}</h3>
@@ -330,9 +350,9 @@ export function Field({
 }
 
 export const inputClass =
-  'h-11 w-full touch-manipulation rounded-lg border border-white/[0.08] bg-[#080a0e] px-3 text-[13px] text-white outline-none transition placeholder:text-[#5f6774] focus:border-white/25 focus:bg-[#0a0d12] sm:h-10';
+  'h-11 w-full touch-manipulation rounded-lg border border-white/[0.08] bg-[#080a0e] px-3 text-[13px] text-white outline-none transition placeholder:text-[#5f6774] hover:border-white/15 focus:border-racing/50 focus:bg-[#0a0d12] focus:ring-2 focus:ring-racing/15 sm:h-10';
 
-export const selectClass = cx(inputClass, 'appearance-none pr-8 cursor-pointer');
+export const selectClass = cx(inputClass, 'select-chevron cursor-pointer appearance-none pr-8');
 
 /* --------------------------------------------------------------- segmented */
 
@@ -406,14 +426,16 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cx(
-        'focus-ring relative h-6 w-11 shrink-0 rounded-full border transition-colors',
-        checked ? 'border-racing/60 bg-racing/80' : 'border-white/12 bg-white/[0.06]',
+        'focus-ring relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-300',
+        checked
+          ? 'border-racing/60 bg-gradient-to-r from-[#e10600] to-[#ff5a3d]'
+          : 'border-white/12 bg-white/[0.06] hover:border-white/25',
       )}
     >
       <span
         className={cx(
-          'absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white shadow transition-all',
-          checked ? 'left-[22px]' : 'left-0.5',
+          'absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white transition-all duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)]',
+          checked ? 'left-[22px] shadow-[0_0_10px_rgba(255,255,255,0.45)]' : 'left-0.5',
         )}
         style={{ height: 18, width: 18 }}
       />

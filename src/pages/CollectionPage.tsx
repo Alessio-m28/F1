@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Filter, Layers, Search, Star, Target } from 'lucide-react';
 import { CATALOG, CARD_BY_ID, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
@@ -44,6 +45,11 @@ export default function CollectionPage() {
   const [view, setView] = useState<'grid' | 'album'>(prefs.collectionView);
   const [visible, setVisible] = useState(60);
 
+  const queryParam = params.get('q') ?? '';
+  useEffect(() => {
+    setQuery((current) => (current === queryParam ? current : queryParam));
+  }, [queryParam]);
+
   const ctx = useMemo(() => buildMarketContext(state), [state]);
   const unique = useMemo(() => uniqueOwned(state), [state]);
   const stats = useMemo(() => completion(state), [state]);
@@ -82,10 +88,11 @@ export default function CollectionPage() {
     return rows.filter(({ owned, card }) => {
       if (!matchesFilters(card)) return false;
       if (favoritesOnly && !owned.favorite) return false;
+      if (duplicatesOnly && (unique.get(card.id)?.count ?? 0) < 2) return false;
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.collection, category, rarities, team, deferredQuery, favoritesOnly]);
+  }, [state.collection, category, rarities, team, deferredQuery, favoritesOnly, duplicatesOnly, unique]);
 
   const sortedInstances = useMemo(() => {
     const rows = [...ownedInstances];
@@ -138,6 +145,15 @@ export default function CollectionPage() {
     setPrefs({ collectionView: next });
   };
 
+  const resetFilters = () => {
+    setRarities([]);
+    setTeam('all');
+    setCategory('all');
+    setFavoritesOnly(false);
+    setDuplicatesOnly(false);
+    setQuery('');
+  };
+
   return (
     <div>
       <PageHeader
@@ -177,26 +193,26 @@ export default function CollectionPage() {
             <Stat label="Doublons" value={stats.duplicates} format={(n) => formatNumber(n)} accent="#47d16c" />
           </div>
 
-          <div className="glass mb-4 rounded-xl p-3">
+          <div className="glass z-20 mb-4 rounded-xl p-3 shadow-[0_18px_36px_-30px_rgba(0,0,0,0.95)] md:sticky md:top-[4.75rem]">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
               <div className="relative col-span-2 sm:col-span-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6f7887]" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Rechercher un pilote, une écurie, un circuit…"
+                  placeholder="Rechercher une carte, un pilote…"
                   className={cx(inputClass, 'pl-9')}
                   aria-label="Rechercher dans la collection"
                 />
               </div>
               <select value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | 'all')} className={selectClass} aria-label="Catégorie">
-                <option value="all">Toutes catégories</option>
+                <option value="all">Catégories</option>
                 {(['driver', 'team', 'circuit', 'livery', 'meme'] as CategoryKey[]).map((c) => (
                   <option key={c} value={c}>{categoryLabel(c)}</option>
                 ))}
               </select>
               <select value={team} onChange={(e) => setTeam(e.target.value)} className={selectClass} aria-label="Écurie">
-                <option value="all">Toutes écuries</option>
+                <option value="all">Écuries</option>
                 {FACETS.teams.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
@@ -252,14 +268,7 @@ export default function CollectionPage() {
               </button>
               {(rarities.length > 0 || team !== 'all' || category !== 'all' || favoritesOnly || duplicatesOnly || query) && (
                 <button
-                  onClick={() => {
-                    setRarities([]);
-                    setTeam('all');
-                    setCategory('all');
-                    setFavoritesOnly(false);
-                    setDuplicatesOnly(false);
-                    setQuery('');
-                  }}
+                  onClick={resetFilters}
                   className="focus-ring ml-auto font-mono text-[8.5px] uppercase tracking-wider text-[#8b93a1] underline-offset-2 hover:text-white hover:underline"
                 >
                   Réinitialiser
@@ -269,8 +278,11 @@ export default function CollectionPage() {
           </div>
 
           <div className="mb-3 flex items-center justify-between">
-            <p className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#6f7887]">
-              {view === 'grid' ? 'Vos cartes' : 'Album complet'} · {formatNumber(filteredTotal)} {view === 'grid' ? 'exemplaires' : 'cartes'}
+            <p className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#6f7887]">
+              <span>{view === 'grid' ? 'Vos cartes' : 'Album complet'} ·</span>
+              <AnimatedNumber value={filteredTotal} format={(next) => formatNumber(next)} className="text-white/80" />
+              <span className="sr-only">{view === 'grid' ? 'exemplaires' : 'cartes'}</span>
+              <span aria-hidden>{view === 'grid' ? 'exemplaires' : 'cartes'}</span>
             </p>
           </div>
 
@@ -290,7 +302,7 @@ export default function CollectionPage() {
                       <Button variant="primary">Ouvrir un booster</Button>
                     </Link>
                   ) : (
-                    <Button variant="secondary" onClick={() => { setRarities([]); setTeam('all'); setCategory('all'); setQuery(''); }}>
+                    <Button variant="secondary" onClick={resetFilters}>
                       Effacer les filtres
                     </Button>
                   )
@@ -313,20 +325,23 @@ export default function CollectionPage() {
                               ribbon={committed.has(owned.uid) ? 'ENGAGÉE' : undefined}
                             />
                           </Link>
-                          <button
+                          <motion.button
                             onClick={(e) => {
                               e.preventDefault();
                               gameStore.toggleFavorite(owned.uid);
                             }}
+                            whileHover={{ scale: 1.08 }}
+                            whileTap={{ scale: 0.82 }}
+                            transition={{ type: 'spring', stiffness: 520, damping: 24 }}
                             className={cx(
-                              'focus-ring absolute bottom-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-black/60 backdrop-blur transition',
+                              'focus-ring absolute bottom-2 right-2 z-20 flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-black/60 backdrop-blur transition-colors',
                               owned.favorite ? 'text-[#ffcc4d]' : 'text-white/50 hover:text-white',
                             )}
                             aria-label={owned.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
                             title={owned.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
                           >
-                            <Star className={cx('h-3 w-3', owned.favorite && 'fill-[#ffcc4d]')} />
-                          </button>
+                            <Star className={cx('h-3 w-3 transition-transform', owned.favorite && 'scale-110 fill-[#ffcc4d]')} />
+                          </motion.button>
                         </div>
                       );
                     })
