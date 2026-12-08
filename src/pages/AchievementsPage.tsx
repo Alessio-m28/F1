@@ -241,14 +241,8 @@ function AchievementCard({
           <p className="mt-1 text-[11px] leading-snug text-[#8b93a1]">{def.description}</p>
           <div className="mt-2.5 flex items-center gap-2">
             <ProgressBar value={done ? 1 : value / def.target} tone={done ? 'gold' : 'red'} className="flex-1" />
-            <span className="num shrink-0 text-[10px] text-white/55">
-              {done ? (
-                <Check className="inline h-3 w-3 text-[#86e79e]" />
-              ) : (
-                <>
-                  {formatNumber(value)}/{formatNumber(def.target)}
-                </>
-              )}
+            <span className={cx('num shrink-0 text-[10px]', done ? 'text-[#86e79e]' : 'text-white/55')}>
+              {formatNumber(value)}/{formatNumber(def.target)}
             </span>
           </div>
           {done && (
