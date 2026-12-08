@@ -490,7 +490,7 @@ export function PackOpening({
       >
         {/* One phase at a time: leaving the previous one mounted in flow pushed
             the reveal card (and its action) a full screen below the header. */}
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="popLayout">
           {phase === 'pack' && (
             <motion.div
               key="pack"
