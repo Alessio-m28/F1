@@ -447,7 +447,7 @@ export function PackOpening({
         </div>
       )}
 
-      <div className="relative z-10 flex h-full flex-col items-center justify-center overflow-y-auto px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-20 sm:px-4 sm:py-16">
+      <div className="relative z-10 flex h-full flex-col items-center justify-center overflow-y-auto overflow-x-hidden px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-20 sm:px-4 sm:py-16">
         <AnimatePresence>
           {phase === 'pack' && (
             <motion.div
@@ -745,183 +745,196 @@ export function PackOpening({
                 </div>
               )}
 
-              <AnimatePresence mode="wait">
-                {!flipped ? (
-                  <CardBackStage
-                    key="back"
-                    index={index}
-                    total={cards.length}
-                    accent={pack.accent}
-                    onReveal={revealCard}
-                  />
-                ) : statsOpen ? (
-                  <LegendaryStatsPanel
-                    key={active.id}
-                    card={active}
-                    onReveal={() => setStatsOpen(false)}
-                  />
-                ) : (
-                  <motion.div
-                    key="card"
-                    className="flex w-full flex-col items-center"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    <motion.div
-                      className="focus-ring relative w-[228px] cursor-pointer sm:w-[252px]"
-                      initial={cameraOff ? { opacity: 0 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].initial}
-                      animate={cameraOff ? { opacity: 1 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].animate}
-                      transition={{ type: 'spring', stiffness: 180, damping: 17, mass: 0.85 }}
-                      style={{ transformPerspective: 1200 }}
-                      onClick={advance}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          advance();
-                        }
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={index + 1 >= cards.length ? 'Terminer et voir le résumé' : 'Passer à la carte suivante'}
-                      title={index + 1 >= cards.length ? 'Toucher pour terminer' : 'Toucher pour passer à la suivante'}
-                    >
-                      <motion.div
-                        className="pointer-events-none absolute -inset-3 rounded-2xl"
-                        style={{ boxShadow: `0 0 70px 6px ${RARITIES[active.rarity].color}55` }}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: [0, 0.95, 0.4] }}
-                        transition={{ duration: 1.5, delay: 0.1, ease: 'easeOut' }}
+              {/* The revealed card is a strip of cards: moving on swipes the
+                  current one off to the left while the next arrives from the right. */}
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.div
+                  key={`stage-${index}`}
+                  className="flex w-full flex-col items-center"
+                  initial={{ opacity: 0, x: 110 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -150, rotate: -2.5 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <AnimatePresence mode="wait">
+                    {!flipped ? (
+                      <CardBackStage
+                        key="back"
+                        index={index}
+                        total={cards.length}
+                        accent={pack.accent}
+                        onReveal={revealCard}
                       />
-                      <motion.span
-                        className="display pointer-events-none absolute left-1/2 top-1/2 select-none whitespace-nowrap text-[44px] uppercase leading-none tracking-[0.04em]"
-                        style={{
-                          color: RARITIES[active.rarity].color,
-                          textShadow: `0 0 40px ${RARITIES[active.rarity].color}66`,
-                          transform: 'translate(-50%, -50%) rotate(-8deg)',
-                        }}
-                        initial={{ opacity: 0, scale: 1.5 }}
-                        animate={{ opacity: 0.1, scale: 1 }}
-                        transition={{ duration: 0.8, ease: 'easeOut' }}
-                      >
-                        {RARITIES[active.rarity].label}
-                      </motion.span>
-
-                      <CardVisual card={active} size="md" price={priceOf(active, ctx)} tilt />
-
-                      {!still && (
-                        <motion.div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
-                          <motion.span
-                            className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent"
-                            initial={{ x: '-160%' }}
-                            animate={{ x: '360%' }}
-                            transition={{ duration: 0.9, delay: 0.45, ease: 'easeInOut' }}
-                          />
-                        </motion.div>
-                      )}
-
-                      {!still && rarityAtLeast(active.rarity, 'epic') && (
-                        <div className="pointer-events-none absolute inset-0">
-                          {Array.from({ length: compact ? 8 : 10 }).map((_, i) => (
-                            <motion.span
-                              key={`spark-${i}`}
-                              className="absolute h-1 w-1 rounded-full"
-                              style={{
-                                left: `${6 + ((i * 41) % 88)}%`,
-                                top: `${10 + ((i * 29) % 80)}%`,
-                                background: i % 3 === 0 ? '#ffffff' : RARITIES[active.rarity].color,
-                                boxShadow: `0 0 8px ${RARITIES[active.rarity].color}`,
-                              }}
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: [0, 1, 0], y: -18 - (i % 4) * 14 }}
-                              transition={{
-                                duration: 1.4 + (i % 3) * 0.35,
-                                delay: 0.35 + (i % 6) * 0.12,
-                                repeat: Infinity,
-                                repeatDelay: 0.5,
-                                ease: 'easeOut',
-                              }}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </motion.div>
-
-                    <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
-                      {index + 1 >= cards.length ? 'Touche la carte pour terminer' : 'Touche la carte pour passer à la suivante'}
-                    </p>
-
-                    <motion.div
-                      className="mt-4 text-center"
-                      initial={{ opacity: 0, y: 18, scale: 1.12 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{ delay: 0.32, type: 'spring', stiffness: 240, damping: 22 }}
-                    >
-                      <p
-                        className="font-mono text-[9.5px] uppercase tracking-[0.32em]"
-                        style={{ color: RARITIES[active.rarity].color }}
-                      >
-                        {RARITY_HEADLINE[active.rarity]}
-                      </p>
-                      <h2 className="display mt-1 text-[22px] uppercase leading-tight text-white">{active.name}</h2>
-                      <p className="mt-1 text-[11px] text-white/55">
-                        {EDITIONS[active.edition].label} · {active.subtitle}
-                      </p>
+                    ) : statsOpen ? (
+                      <LegendaryStatsPanel
+                        key={active.id}
+                        card={active}
+                        onReveal={() => setStatsOpen(false)}
+                      />
+                    ) : (
                       <motion.div
-                        className="mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1"
-                        style={{
-                          borderColor: `${RARITIES[active.rarity].color}45`,
-                          background: `${RARITIES[active.rarity].color}12`,
-                        }}
+                        key="card"
+                        className="flex w-full flex-col items-center"
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.5 }}
+                        exit={{ opacity: 0 }}
                       >
-                        <span style={{ color: RARITIES[active.rarity].color }}>
-                          <AnimatedNumber
-                            value={priceOf(active, ctx)}
-                            format={(next) => formatCredits(next)}
-                            className="num text-[11px] font-semibold"
-                          />
-                        </span>
-                        <span className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-white/40">
-                          valeur estimée
-                        </span>
-                      </motion.div>
-                    </motion.div>
-
-                    <div className="mt-5 flex w-full max-w-[340px] items-center justify-center gap-2">
-                      {rarityAtLeast(active.rarity, 'legendary') && (
-                        <button
-                          type="button"
-                          onClick={() => setStatsOpen(true)}
-                          className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition hover:bg-white/[0.08]"
-                          style={{
-                            borderColor: `${RARITIES[active.rarity].color}55`,
-                            background: `${RARITIES[active.rarity].color}14`,
-                            color: RARITIES[active.rarity].color,
+                        <motion.div
+                          className="focus-ring relative w-[228px] cursor-pointer sm:w-[252px]"
+                          initial={cameraOff ? { opacity: 0 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].initial}
+                          animate={cameraOff ? { opacity: 1 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].animate}
+                          transition={{ type: 'spring', stiffness: 180, damping: 17, mass: 0.85 }}
+                          style={{ transformPerspective: 1200 }}
+                          onClick={advance}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              advance();
+                            }
                           }}
-                          aria-label={`Afficher la fiche ${RARITIES[active.rarity].label} de ${active.name}`}
-                          title="Voir la fiche du pilote"
+                          role="button"
+                          tabIndex={0}
+                          aria-label={index + 1 >= cards.length ? 'Terminer et voir le résumé' : 'Passer à la carte suivante'}
+                          title={index + 1 >= cards.length ? 'Toucher pour terminer' : 'Toucher pour passer à la suivante'}
                         >
-                          <Sparkles className="h-4 w-4" />
-                        </button>
-                      )}
-                      <Button variant="secondary" size="md" onClick={skipToSummary} className="flex-1">
-                        Résumé
-                      </Button>
-                      <Button variant="primary" size="md" onClick={advance} className="flex-1">
-                        {index + 1 >= cards.length
-                          ? 'Terminer'
-                          : rarityAtLeast(active.rarity, 'legendary')
-                            ? 'Suivante'
-                            : 'Carte suivante'}
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <RevealProgress index={index} total={cards.length} />
-                  </motion.div>
-                )}
+                          <motion.div
+                            className="pointer-events-none absolute -inset-3 rounded-2xl"
+                            style={{ boxShadow: `0 0 70px 6px ${RARITIES[active.rarity].color}55` }}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: [0, 0.95, 0.4] }}
+                            transition={{ duration: 1.5, delay: 0.1, ease: 'easeOut' }}
+                          />
+                          <motion.span
+                            className="display pointer-events-none absolute left-1/2 top-1/2 select-none whitespace-nowrap text-[44px] uppercase leading-none tracking-[0.04em]"
+                            style={{
+                              color: RARITIES[active.rarity].color,
+                              textShadow: `0 0 40px ${RARITIES[active.rarity].color}66`,
+                              transform: 'translate(-50%, -50%) rotate(-8deg)',
+                            }}
+                            initial={{ opacity: 0, scale: 1.5 }}
+                            animate={{ opacity: 0.1, scale: 1 }}
+                            transition={{ duration: 0.8, ease: 'easeOut' }}
+                          >
+                            {RARITIES[active.rarity].label}
+                          </motion.span>
+
+                          <CardVisual card={active} size="md" price={priceOf(active, ctx)} tilt />
+
+                          {!still && (
+                            <motion.div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
+                              <motion.span
+                                className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent"
+                                initial={{ x: '-160%' }}
+                                animate={{ x: '360%' }}
+                                transition={{ duration: 0.9, delay: 0.45, ease: 'easeInOut' }}
+                              />
+                            </motion.div>
+                          )}
+
+                          {!still && rarityAtLeast(active.rarity, 'epic') && (
+                            <div className="pointer-events-none absolute inset-0">
+                              {Array.from({ length: compact ? 8 : 10 }).map((_, i) => (
+                                <motion.span
+                                  key={`spark-${i}`}
+                                  className="absolute h-1 w-1 rounded-full"
+                                  style={{
+                                    left: `${6 + ((i * 41) % 88)}%`,
+                                    top: `${10 + ((i * 29) % 80)}%`,
+                                    background: i % 3 === 0 ? '#ffffff' : RARITIES[active.rarity].color,
+                                    boxShadow: `0 0 8px ${RARITIES[active.rarity].color}`,
+                                  }}
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: [0, 1, 0], y: -18 - (i % 4) * 14 }}
+                                  transition={{
+                                    duration: 1.4 + (i % 3) * 0.35,
+                                    delay: 0.35 + (i % 6) * 0.12,
+                                    repeat: Infinity,
+                                    repeatDelay: 0.5,
+                                    ease: 'easeOut',
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </motion.div>
+
+                        <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
+                          {index + 1 >= cards.length ? 'Touche la carte pour terminer' : 'Touche la carte pour passer à la suivante'}
+                        </p>
+
+                        <motion.div
+                          className="mt-4 text-center"
+                          initial={{ opacity: 0, y: 18, scale: 1.12 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{ delay: 0.32, type: 'spring', stiffness: 240, damping: 22 }}
+                        >
+                          <p
+                            className="font-mono text-[9.5px] uppercase tracking-[0.32em]"
+                            style={{ color: RARITIES[active.rarity].color }}
+                          >
+                            {RARITY_HEADLINE[active.rarity]}
+                          </p>
+                          <h2 className="display mt-1 text-[22px] uppercase leading-tight text-white">{active.name}</h2>
+                          <p className="mt-1 text-[11px] text-white/55">
+                            {EDITIONS[active.edition].label} · {active.subtitle}
+                          </p>
+                          <motion.div
+                            className="mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1"
+                            style={{
+                              borderColor: `${RARITIES[active.rarity].color}45`,
+                              background: `${RARITIES[active.rarity].color}12`,
+                            }}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.5 }}
+                          >
+                            <span style={{ color: RARITIES[active.rarity].color }}>
+                              <AnimatedNumber
+                                value={priceOf(active, ctx)}
+                                format={(next) => formatCredits(next)}
+                                className="num text-[11px] font-semibold"
+                              />
+                            </span>
+                            <span className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-white/40">
+                              valeur estimée
+                            </span>
+                          </motion.div>
+                        </motion.div>
+
+                        <div className="mt-5 flex w-full max-w-[340px] items-center justify-center gap-2">
+                          {rarityAtLeast(active.rarity, 'legendary') && (
+                            <button
+                              type="button"
+                              onClick={() => setStatsOpen(true)}
+                              className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition hover:bg-white/[0.08]"
+                              style={{
+                                borderColor: `${RARITIES[active.rarity].color}55`,
+                                background: `${RARITIES[active.rarity].color}14`,
+                                color: RARITIES[active.rarity].color,
+                              }}
+                              aria-label={`Afficher la fiche ${RARITIES[active.rarity].label} de ${active.name}`}
+                              title="Voir la fiche du pilote"
+                            >
+                              <Sparkles className="h-4 w-4" />
+                            </button>
+                          )}
+                          <Button variant="secondary" size="md" onClick={skipToSummary} className="flex-1">
+                            Résumé
+                          </Button>
+                          <Button variant="primary" size="md" onClick={advance} className="flex-1">
+                            {index + 1 >= cards.length
+                              ? 'Terminer'
+                              : rarityAtLeast(active.rarity, 'legendary')
+                                ? 'Suivante'
+                                : 'Carte suivante'}
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <RevealProgress index={index} total={cards.length} />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
               </AnimatePresence>
             </motion.div>
           )}
