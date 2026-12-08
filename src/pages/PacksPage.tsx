@@ -35,7 +35,9 @@ export default function PacksPage() {
   const ultraGuarantee = RARITIES[ultra.guaranteed ?? 'legendary'].label;
 
   return (
-    <div>
+    // While a booster is open every effect on the page behind stops: the wrapper
+    // foil, the card holos and the idle drifts all pause during the ceremony.
+    <div className={activePack ? 'pause-effects' : undefined} aria-hidden={activePack ? true : undefined}>
       <PageHeader
         eyebrow="Boosters"
         title="Booster"
@@ -74,7 +76,7 @@ export default function PacksPage() {
             return (
               <article
                 key={pack.id}
-                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#090c12] p-4 transition duration-300 hover:border-white/25 hover:shadow-[0_36px_90px_-52px_var(--pack-accent)] sm:p-5"
+                className="defer-render group relative overflow-hidden rounded-2xl border border-white/10 bg-[#090c12] p-4 transition duration-300 hover:border-white/25 hover:shadow-[0_36px_90px_-52px_var(--pack-accent)] sm:p-5"
                 style={{ '--pack-accent': pack.accent } as React.CSSProperties}
               >
                 <div

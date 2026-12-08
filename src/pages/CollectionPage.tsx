@@ -345,7 +345,7 @@ export default function CollectionPage() {
                   ? shown.map((row) => {
                       const { owned, card } = row as { owned: (typeof state.collection)[number]; card: (typeof CATALOG)[number] };
                       return (
-                        <div key={owned.uid} className="group relative">
+                        <div key={owned.uid} className="defer-card group relative">
                           <Link to={`/card/${card.id}`} className="focus-ring block">
                             <CardVisual
                               card={card}
@@ -376,7 +376,7 @@ export default function CollectionPage() {
                     })
                   : (shown as Array<{ card: (typeof CATALOG)[number]; entry?: { count: number; favorite: boolean } }>).map(({ card, entry }) =>
                       entry ? (
-                        <Link key={card.id} to={`/card/${card.id}`} className="focus-ring relative block">
+                        <Link key={card.id} to={`/card/${card.id}`} className="defer-card focus-ring relative block">
                           <CardVisual card={card} price={priceOf(card, ctx)} favorite={entry.favorite} quantity={entry.count} />
                         </Link>
                       ) : (

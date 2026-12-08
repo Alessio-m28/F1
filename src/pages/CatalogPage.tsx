@@ -110,7 +110,7 @@ export default function CatalogPage() {
 
       <div className="stagger-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {shown.map((card) => (
-          <Link key={card.id} to={`/card/${card.id}`} className="focus-ring block">
+          <Link key={card.id} to={`/card/${card.id}`} className="defer-card focus-ring block">
             <CardVisual card={card} />
           </Link>
         ))}

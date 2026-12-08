@@ -16,9 +16,18 @@ const SAVE_KEY = 'game';
 const PREF_KEY = 'f1l:prefs';
 const BACKUP_FALLBACK_KEY = 'f1l:save-fallback';
 
+/**
+ * One connection per page. Reopening the database on every save (250 ms after
+ * each action) costs a few milliseconds of main-thread work for nothing, and
+ * that cost lands exactly while an animation is running.
+ */
+let dbPromise: Promise<IDBDatabase> | null = null;
+
 function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
+      dbPromise = null;
       reject(new Error('IndexedDB indisponible sur ce navigateur.'));
       return;
     }
@@ -27,9 +36,22 @@ function openDb(): Promise<IDBDatabase> {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('Ouverture IndexedDB impossible.'));
+    request.onsuccess = () => {
+      const db = request.result;
+      // A pending deleteDatabase() must be able to close us, and a cached
+      // plan for a database that no longer exists would be stale.
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+    request.onerror = () => {
+      dbPromise = null;
+      reject(request.error ?? new Error('Ouverture IndexedDB impossible.'));
+    };
   });
+  return dbPromise;
 }
 
 export async function loadSave(): Promise<GameState | null> {
@@ -41,7 +63,6 @@ export async function loadSave(): Promise<GameState | null> {
       req.onsuccess = () => resolve((req.result as GameState | undefined) ?? null);
       req.onerror = () => reject(req.error);
     });
-    db.close();
     // The synchronous mirror is written when the page is hidden, so it is at
     // least as recent as the last IndexedDB commit. Prefer it when present.
     const raw = localStorage.getItem(BACKUP_FALLBACK_KEY);
@@ -72,7 +93,6 @@ export async function saveGame(state: GameState): Promise<void> {
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
-    db.close();
     storageMode = 'indexeddb';
     localStorage.removeItem(BACKUP_FALLBACK_KEY);
   } catch {
@@ -106,7 +126,6 @@ export async function clearSave(): Promise<void> {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-    db.close();
   } catch {
     /* ignore */
   }

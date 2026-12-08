@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import {
   motion,
   useMotionTemplate,
@@ -53,7 +53,7 @@ const SPARK_COUNT: Record<string, number> = {
   iconic: 14,
 };
 
-export function CardVisual({
+function CardVisualBase({
   card,
   price,
   size = 'sm',
@@ -326,3 +326,9 @@ export function CardVisual({
     </motion.div>
   );
 }
+
+/**
+ * Memoised: a card only depends on its props, so credit ticks, world ticks and
+ * booster openings no longer re-render every thumbnail of a grid.
+ */
+export const CardVisual = memo(CardVisualBase);

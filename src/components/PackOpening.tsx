@@ -494,7 +494,7 @@ export function PackOpening({
                 transition={{ y: tearing ? { duration: 0.2 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' } }}
               >
                 <div className="relative overflow-hidden rounded-[11px]">
-                  <PackArt pack={pack} size="lg" glowing interactive />
+                  <PackArt pack={pack} size="lg" glowing interactive live />
                   <div
                     className="absolute inset-x-[1.5%] top-[1.2%] z-50 h-[10.8%] touch-none select-none"
                     onPointerDown={onTearDown}
@@ -1496,12 +1496,12 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
     >
       {/* light escaping the opened wrapper */}
       {!still && (
-        <motion.div
-          className="pointer-events-none absolute left-1/2 top-[12%] h-[240px] w-[280px] -ml-[140px] -mt-[120px] rounded-full blur-2xl"
-          style={{ background: `radial-gradient(circle, ${pack.accent}55, transparent 68%)` }}
-          animate={{ opacity: [0.35, 0.7, 0.4], scale: [0.92, 1.06, 0.96] }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-        />
+                  <motion.div
+            className="pointer-events-none absolute left-1/2 top-[12%] h-[260px] w-[300px] -ml-[150px] -mt-[130px] rounded-full"
+            style={{ background: `radial-gradient(circle, ${pack.accent}3d, transparent 70%)` }}
+            animate={{ opacity: [0.5, 0.9, 0.55] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+          />
       )}
 
       {/* the pack, held over the table then tossed aside */}
@@ -1519,7 +1519,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
             animate={still ? undefined : { rotate: [-5, -6.5, -5], y: [0, -4, 0] }}
             transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
           >
-            <PackArt pack={pack} size="lg" glowing glowColor={pack.accent} />
+            <PackArt pack={pack} size="lg" glowing glowColor={pack.accent} live />
             {/* torn mouth the cards come out of */}
             <div className="pointer-events-none absolute inset-x-[3%] top-[2.5%] h-[8%] overflow-hidden rounded-[2px] bg-[#05060a] shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)]">
               <motion.div

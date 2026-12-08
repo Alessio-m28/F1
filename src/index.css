@@ -1243,6 +1243,59 @@
   transform: none !important;
 }
 
+/* ==========================================================================
+   EFFECT BUDGET
+   ==========================================================================
+   The card material stacks blend modes, a blurred conic gradient and several
+   animated sheens. Playing all of it on every thumbnail of a grid keeps the
+   compositor busy with work nobody sees at that size. Motion now belongs to
+   the card under the pointer and to the featured card (detail view, reveal);
+   every other card keeps exactly the same material, simply frozen. */
+.card-visual:not(.card-feature):not(:hover) .card-speedlines,
+.card-visual:not(.card-feature):not(:hover) .card-satin,
+.card-visual:not(.card-feature):not(:hover) .card-energy-ring,
+.card-visual:not(.card-feature):not(:hover) .card-rays,
+.card-visual:not(.card-feature):not(:hover) .card-light-column,
+.card-visual:not(.card-feature):not(:hover) .card-cracks,
+.card-visual:not(.card-feature):not(:hover) .card-flash,
+.card-visual:not(.card-feature):not(:hover) .card-sheen::after,
+.card-visual:not(.card-feature):not(:hover) .card-holo::before {
+  animation-play-state: paused;
+}
+
+/* Same idea for the foil wrapper: only the pack being handled shimmers. */
+.pack-holo,
+.pack-foil,
+.pack-sweep::after {
+  animation-play-state: paused;
+}
+.group\/pack:hover .pack-holo,
+.group\/pack:hover .pack-foil,
+.group\/pack:hover .pack-sweep::after,
+[data-pack-live='true'] .pack-holo,
+[data-pack-live='true'] .pack-foil,
+[data-pack-live='true'] .pack-sweep::after {
+  animation-play-state: running;
+}
+
+/* A covered page keeps its layers, so closing the overlay needs no big
+   repaint; its animations simply stop while the ceremony runs. */
+.pause-effects *,
+.pause-effects *::before,
+.pause-effects *::after {
+  animation-play-state: paused !important;
+}
+
+/* Long lists: rows that are off screen skip layout and paint entirely. */
+.defer-render {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+.defer-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
 /* range slider */
 input[type='range'] {
   -webkit-appearance: none;

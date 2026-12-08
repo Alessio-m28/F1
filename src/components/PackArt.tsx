@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import {
   motion,
   useMotionTemplate,
@@ -27,12 +27,13 @@ const fs = (size: number) => ({ fontSize: `${size}cqw` }) as const;
  * When `interactive`, the pack tilts in 3D under the pointer and a glare
  * follows the cursor; both are disabled for reduced motion.
  */
-export function PackArt({
+function PackArtBase({
   pack,
   size = 'md',
   glowing = false,
   glowColor,
   interactive = false,
+  live = false,
 }: {
   pack: PackConfig;
   size?: 'sm' | 'md' | 'lg';
@@ -40,6 +41,8 @@ export function PackArt({
   /** Override the halo colour, e.g. with the best card's rarity colour. */
   glowColor?: string;
   interactive?: boolean;
+  /** Keeps the foil shimmer running: the pack currently being opened. */
+  live?: boolean;
 }) {
   const pad = { sm: 5.5, md: 6.5, lg: 7 }[size];
   const name = shortName(pack.name);
@@ -79,6 +82,7 @@ export function PackArt({
       ref={frame}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
+      data-pack-live={live ? 'true' : undefined}
       className="pack-paper group/pack relative isolate flex aspect-[1/1.618] w-full flex-col overflow-hidden border"
       style={{
         containerType: 'inline-size',
@@ -274,3 +278,9 @@ export function PackArt({
     </motion.div>
   );
 }
+
+/**
+ * Memoised so a wallet tick, a world tick or a booster opening cannot force
+ * every wrapper on screen to re-render: the art only depends on its props.
+ */
+export const PackArt = memo(PackArtBase);
