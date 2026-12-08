@@ -488,7 +488,9 @@ export function PackOpening({
         animate={screenShake}
         initial={false}
       >
-        <AnimatePresence>
+        {/* One phase at a time: leaving the previous one mounted in flow pushed
+            the reveal card (and its action) a full screen below the header. */}
+        <AnimatePresence mode="wait">
           {phase === 'pack' && (
             <motion.div
               key="pack"
