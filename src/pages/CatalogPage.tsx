@@ -88,7 +88,7 @@ export default function CatalogPage() {
                   whileTap={{ scale: 0.94 }}
                   transition={SPRING.snap}
                   className={cx(
-                    'focus-ring rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
+                    'focus-ring inline-flex min-h-[30px] items-center rounded-md border px-2 py-1.5 font-mono text-[8.5px] uppercase tracking-wider transition',
                     active ? 'text-white' : 'text-[#8b93a1] hover:text-white',
                   )}
                   style={{

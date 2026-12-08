@@ -18,6 +18,7 @@ import { RARITIES } from '../data/rarities';
 import { PageHeader } from '../components/Layout';
 import { Badge, Button, Field, Modal, Panel, ProgressBar, Switch, inputClass, selectClass, useToast } from '../components/ui';
 import { useGame } from '../hooks/useGame';
+import { friendCode } from '../services/friends';
 import { usePrefs } from '../hooks/prefs';
 import { gameStore } from '../services/game';
 import { getStorageMode } from '../services/storage';
@@ -111,7 +112,7 @@ export default function SettingsPage() {
               </Button>
             </div>
             <div className="mt-4 grid gap-2 sm:grid-cols-3">
-              <InfoTile icon={<User className="h-3.5 w-3.5" />} label="Identifiant local" value={state.playerId} />
+              <InfoTile icon={<User className="h-3.5 w-3.5" />} label="Identifiant joueur" value={friendCode(state.playerId, state.createdAt)} />
               <InfoTile icon={<Database className="h-3.5 w-3.5" />} label="Sauvegarde" value={storageMode === 'localstorage' ? 'localStorage (secours)' : 'IndexedDB'} />
               <InfoTile icon={<HardDrive className="h-3.5 w-3.5" />} label="Taille du save" value={formatBytes(backupSize)} />
             </div>

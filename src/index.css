@@ -1102,6 +1102,11 @@
   .card-visual {
     will-change: auto;
   }
+  /* Sparks are pure decoration: stop the per-span loops on phone GPUs. */
+  .card-spark,
+  .card-sparks {
+    animation: none !important;
+  }
   .card-glare {
     opacity: 0.35;
     mix-blend-mode: screen;

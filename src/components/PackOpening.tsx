@@ -153,7 +153,7 @@ export function PackOpening({
   const lightLeak = useTransform(tearProgress, [0, 0.25, 0.85, 1], [0, 0.55, 1, 0.75]);
   const tearRef = useRef(0);
   const tearTickedRef = useRef(false);
-  const tearDragRef = useRef<{ startX: number; width: number } | null>(null);
+  const tearDragRef = useRef<{ startX: number; width: number; moved: boolean } | null>(null);
   const tearTriggeredRef = useRef(false);
   const screenShake = useAnimationControls();
   const reduce = useReducedMotion();
@@ -324,7 +324,7 @@ export function PackOpening({
       /* pointer capture is a nicety */
     }
     const rect = e.currentTarget.getBoundingClientRect();
-    tearDragRef.current = { startX: e.clientX, width: Math.max(80, rect.width * 0.72) };
+    tearDragRef.current = { startX: e.clientX, width: Math.max(80, rect.width * 0.72), moved: false };
     playTearStart();
     setTearing(true);
   };
@@ -333,6 +333,7 @@ export function PackOpening({
     const drag = tearDragRef.current;
     if (!drag) return;
     const progress = Math.min(1, Math.max(0, (e.clientX - drag.startX) / drag.width));
+    if (Math.abs(e.clientX - drag.startX) > 6) drag.moved = true;
     tearRef.current = progress;
     tearProgress.set(progress);
     if (progress > 0.35) playTearStart();
@@ -348,8 +349,9 @@ export function PackOpening({
     if (!drag) return;
     tearDragRef.current = null;
     setTearing(false);
-    // A tap is not enough: the strip has to travel across the pack first.
-    if (tearRef.current >= 0.45) {
+    // A deliberate drag opens the pack; a simple tap does too, because on a
+    // phone most people tap the strip and used to get no feedback at all.
+    if (tearRef.current >= 0.45 || !drag.moved) {
       tearToOpen();
       return;
     }
@@ -656,8 +658,8 @@ export function PackOpening({
               <p className="mt-7 text-center text-[12px] text-white/60">
                 {canOpen
                   ? batchSize > 1
-                    ? `Glisse la bande du haut pour ouvrir ${batchSize} boosters d'un coup`
-                    : 'Glisse la bande supérieure de gauche à droite'
+                    ? `Glisse la bande du haut — ou touche — pour ouvrir ${batchSize} boosters d'un coup`
+                    : 'Glisse la bande supérieure, ou touche pour ouvrir'
                   : price > 0
                     ? 'Crédits insuffisants pour ce lot'
                     : batchSize > 1 && state.packs.available > 0
@@ -665,15 +667,19 @@ export function PackOpening({
                       : 'La prochaine ouverture gratuite arrive bientôt'}
               </p>
               {canOpen && (
-                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-white/55">
+                <button
+                  type="button"
+                  onClick={tearToOpen}
+                  className="focus-ring mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-white/55 transition hover:border-white/25 hover:text-white"
+                >
                   <motion.span
                     animate={still ? undefined : { x: [0, 8, 0] }}
                     transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
                   >
                     <ArrowRight className="h-4 w-4" style={{ color: pack.accent }} />
                   </motion.span>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.16em]">Glisse en haut du booster</span>
-                </div>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.16em]">Touche ou glisse la bande</span>
+                </button>
               )}
               <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
                 {price > 0

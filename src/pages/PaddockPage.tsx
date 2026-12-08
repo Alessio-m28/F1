@@ -492,7 +492,7 @@ export default function PaddockPage() {
               role="log"
               aria-live="polite"
               aria-label="Messages du paddock"
-              className="h-[min(54vh,560px)] min-h-[320px] space-y-3 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4"
+              className="h-[min(40dvh,560px)] min-h-[220px] space-y-3 overflow-y-auto overscroll-contain px-3 py-4 sm:h-[min(54vh,560px)] sm:min-h-[320px] sm:px-4"
             >
               {!snapshot && status === 'connecting' && (
                 <div className="flex h-full flex-col items-center justify-center gap-3 text-center">

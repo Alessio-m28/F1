@@ -649,7 +649,9 @@ function TradeBuilder({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#ff8b82]">Vos cartes ({giveUids.length})</p>
+              <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#ff8b82]">
+                Vos cartes · {giveUids.length} sélectionnée{giveUids.length > 1 ? 's' : ''}
+              </p>
               <div className="max-h-[240px] overflow-y-auto rounded-lg border border-white/[0.06] p-1.5">
                 {availableOwn.length === 0 && <p className="p-3 text-[11px] text-muted">Aucune carte disponible.</p>}
                 <div className="grid grid-cols-3 gap-1.5">
@@ -682,7 +684,7 @@ function TradeBuilder({
             </div>
             <div>
               <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#86e79e]">
-                Cartes de {partner?.name ?? '—'} ({receiveIds.length})
+                Cartes de {partner?.name ?? '—'} · {receiveIds.length} sélectionnée{receiveIds.length > 1 ? 's' : ''}
               </p>
               <div className="max-h-[240px] overflow-y-auto rounded-lg border border-white/[0.06] p-1.5">
                 {(partner?.inventory.length ?? 0) === 0 && <p className="p-3 text-[11px] text-muted">Inventaire vide.</p>}

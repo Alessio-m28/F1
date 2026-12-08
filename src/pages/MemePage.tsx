@@ -280,7 +280,7 @@ function FilterChip({ active, onClick, label, color }: { active: boolean; onClic
       onClick={onClick}
       whileTap={{ scale: 0.93 }}
       transition={SPRING.snap}
-      className={cx('focus-ring rounded-md border px-1.5 py-1 font-mono text-[8.5px] uppercase tracking-wider transition', active ? 'text-white' : 'text-[#8b93a1] hover:text-white')}
+      className={cx('focus-ring inline-flex min-h-[30px] items-center rounded-md border px-2 py-1.5 font-mono text-[8.5px] uppercase tracking-wider transition', active ? 'text-white' : 'text-[#8b93a1] hover:text-white')}
       style={{
         borderColor: active ? color : 'rgba(255,255,255,0.1)',
         background: active ? `${color}22` : 'transparent',

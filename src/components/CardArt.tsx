@@ -114,8 +114,6 @@ function TeamLogoArt({
           className="max-h-full max-w-full object-contain"
         />
       </div>
-      <span className="absolute bottom-3 left-4 font-mono text-[7px] uppercase tracking-[0.28em] text-white/45">Constructeur</span>
-      <span className="absolute bottom-3 right-4 h-1.5 w-6 rounded-full" style={{ background: primary }} />
     </div>
   );
 }

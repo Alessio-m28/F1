@@ -246,7 +246,7 @@ export default function CollectionPage() {
                     key={rarity}
                     onClick={() => toggleRarity(rarity)}
                     className={cx(
-                      'pressable focus-ring rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
+                      'pressable focus-ring inline-flex min-h-[30px] items-center rounded-md border px-2 py-1.5 font-mono text-[8.5px] uppercase tracking-wider transition',
                       active ? 'text-white' : 'text-[#8b93a1] hover:text-white',
                     )}
                     style={{
@@ -262,7 +262,7 @@ export default function CollectionPage() {
               <button
                 onClick={() => setFavoritesOnly((v) => !v)}
                 className={cx(
-                  'pressable focus-ring flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
+                  'pressable focus-ring flex min-h-[30px] items-center gap-1 rounded-md border px-2 py-1.5 font-mono text-[8.5px] uppercase tracking-wider transition',
                   favoritesOnly ? 'border-[#ffcc4d]/60 bg-[#ffcc4d]/10 text-[#ffdc8a]' : 'border-white/10 text-[#8b93a1] hover:text-white',
                 )}
               >
@@ -271,7 +271,7 @@ export default function CollectionPage() {
               <button
                 onClick={() => setDuplicatesOnly((v) => !v)}
                 className={cx(
-                  'pressable focus-ring rounded-md border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wider transition',
+                  'pressable focus-ring inline-flex min-h-[30px] items-center rounded-md border px-2 py-1.5 font-mono text-[8.5px] uppercase tracking-wider transition',
                   duplicatesOnly ? 'border-[#47d16c]/60 bg-[#47d16c]/10 text-[#86e79e]' : 'border-white/10 text-[#8b93a1] hover:text-white',
                 )}
               >
@@ -369,7 +369,7 @@ export default function CollectionPage() {
                             whileTap={{ scale: 0.82 }}
                             transition={{ type: 'spring', stiffness: 520, damping: 24 }}
                             className={cx(
-                              'focus-ring absolute -right-1.5 -top-1.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#080b11]/95 shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition-colors',
+                              'focus-ring absolute -right-1 bottom-0 top-0 z-20 my-auto flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-[#080b11]/95 shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition-colors',
                               owned.favorite ? 'text-[#ffcc4d]' : 'text-white/50 hover:text-white',
                             )}
                             aria-label={owned.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
