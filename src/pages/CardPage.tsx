@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -19,7 +19,13 @@ import { photoForCard } from '../data/photos';
 import { TEAM_LOGOS } from '../data/teamLogos';
 import { CardVisual } from '../components/CardVisual';
 import { MomentOverlay, type Moment } from '../components/Cinematic';
-import { PriceChart } from '../components/PriceChart';
+/* recharts is ~400 kB: the card must paint before the chart chunk arrives. */
+const PriceChart = lazy(() =>
+  import('../components/PriceChart')
+    .then((module) => ({ default: module.PriceChart }))
+    // A failed chart chunk must never take the whole card down with it.
+    .catch(() => ({ default: () => <span className="hidden" aria-hidden /> })),
+);
 import { DUR, EASE, SPRING, useStill } from '../components/motion';
 import { SellCardModal } from '../components/SellCardModal';
 import { Badge, Button, EmptyState, Modal, Panel, Segmented, btnClass, useToast, cx } from '../components/ui';
@@ -63,6 +69,9 @@ export default function CardPage() {
     [card],
   );
 
+  // Declared before the `!card` early return so the hook order never changes.
+  const [moment, setMoment] = useState<Moment | null>(null);
+
   if (!card) return <NotFoundPage />;
 
   const rarity = RARITIES[card.rarity];
@@ -77,7 +86,6 @@ export default function CardPage() {
   const buyListing = buyId ? state.listings.find((l) => l.id === buyId) : undefined;
 
   const favorite = owned.some((o) => o.favorite);
-  const [moment, setMoment] = useState<Moment | null>(null);
   const closeMoment = useCallback(() => setMoment(null), []);
   const celebratePurchase = (price: number, seller: string) => {
     setMoment({
@@ -288,7 +296,9 @@ export default function CardPage() {
                 </motion.div>
               ))}
             </motion.div>
-            <PriceChart points={trend.points} color={rarity.color} windowMs={activeRange.ms} />
+            <Suspense fallback={<div className="skel h-[168px] w-full rounded-lg" aria-label="Chargement du graphique" />}>
+              <PriceChart points={trend.points} color={rarity.color} windowMs={activeRange.ms} />
+            </Suspense>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
               <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#6f7887]">
                 Volume : {formatNumber(trend.volume)} transaction{trend.volume !== 1 ? 's' : ''} sur {activeRange.label}

@@ -12,6 +12,7 @@ import NotFoundPage from './pages/NotFoundPage';
 
 const loadPacks = () => import('./pages/PacksPage');
 const loadCollection = () => import('./pages/CollectionPage');
+const loadCard = () => import('./pages/CardPage');
 
 const PacksPage = lazy(loadPacks);
 const CollectionPage = lazy(loadCollection);
@@ -113,6 +114,9 @@ function Boot() {
     const timer = window.setTimeout(() => {
       void loadPacks().catch(() => undefined);
       void loadCollection().catch(() => undefined);
+      // Card detail is the most clicked destination from a grid; warming its
+      // chunk means a card opens instantly instead of waiting on the network.
+      void loadCard().catch(() => undefined);
     }, 1200);
     return () => window.clearTimeout(timer);
   }, []);
