@@ -1615,7 +1615,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
   return (
     <motion.div
       key="deal"
-      className="relative h-[440px] w-full max-w-[340px] shrink-0"
+      className="absolute inset-x-0 top-20 mx-auto h-[440px] w-full max-w-[340px]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
