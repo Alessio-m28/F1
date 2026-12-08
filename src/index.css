@@ -260,6 +260,14 @@
       inset 0 -0.4cqw 0.8cqw -0.4cqw rgba(0, 0, 0, 0.35),
       inset 0 0.2cqw 0 rgba(255, 255, 255, 0.7);
   }
+  .pack-aura {
+    animation: pack-aura-spin 16s linear infinite;
+    will-change: transform;
+  }
+  .reveal-rays {
+    animation: rays-spin 32s linear infinite;
+    will-change: transform;
+  }
   .pack-holo {
     background: linear-gradient(
       112deg,
@@ -496,6 +504,16 @@
     background-position: -220% 0;
   }
 }
+@keyframes pack-aura-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rays-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 @keyframes pack-holo-drift {
   0%,
   100% {
@@ -571,6 +589,8 @@
   .holo::before,
   .pack-foil,
   .pack-holo,
+  .pack-aura,
+  .reveal-rays,
   .pack-sweep::after,
   .animate-float,
   .animate-pulse-ring,
@@ -597,6 +617,8 @@
 .reduce-motion .holo::before,
 .reduce-motion .pack-foil,
 .reduce-motion .pack-holo,
+.reduce-motion .pack-aura,
+.reduce-motion .reveal-rays,
 .reduce-motion .pack-sweep::after,
 .reduce-motion .animate-float,
 .reduce-motion .animate-pulse-ring,

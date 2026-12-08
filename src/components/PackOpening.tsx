@@ -40,6 +40,17 @@ const RARITY_HAPTICS: Record<string, number | number[]> = {
   iconic: [24, 60, 28, 60, 28, 60, 60],
 };
 
+const PACK_SPARKS = [
+  { left: '4%', top: '22%', size: 3, delay: 0 },
+  { left: '90%', top: '14%', size: 2, delay: 0.6 },
+  { left: '82%', top: '46%', size: 3, delay: 1.4 },
+  { left: '12%', top: '52%', size: 2, delay: 2.1 },
+  { left: '22%', top: '8%', size: 2, delay: 1.1 },
+  { left: '70%', top: '6%', size: 3, delay: 2.6 },
+  { left: '94%', top: '34%', size: 2, delay: 0.3 },
+  { left: '2%', top: '38%', size: 3, delay: 1.9 },
+];
+
 /**
  * Booster opening ceremony.
  *
@@ -59,13 +70,16 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   const [statsOpen, setStatsOpen] = useState(false);
   const timers = useRef<number[]>([]);
   const reduce = useReducedMotion();
+  const [compact] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches,
+  );
 
   const vibrate = (pattern: number | number[]) => {
     if (!reduce && 'vibrate' in navigator) navigator.vibrate(pattern);
   };
 
   const ctx = useMemo(() => buildMarketContext(state), [state]);
-  const totalValue = cards.reduce((sum, card) => sum + priceOf(card, ctx), 0);
+  const totalValue = useMemo(() => cards.reduce((sum, card) => sum + priceOf(card, ctx), 0), [cards, ctx]);
   const active = cards[index];
   const rarity = active ? RARITIES[active.rarity] : RARITIES.common;
   const bestCard = cards.reduce<CardDef | undefined>(
@@ -159,7 +173,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
   return createPortal(
     <motion.div
       className={cx(
-        'fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/96 backdrop-blur-md',
+        'fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/97',
         phase === 'burst' &&
           !reduce &&
           (bestCard && rarityAtLeast(bestCard.rarity, 'legendary') ? 'animate-screen-shake-hard' : 'animate-screen-shake'),
@@ -181,17 +195,53 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
           />
         )}
       </AnimatePresence>
+      {phase === 'burst' && !reduce && (
+        <motion.div
+          className="pointer-events-none fixed inset-0 z-[26] bg-white"
+          initial={{ opacity: 0.92 }}
+          animate={{ opacity: 0 }}
+          transition={{ duration: 0.32, ease: 'easeOut' }}
+        />
+      )}
+      {phase === 'burst' && !reduce && (
+        <div className="pointer-events-none fixed inset-0 z-[23] flex items-center justify-center overflow-hidden">
+          {Array.from({ length: compact ? 8 : 12 }).map((_, i) => {
+            const count = compact ? 8 : 12;
+            return (
+              <motion.span
+                key={`ray-${i}`}
+                className="absolute h-[2px] w-[46vw] origin-left rounded-full"
+                style={{
+                  background: `linear-gradient(90deg, ${lightColor}, transparent)`,
+                  rotate: i * (360 / count),
+                }}
+                initial={{ scaleX: 0, opacity: 0.9 }}
+                animate={{ scaleX: 1, opacity: 0 }}
+                transition={{ duration: 0.55, delay: i * 0.015, ease: 'easeOut' }}
+              />
+            );
+          })}
+        </div>
+      )}
+      {(phase === 'charging' || phase === 'burst') && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[3px] bg-white/[0.06]">
+          <motion.div
+            className="h-full origin-left"
+            style={{ background: `linear-gradient(90deg, ${pack.accent}, #ffffff)` }}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: phase === 'charging' ? 1.7 : 0.2, ease: [0.4, 0, 0.2, 1] }}
+          />
+        </div>
+      )}
 
       {/* ambient light */}
       <div
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-colors duration-700"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-90 transition-colors duration-700"
         style={{
-          background:
-            phase === 'reveal'
-              ? `${rarity.color}22`
-              : phase === 'summary'
-                ? `${lightColor}22`
-                : `${lightColor}18`,
+          background: `radial-gradient(circle, ${
+            phase === 'reveal' ? rarity.color : lightColor
+          }2e 0%, ${phase === 'reveal' ? rarity.color : lightColor}12 40%, transparent 68%)`,
         }}
       />
       <button
@@ -221,12 +271,40 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
           {phase === 'pack' && (
             <motion.div
               key="pack"
-              className="flex w-full max-w-[290px] flex-col items-center"
+              className="relative flex w-full max-w-[290px] flex-col items-center"
               initial={{ opacity: 0, y: 30, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ type: 'spring', stiffness: 240, damping: 24 }}
             >
+              {!reduce && (
+                <>
+                  <div className="pointer-events-none absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2">
+                    <div
+                      className="pack-aura h-[400px] w-[400px] rounded-full opacity-70"
+                      style={{
+                        background: `conic-gradient(from 0deg, transparent 0deg, ${pack.accent}66 45deg, transparent 100deg, transparent 180deg, ${pack.accent}55 225deg, transparent 280deg)`,
+                      }}
+                    />
+                  </div>
+                  {PACK_SPARKS.map((spark, i) => (
+                    <motion.span
+                      key={`pack-spark-${i}`}
+                      className="pointer-events-none absolute rounded-full"
+                      style={{
+                        left: spark.left,
+                        top: spark.top,
+                        width: spark.size,
+                        height: spark.size,
+                        background: i % 2 ? pack.accent : '#ffffff',
+                        boxShadow: `0 0 8px ${pack.accent}`,
+                      }}
+                      animate={{ opacity: [0, 0.9, 0], y: [0, -26, -42] }}
+                      transition={{ duration: 3.4, delay: spark.delay, repeat: Infinity, repeatDelay: 0.8, ease: 'easeOut' }}
+                    />
+                  ))}
+                </>
+              )}
               <motion.button
                 onClick={start}
                 className="focus-ring relative w-full"
@@ -263,8 +341,9 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
             >
               {/* converging particles */}
               <div className="pointer-events-none absolute inset-0">
-                {Array.from({ length: 22 }).map((_, i) => {
-                  const angle = (i / 22) * Math.PI * 2;
+                {Array.from({ length: compact ? 10 : 14 }).map((_, i) => {
+                  const count = compact ? 10 : 14;
+                  const angle = (i / count) * Math.PI * 2;
                   const distance = 150 + (i % 4) * 26;
                   return (
                     <motion.span
@@ -298,8 +377,9 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                 transition={{ duration: 1.7, ease: 'easeIn' }}
               />
               <div className="pointer-events-none absolute inset-0">
-                {Array.from({ length: 16 }).map((_, i) => {
-                  const angle = (i / 16) * Math.PI * 2;
+                {Array.from({ length: compact ? 8 : 10 }).map((_, i) => {
+                  const count = compact ? 8 : 10;
+                  const angle = (i / count) * Math.PI * 2;
                   return (
                     <motion.span
                       key={`streak-${i}`}
@@ -357,8 +437,9 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                     />
                   ))}
                   {/* torn wrapper shards */}
-                  {Array.from({ length: 14 }).map((_, i) => {
-                    const angle = (i / 14) * Math.PI * 2 + 0.2;
+                  {Array.from({ length: compact ? 7 : 10 }).map((_, i) => {
+                    const count = compact ? 7 : 10;
+                    const angle = (i / count) * Math.PI * 2 + 0.2;
                     const distance = 150 + (i % 5) * 42;
                     return (
                       <motion.span
@@ -421,7 +502,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
               )}
               {!reduce && rarityAtLeast(active.rarity, 'mythic') && (
                 <div className="pointer-events-none fixed inset-0 z-[12] overflow-hidden">
-                  {Array.from({ length: 24 }).map((_, i) => {
+                  {Array.from({ length: compact ? 10 : 16 }).map((_, i) => {
                     const colors = ['#ffd166', '#ff6b6b', '#6bb8ff', '#6bffb8', '#c86bff', '#ffffff'];
                     return (
                       <motion.span
@@ -502,7 +583,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
 
                       {!reduce && rarityAtLeast(active.rarity, 'epic') && (
                         <div className="pointer-events-none absolute inset-0">
-                          {Array.from({ length: 12 }).map((_, i) => (
+                          {Array.from({ length: compact ? 8 : 10 }).map((_, i) => (
                             <motion.span
                               key={`spark-${i}`}
                               className="absolute h-1 w-1 rounded-full"
@@ -529,8 +610,8 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
 
                     <motion.div
                       className="mt-5 text-center"
-                      initial={{ opacity: 0, y: 18, scale: 1.12, filter: 'blur(6px)' }}
-                      animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                      initial={{ opacity: 0, y: 18, scale: 1.12 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
                       transition={{ delay: 0.32, type: 'spring', stiffness: 240, damping: 22 }}
                     >
                       <p
@@ -543,9 +624,30 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                       <p className="mt-1 text-[11px] text-white/55">
                         {EDITIONS[active.edition].label} · {active.subtitle}
                       </p>
+                      <motion.div
+                        className="mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1"
+                        style={{
+                          borderColor: `${RARITIES[active.rarity].color}45`,
+                          background: `${RARITIES[active.rarity].color}12`,
+                        }}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.5 }}
+                      >
+                        <span style={{ color: RARITIES[active.rarity].color }}>
+                          <AnimatedNumber
+                            value={priceOf(active, ctx)}
+                            format={(next) => formatCredits(next)}
+                            className="num text-[11px] font-semibold"
+                          />
+                        </span>
+                        <span className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-white/40">
+                          valeur estimée
+                        </span>
+                      </motion.div>
                     </motion.div>
 
-                    <div className="mt-5 flex w-full max-w-[300px] items-center justify-center gap-2">
+                    <div className="mt-5 flex w-full max-w-[340px] items-center justify-center gap-2">
                       <Button variant="secondary" size="md" onClick={skipToSummary} className="flex-1">
                         Résumé
                       </Button>
@@ -578,6 +680,28 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
                   <AnimatedNumber value={totalValue} format={(next) => formatCredits(next)} className="num text-white" />
                 </p>
               </div>
+
+              {bestCard && (
+                <motion.div
+                  className="mx-auto mb-4 flex w-fit items-center gap-2 rounded-full border px-3 py-1.5"
+                  style={{
+                    borderColor: `${RARITIES[bestCard.rarity].color}50`,
+                    background: `${RARITIES[bestCard.rarity].color}10`,
+                  }}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
+                >
+                  <Sparkles className="h-3.5 w-3.5" style={{ color: RARITIES[bestCard.rarity].color }} />
+                  <span
+                    className="font-mono text-[8.5px] uppercase tracking-[0.2em]"
+                    style={{ color: RARITIES[bestCard.rarity].color }}
+                  >
+                    Meilleur tirage
+                  </span>
+                  <span className="max-w-[170px] truncate text-[11px] text-white">{bestCard.name}</span>
+                </motion.div>
+              )}
 
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
                 {cards.map((card, i) => (
@@ -756,7 +880,7 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
   const order = config.order;
   const particles = useMemo(() => {
     const rng = seededRandom(hashString(seed));
-    return Array.from({ length: 26 + order * 5 }).map(() => ({
+    return Array.from({ length: 12 + order * 3 }).map(() => ({
       angle: rng() * Math.PI * 2,
       distance: 100 + rng() * 260,
       size: 1 + rng() * 3,
@@ -779,7 +903,7 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
         transition={{ duration: 1.35 + order * 0.12, ease: 'easeOut' }}
       />
       <motion.div
-        className="absolute h-[360px] w-[360px] rounded-full blur-2xl"
+        className="absolute h-[360px] w-[360px] rounded-full"
         style={{ background: `radial-gradient(circle, ${config.color}40 0%, transparent 62%)` }}
         initial={{ opacity: 0.2 }}
         animate={{ opacity: [0.25, 0.55, 0.25], scale: [0.94, 1.06, 0.94] }}
@@ -803,17 +927,16 @@ function RevealBackdrop({ rarity, seed }: { rarity: string; seed: string }) {
           />
         ))}
       {(intense || iconic) && (
-        <motion.div
-          className="absolute h-[560px] w-[560px] opacity-25"
+        <div
+          className="reveal-rays absolute h-[560px] w-[560px] opacity-25"
           style={{
             background: iconic
               ? 'conic-gradient(from 0deg, #ff6b6b, #ffd166, #6bffb8, #6bb8ff, #c86bff, #ff6b6b)'
               : `conic-gradient(from 0deg, ${config.color}, transparent 22%, ${config.color}, transparent 55%, ${config.color}, transparent 78%)`,
             maskImage: 'radial-gradient(circle, transparent 25%, black 40%, black 60%, transparent 72%)',
             WebkitMaskImage: 'radial-gradient(circle, transparent 25%, black 40%, black 60%, transparent 72%)',
+            animationDuration: iconic ? '18s' : '32s',
           }}
-          animate={{ rotate: 360 }}
-          transition={{ duration: iconic ? 18 : 32, repeat: Infinity, ease: 'linear' }}
         />
       )}
       {particles.map((p, i) => (
