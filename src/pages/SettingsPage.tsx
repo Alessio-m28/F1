@@ -6,6 +6,7 @@ import {
   Download,
   HardDrive,
   Info,
+  KeyRound,
   RotateCcw,
   Save,
   ShieldCheck,
@@ -29,6 +30,7 @@ export default function SettingsPage() {
   const [name, setName] = useState(state.playerName);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetText, setResetText] = useState('');
+  const [secretCode, setSecretCode] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
   const backup = useMemo(() => gameStore.exportBackup(), [state]);
@@ -60,6 +62,22 @@ export default function SettingsPage() {
     }
     push({ tone: 'success', title: 'Sauvegarde importée', description: 'Votre collection a été restaurée.' });
     setName(gameStore.getSnapshot().state.playerName);
+  };
+
+  const redeemSecretCode = () => {
+    const code = secretCode.trim();
+    if (!code) return;
+    const result = gameStore.redeemSecretCode(code);
+    if (!result.ok) {
+      push({ tone: 'error', title: 'Code invalide', description: result.error ?? 'Ce code ne débloque rien.' });
+      return;
+    }
+    setSecretCode('');
+    push({
+      tone: 'success',
+      title: 'Code secret accepté',
+      description: 'Portefeuille illimité activé : ∞ F1C.',
+    });
   };
 
   const reset = async () => {
@@ -100,6 +118,44 @@ export default function SettingsPage() {
             <p className="mt-3 text-[10.5px] leading-relaxed text-[#5f6774]">
               Aucun compte n'est nécessaire et aucune donnée n'est envoyée sur un serveur. Ce nom reste sur cet appareil.
             </p>
+          </Panel>
+
+          <Panel title="Code secret" subtitle="Un code caché peut débloquer un avantage">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <Field label="Code" hint="Saisissez le code puis validez.">
+                  <input
+                    value={secretCode}
+                    onChange={(e) => setSecretCode(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        redeemSecretCode();
+                      }
+                    }}
+                    maxLength={32}
+                    className={inputClass}
+                    placeholder="••••"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-label="Code secret"
+                  />
+                </Field>
+              </div>
+              <Button variant="primary" onClick={redeemSecretCode} disabled={!secretCode.trim()}>
+                <KeyRound className="h-4 w-4" /> Valider
+              </Button>
+            </div>
+            {state.infiniteCredits ? (
+              <p className="mt-3 flex items-center gap-2 text-[11px] text-[#ffcc4d]">
+                <span className="font-mono text-[14px] leading-none">∞</span>
+                Portefeuille illimité actif. Vos achats ne videront jamais votre solde.
+              </p>
+            ) : (
+              <p className="mt-3 text-[10.5px] leading-relaxed text-[#5f6774]">
+                Les codes sont propres à cet appareil et ne sont pas synchronisés.
+              </p>
+            )}
           </Panel>
 
           <Panel title="Préférences d'affichage" subtitle="Stockées dans localStorage">
@@ -248,7 +304,7 @@ export default function SettingsPage() {
           <Panel title="Contenu de la sauvegarde">
             <div className="space-y-2.5">
               <SaveRow label="Collection" value={`${state.collection.length} cartes`} />
-              <SaveRow label="Portefeuille" value={`${state.credits} F1C`} />
+              <SaveRow label="Portefeuille" value={formatCredits(state.credits)} />
               <SaveRow label="Boosters" value={`${state.packs.available} / ${PACK_TIMER.maxAvailable}`} />
               <SaveRow label="Historique d'ouvertures" value={`${state.openedPacks.length} boosters`} />
               <SaveRow label="Favoris" value={`${state.collection.filter((c) => c.favorite).length}`} />

@@ -15,16 +15,18 @@ export function AnimatedNumber({
   className?: string;
 }) {
   const reduce = useReducedMotion();
-  const [display, setDisplay] = useState(0);
+  const [display, setDisplay] = useState(() => (Number.isFinite(value) ? 0 : value));
   const current = useRef(0);
 
   useEffect(() => {
-    if (reduce) {
+    const from = current.current;
+    // Infinite balances (and coming back from one) must skip the count-up:
+    // interpolating through Infinity would produce NaN.
+    if (reduce || !Number.isFinite(value) || !Number.isFinite(from)) {
       current.current = value;
       setDisplay(value);
       return;
     }
-    const from = current.current;
     const started = performance.now();
     let frame = 0;
     const tick = (now: number) => {

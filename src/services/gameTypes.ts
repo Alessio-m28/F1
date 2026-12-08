@@ -149,6 +149,8 @@ export interface GameState {
   createdAt: number;
   lastSeenAt: number;
   credits: number;
+  /** Unlocked by the local secret code; credits are then truly unlimited. */
+  infiniteCredits: boolean;
   packs: PackTimerState;
   collection: OwnedCard[];
   collectors: Collectors[];

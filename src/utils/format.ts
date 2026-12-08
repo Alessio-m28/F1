@@ -1,6 +1,7 @@
 /** Small, dependency-free helpers shared by services and UI. */
 
 export function formatCredits(value: number, compact = false): string {
+  if (value === Number.POSITIVE_INFINITY) return '∞ F1C';
   if (compact && Math.abs(value) >= 1000) {
     return new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(value) + ' F1C';
   }

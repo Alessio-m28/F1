@@ -90,6 +90,7 @@ export function createInitialState(now = Date.now()): GameState {
     createdAt: now,
     lastSeenAt: now,
     credits: PACK_TIMER.startingCredits,
+    infiniteCredits: false,
     packs: { available: PACK_TIMER.startingPacks, lastTick: now },
     collection: [],
     collectors: createCollectors(hashString(`seed:${now}`)),
@@ -144,7 +145,13 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
   const state: GameState = { ...fallback, ...input } as GameState;
   state.version = SAVE_VERSION;
   state.playerId = input.playerId ?? 'local-player';
-  state.credits = Number.isFinite(state.credits) ? Math.max(0, Math.round(state.credits)) : PACK_TIMER.startingCredits;
+  const infiniteCredits = input.infiniteCredits === true;
+  state.infiniteCredits = infiniteCredits;
+  state.credits = infiniteCredits
+    ? Number.POSITIVE_INFINITY
+    : Number.isFinite(state.credits)
+      ? Math.max(0, Math.round(state.credits))
+      : PACK_TIMER.startingCredits;
   state.packs = {
     available: Math.min(PACK_TIMER.maxAvailable, Math.max(0, Math.floor(Number(state.packs?.available) || 0))),
     lastTick: Number.isFinite(state.packs?.lastTick) ? Number(state.packs.lastTick) : now,
@@ -306,6 +313,24 @@ class GameStore {
     );
     this.commit(next);
     return { ok: true, data: draw.cards };
+  }
+
+  /**
+   * Local easter-egg code. "jojo" unlocks an unlimited wallet. The boolean is
+   * persisted because JSON cannot represent Infinity.
+   */
+  redeemSecretCode(code: string): ActionResult {
+    if (code.trim().toLowerCase() !== 'jojo') {
+      return { ok: false, error: 'Code secret invalide.' };
+    }
+    const next = clone(this.snapshot.state);
+    if (!next.infiniteCredits) {
+      next.infiniteCredits = true;
+      next.credits = Number.POSITIVE_INFINITY;
+      addActivity(next, 'wallet', 'Code secret activé : portefeuille illimité.');
+      this.commit(next);
+    }
+    return { ok: true };
   }
 
   /* -------------------------------------------------------------- market */
