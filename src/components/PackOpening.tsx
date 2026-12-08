@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useAnimationControls,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from 'framer-motion';
 import {
   ArrowRight,
   ChevronRight,
@@ -70,12 +78,17 @@ const DEAL_CADENCE = 135;
 const DEAL_FLIGHT = 0.46;
 const DEAL_RISE = 300;
 
-/** Four entrance choreographies, picked deterministically so pulls never look identical. */
+/**
+ * Four flip choreographies, picked deterministically so pulls never look
+ * identical. Every one of them starts as a real half-turn of the card that
+ * was just face down, so the reveal reads as turning an object over rather
+ * than a new element fading in.
+ */
 const REVEAL_ENTRANCES = [
-  { initial: { opacity: 0, scale: 0.68, rotateY: 82, rotateZ: -4, y: 30 }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, y: 0 } },
-  { initial: { opacity: 0, scale: 0.74, rotateY: -84, rotateZ: 3, x: 26 }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, x: 0 } },
-  { initial: { opacity: 0, scale: 0.82, rotateX: 38, y: 56 }, animate: { opacity: 1, scale: 1, rotateX: 0, y: 0 } },
-  { initial: { opacity: 0, scale: 1.18, rotateZ: -7, filter: 'blur(8px)' }, animate: { opacity: 1, scale: 1, rotateZ: 0, filter: 'blur(0px)' } },
+  { initial: { opacity: 0, scale: 0.62, rotateY: 96, rotateZ: -5, y: 26 }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, y: 0 } },
+  { initial: { opacity: 0, scale: 0.68, rotateY: -102, rotateZ: 4, x: 22 }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, x: 0 } },
+  { initial: { opacity: 0, scale: 0.72, rotateX: -78, y: 44 }, animate: { opacity: 1, scale: 1, rotateX: 0, y: 0 } },
+  { initial: { opacity: 0, scale: 1.22, rotateY: 74, rotateZ: -8, filter: 'blur(7px)' }, animate: { opacity: 1, scale: 1, rotateY: 0, rotateZ: 0, filter: 'blur(0px)' } },
 ] as const;
 
 const PACK_SPARKS = [
@@ -142,6 +155,7 @@ export function PackOpening({
   const tearTickedRef = useRef(false);
   const tearDragRef = useRef<{ startX: number; width: number } | null>(null);
   const tearTriggeredRef = useRef(false);
+  const screenShake = useAnimationControls();
   const reduce = useReducedMotion();
   const { prefs } = usePrefs();
   const still = Boolean(reduce || prefs.reduceMotion);
@@ -352,6 +366,31 @@ export function PackOpening({
     const order = RARITIES[active.rarity].order;
     timers.current.push(window.setTimeout(() => playReveal(order), isBigPull(active) ? 420 : 120));
     timers.current.push(window.setTimeout(() => playRaritySignature(order), isBigPull(active) ? 520 : 400));
+    // Legendary and above land with a short camera hit, timed on the moment
+    // the card face arrives rather than on the tap.
+    if (isBigPull(active) && !still) {
+      timers.current.push(
+        window.setTimeout(() => {
+          void screenShake.start({
+            x: [0, -10, 9, -7, 4, -2, 0],
+            y: [0, 5, -4, 3, -2, 1, 0],
+            transition: { duration: 0.52, ease: [0.36, 0.07, 0.19, 0.97] },
+          });
+        }, 190),
+      );
+    }
+  };
+
+  /** Skips the rest of the turn-overs and jumps straight to the full summary. */
+  const revealAll = () => {
+    if (phase !== 'reveal' || cards.length === 0) return;
+    ensureBoosterAudio();
+    playPop();
+    vibrate([10, 24, 12]);
+    clearTimers();
+    setStatsOpen(false);
+    setFlipped(false);
+    setPhase('summary');
   };
 
   const advance = () => {
@@ -367,11 +406,6 @@ export function PackOpening({
       setFlipped(false);
       setIndex(index + 1);
     }
-  };
-
-  const skipToSummary = () => {
-    setStatsOpen(false);
-    setPhase('summary');
   };
 
   const jumpToIndex = (target: number) => {
@@ -447,19 +481,44 @@ export function PackOpening({
         </div>
       )}
 
-      <div className="relative z-10 flex h-full flex-col items-center justify-center overflow-y-auto overflow-x-hidden px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-20 sm:px-4 sm:py-16">
+      <motion.div
+        className="relative z-10 flex h-full flex-col items-center justify-center overflow-y-auto overflow-x-hidden px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-20 sm:px-4 sm:py-16"
+        animate={screenShake}
+        initial={false}
+      >
         <AnimatePresence>
           {phase === 'pack' && (
             <motion.div
               key="pack"
               className="relative flex w-full max-w-[290px] flex-col items-center"
-              initial={{ opacity: 0, y: 30, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
+              initial={still ? { opacity: 0 } : { opacity: 0, y: 58, scale: 0.86, rotateZ: -3.5 }}
+              animate={still ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotateZ: 0 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ type: 'spring', stiffness: 240, damping: 24 }}
+              transition={{ type: 'spring', stiffness: 190, damping: 18, mass: 0.95 }}
             >
               {!still && (
                 <>
+                  {/* arrival: shockwave + light column, then the pack settles */}
+                  <motion.span
+                    className="pointer-events-none absolute left-1/2 top-[40%] h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full border"
+                    style={{ borderColor: `${pack.accent}aa` }}
+                    initial={{ opacity: 0.9, scale: 0.24 }}
+                    animate={{ opacity: 0, scale: 1.85 }}
+                    transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                  <motion.span
+                    className="pointer-events-none absolute left-1/2 top-[40%] h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/50"
+                    initial={{ opacity: 0.7, scale: 0.18 }}
+                    animate={{ opacity: 0, scale: 1.4 }}
+                    transition={{ duration: 0.8, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                  <motion.span
+                    className="pointer-events-none absolute inset-y-[-18%] left-1/2 w-[46%] -translate-x-1/2"
+                    style={{ background: `linear-gradient(180deg, transparent, ${pack.accent}22 30%, ${pack.accent}33 52%, transparent)` }}
+                    initial={{ opacity: 0, scaleX: 0.2 }}
+                    animate={{ opacity: [0, 0.85, 0], scaleX: 1 }}
+                    transition={{ duration: 1.15, ease: 'easeOut' }}
+                  />
                   <div className="pointer-events-none absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2">
                     <div
                       className="pack-aura h-[400px] w-[400px] rounded-full opacity-70"
@@ -686,6 +745,13 @@ export function PackOpening({
                 />
               )}
               {flipped && isBigPull(active) && !still && (
+                <BigPullCelebration
+                  card={active}
+                  particlesOff={particlesOff}
+                  flashOff={flashOff}
+                />
+              )}
+              {flipped && isBigPull(active) && !still && (
                 <>
                   <motion.div
                     className="pointer-events-none fixed inset-x-0 top-0 z-[13] h-[5.5vh] bg-black"
@@ -764,6 +830,7 @@ export function PackOpening({
                         total={cards.length}
                         accent={pack.accent}
                         onReveal={revealCard}
+                        onRevealAll={revealAll}
                       />
                     ) : statsOpen ? (
                       <LegendaryStatsPanel
@@ -779,12 +846,33 @@ export function PackOpening({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
                       >
+                        {/* light and shockwave released by the turn-over */}
+                        {!flashOff && (
+                          <motion.span
+                            className="pointer-events-none absolute left-1/2 top-[38%] -z-10 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                            style={{ background: `radial-gradient(circle, ${rarity.color}77, transparent 64%)` }}
+                            initial={{ opacity: 0.9, scale: 0.5 }}
+                            animate={{ opacity: 0, scale: 1.75 }}
+                            transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+                            aria-hidden
+                          />
+                        )}
+                        {!still && (
+                          <motion.span
+                            className="pointer-events-none absolute left-1/2 top-[38%] -z-10 h-[250px] w-[250px] -translate-x-1/2 -translate-y-1/2 rounded-full border"
+                            style={{ borderColor: `${rarity.color}bb` }}
+                            initial={{ opacity: 0.85, scale: 0.35 }}
+                            animate={{ opacity: 0, scale: 1.55 }}
+                            transition={{ duration: 0.8, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
+                            aria-hidden
+                          />
+                        )}
                         <motion.div
                           className="focus-ring relative w-[228px] cursor-pointer sm:w-[252px]"
                           initial={cameraOff ? { opacity: 0 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].initial}
                           animate={cameraOff ? { opacity: 1 } : REVEAL_ENTRANCES[hashString(active.id) % REVEAL_ENTRANCES.length].animate}
-                          transition={{ type: 'spring', stiffness: 180, damping: 17, mass: 0.85 }}
-                          style={{ transformPerspective: 1200 }}
+                          transition={{ type: 'spring', stiffness: 170, damping: 16, mass: 0.9 }}
+                          style={{ transformPerspective: 1200, transformStyle: 'preserve-3d' }}
                           onClick={advance}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
@@ -918,8 +1006,8 @@ export function PackOpening({
                               <Sparkles className="h-4 w-4" />
                             </button>
                           )}
-                          <Button variant="secondary" size="md" onClick={skipToSummary} className="flex-1">
-                            Résumé
+                          <Button variant="secondary" size="md" onClick={revealAll} className="flex-1">
+                            <Sparkles className="h-3.5 w-3.5" /> Tout révéler
                           </Button>
                           <Button variant="primary" size="md" onClick={advance} className="flex-1">
                             {index + 1 >= cards.length
@@ -940,7 +1028,13 @@ export function PackOpening({
           )}
 
           {phase === 'summary' && (
-            <motion.div key="summary" className="w-full max-w-3xl" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <motion.div
+              key="summary"
+              className="w-full max-w-3xl"
+              initial={{ opacity: 0, y: 22, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+            >
               <div className="mb-4 flex flex-col items-center text-center">
                 <span className="eyebrow">{packsOpened > 1 ? 'Boosters ouverts' : 'Booster ouvert'}</span>
                 <h2 className="display mt-1 text-[26px] uppercase text-white">
@@ -1039,7 +1133,7 @@ export function PackOpening({
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </motion.div>
     </motion.div>,
     document.body,
   );
@@ -1054,11 +1148,13 @@ function CardBackStage({
   total,
   accent,
   onReveal,
+  onRevealAll,
 }: {
   index: number;
   total: number;
   accent: string;
   onReveal: () => void;
+  onRevealAll: () => void;
 }) {
   const reduce = useReducedMotion();
   const remaining = Math.min(4, Math.max(0, total - index - 1));
@@ -1069,7 +1165,8 @@ function CardBackStage({
       style={{ transformPerspective: 1200 }}
       initial={{ opacity: 0, y: 34, rotate: -4, scale: 0.9 }}
       animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
-      exit={{ opacity: 0, rotateY: -75, scale: 0.9 }}
+      // The back turns a full half-turn and hands over to the face.
+      exit={{ opacity: 0, rotateY: 96, scale: 0.9, transition: { duration: 0.19, ease: [0.4, 0, 1, 1] } }}
       transition={{ type: 'spring', stiffness: 300, damping: 26 }}
     >
       <div className="relative w-[228px] sm:w-[252px]">
@@ -1107,6 +1204,15 @@ function CardBackStage({
       <Button variant="primary" size="md" onClick={onReveal} className="mt-4 w-full max-w-[300px]">
         <RotateCw className="h-4 w-4" /> Retourner la carte
       </Button>
+      <button
+        type="button"
+        onClick={onRevealAll}
+        className="focus-ring mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#ffdc8a]/85 transition hover:bg-[#ffcc4d]/10 hover:text-[#ffdc8a] active:scale-[0.97]"
+        title="Révéler les cartes restantes et aller au résumé"
+      >
+        <Sparkles className="h-3 w-3" /> Tout révéler
+        <ChevronsRight className="h-3 w-3" />
+      </button>
       <RevealProgress index={index} total={total} />
     </motion.div>
   );
@@ -1646,6 +1752,101 @@ function DealtCard({ accent }: { accent: string }) {
       <span className="absolute inset-x-0 bottom-[5px] text-center font-mono text-[4.5px] uppercase tracking-[0.22em] text-white/30">
         Legends
       </span>
+    </div>
+  );
+}
+
+/**
+ * The dopamine hit for legendary, mythic and iconic pulls: white flash,
+ * coloured shockwave, particle burst from the card and a headline that slams
+ * in before clearing itself. Purely decorative — tapping the card always wins.
+ */
+function BigPullCelebration({
+  card,
+  particlesOff,
+  flashOff,
+}: {
+  card: CardDef;
+  particlesOff: boolean;
+  flashOff: boolean;
+}) {
+  const rarity = RARITIES[card.rarity];
+  const palette = useMemo(() => {
+    const rng = seededRandom(hashString(`${card.id}-burst`));
+    return Array.from({ length: 30 }).map(() => {
+      const angle = rng() * Math.PI * 2;
+      const distance = 110 + rng() * 240;
+      return {
+        x: Math.cos(angle) * distance,
+        y: Math.sin(angle) * distance * 0.72,
+        size: 2 + rng() * 4,
+        delay: 0.05 + rng() * 0.18,
+        duration: 0.85 + rng() * 0.7,
+        white: rng() > 0.55,
+      };
+    });
+  }, [card.id]);
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[14] overflow-hidden" aria-hidden>
+      {!flashOff && (
+        <motion.div
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at 50% 42%, #ffffff 0%, ${rarity.color}66 26%, transparent 62%)`,
+          }}
+          initial={{ opacity: 0.82 }}
+          animate={{ opacity: 0 }}
+          transition={{ duration: 0.5, ease: 'easeOut' }}
+        />
+      )}
+
+      <div className="absolute left-1/2 top-[32%] -translate-x-1/2">
+        <motion.span
+          className="block h-[220px] w-[220px] rounded-full border-2"
+          style={{ borderColor: `${rarity.color}cc`, boxShadow: `inset 0 0 40px ${rarity.color}88` }}
+          initial={{ opacity: 0.9, scale: 0.15 }}
+          animate={{ opacity: 0, scale: 2.4 }}
+          transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+        />
+      </div>
+
+      {/* a second and third ring carry the hit further out without covering the card */}
+      <div className="absolute left-1/2 top-[32%] -translate-x-1/2">
+        <motion.span
+          className="block h-[260px] w-[260px] rounded-full border"
+          style={{ borderColor: `${rarity.color}66` }}
+          initial={{ opacity: 0.7, scale: 0.2 }}
+          animate={{ opacity: 0, scale: 3.1 }}
+          transition={{ duration: 1.05, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+        />
+        <motion.span
+          className="absolute inset-0 block h-[260px] w-[260px] rounded-full border-2 border-white/60"
+          initial={{ opacity: 0.6, scale: 0.1 }}
+          animate={{ opacity: 0, scale: 2.1 }}
+          transition={{ duration: 0.8, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
+        />
+      </div>
+
+      {!particlesOff && (
+        <div className="absolute left-1/2 top-[42%]">
+          {palette.map((particle, i) => (
+            <motion.span
+              key={i}
+              className="absolute block rounded-full"
+              style={{
+                width: particle.size,
+                height: particle.size,
+                background: particle.white ? '#ffffff' : rarity.color,
+                boxShadow: `0 0 ${particle.size * 2}px ${particle.white ? '#ffffff' : rarity.color}`,
+              }}
+              initial={{ opacity: 1, x: 0, y: 0, scale: 0.4 }}
+              animate={{ opacity: 0, x: particle.x, y: particle.y, scale: 1.2 }}
+              transition={{ duration: particle.duration, delay: particle.delay, ease: 'easeOut' }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -196,3 +196,30 @@ survol/cérémonie. Aucune animation de booster n'a été supprimée.
 - **Paddock** : animations inchangées.
 - Les états tactiles (press, swipe, appui long) sont écrits mais non testés au doigt.
 - Les captures d'écran n'ont pas été relues image par image (une seule passe visuelle).
+
+---
+
+## 7. Mise à jour — cérémonie d'ouverture (itération 2)
+
+Ajouts sur cette passe, tous dans `src/components/PackOpening.tsx` :
+
+- **Bouton « Tout révéler »** : sous la carte face cachée (« Retourner la carte ») et
+  à la place de « Résumé » une fois la carte retournée. Va direct au résumé, coupe les
+  timers de sons en cours et joue un `pop` + vibration courte.
+- **Arrivée du booster** : entrée plus ample (y 58 px, échelle 0.86, rotation −3.5°),
+  double onde de choc et colonne de lumière teintée par l'emballage.
+- **Retournement** : le dos fait désormais un vrai demi-tour (`rotateY 96°`, sortie
+  190 ms), la face arrive avec `rotateY ±96°` / `rotateX −78°` selon la variation,
+  et libère un éclat radial + une onde colorée au moment où elle se pose.
+- **Tirages légendaires, mythiques et iconiques** : `BigPullCelebration` — flash blanc,
+  triple onde de choc et 30 particules projetées depuis la carte ; la rareté est déjà
+  clamée en grand sous la carte, le halo ne la recouvre donc pas. Le tout s'efface en
+  ~1,9 s, accompagné d'une secousse caméra de 520 ms déclenchée 190 ms après le tap
+  (au moment où la face arrive).
+- Tout est coupé par `prefers-reduced-motion` et par les préférences du jeu
+  (`particles`, `flash`, `motion`) ; le texte reste seul si les effets sont désactivés.
+
+Vérifié en navigateur : bouton visible, retournement d'une carte (« Nicholas Latifi »),
+puis « Tout révéler » → résumé avec **5 cartes**. La célébration légendaire+ n'a **pas**
+pu être déclenchée à la demande (tirage aléatoire) : elle est compilée et branchée sur
+`isBigPull(active)`, mais non observée à l'écran.
