@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ChevronRight, Layers, Package, Sparkles, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { PACKS, type PackId } from '../data/packs';
 import { EDITIONS, RARITIES, rarityAtLeast } from '../data/rarities';
 import type { CardDef } from '../data/types';
@@ -155,7 +156,7 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
     setPhase('summary');
   };
 
-  return (
+  return createPortal(
     <motion.div
       className={cx(
         'fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/96 backdrop-blur-md',
@@ -623,7 +624,8 @@ export function PackOpening({ packId, onClose }: { packId: PackId; onClose: () =
           )}
         </AnimatePresence>
       </div>
-    </motion.div>
+    </motion.div>,
+    document.body,
   );
 }
 

@@ -253,8 +253,8 @@ export function Layout() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={pathname}
-                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.994, filter: 'blur(5px)' }}
-                animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.994 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.997 }}
                 transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
               >
