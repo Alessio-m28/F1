@@ -263,7 +263,9 @@ export function PackOpening({
     clearTimers();
     vibrate([22, 40, 30, 40, 60]);
     const dealt = Math.min(drawn.length, DEAL_MAX);
-    const duration = still ? 240 : (dealt - 1) * DEAL_CADENCE + DEAL_FLIGHT * 1000 + 540;
+    // Leave the finished fan face down on screen long enough to read before
+    // the first card is brought forward.
+    const duration = still ? 240 : (dealt - 1) * DEAL_CADENCE + DEAL_FLIGHT * 1000 + 780;
     timers.current.push(window.setTimeout(() => setPhase('reveal'), duration));
   };
 
@@ -1660,6 +1662,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
         {dealt.map((card, i) => {
           const offsetX = (i - center) * step;
           const rotation = (i - center) * 4.2;
+          const tilt = i % 2 === 1 ? 9 : -9;
           const delay = still ? 0 : 0.09 + i * (DEAL_CADENCE / 1000);
           return (
             <div
@@ -1674,7 +1677,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
               <motion.div
                 className="relative h-[133px] w-[96px]"
                 initial={
-                  still ? { opacity: 0 } : { x: -offsetX * 0.35, y: 176, rotate: -9, scale: 0.56, opacity: 0 }
+                  still ? { opacity: 0 } : { x: -offsetX * 0.35, y: 176, rotate: tilt, scale: 0.56, opacity: 0 }
                 }
                 animate={
                   still
@@ -1682,7 +1685,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
                     : {
                         x: [-offsetX * 0.35, 0, 0],
                         y: [176, -14, 0],
-                        rotate: [-9, 3, 0],
+                        rotate: [tilt, -tilt * 0.3, 0],
                         scale: [0.56, 1.07, 1],
                         opacity: [0, 1, 1],
                       }
