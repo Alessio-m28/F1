@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { gameStore, type StoreSnapshot } from '../services/game';
 
 /** Subscribe to the game store. */
@@ -18,19 +18,21 @@ export function useNow(intervalMs = 1000): number {
 
 /** Persist/debounce helper: run a callback when the page is hidden. */
 export function usePersistOnHide(): void {
-  const done = useRef(false);
   useEffect(() => {
     const onHide = () => {
-      if (document.visibilityState === 'hidden' && !done.current) {
-        done.current = true;
-        void gameStore.flush();
-        done.current = false;
-      }
+      if (document.visibilityState !== 'hidden') return;
+      gameStore.flushSync();
+      void gameStore.flush();
+    };
+    const onPageHide = () => {
+      gameStore.flushSync();
+      void gameStore.flush();
     };
     document.addEventListener('visibilitychange', onHide);
-    window.addEventListener('pagehide', () => void gameStore.flush());
+    window.addEventListener('pagehide', onPageHide);
     return () => {
       document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
     };
   }, []);
 }

@@ -42,10 +42,12 @@ export async function loadSave(): Promise<GameState | null> {
       req.onerror = () => reject(req.error);
     });
     db.close();
-    if (value) return value;
-    // Fallback written when IDB was unavailable in a previous session.
+    // The synchronous mirror is written when the page is hidden, so it is at
+    // least as recent as the last IndexedDB commit. Prefer it when present.
     const raw = localStorage.getItem(BACKUP_FALLBACK_KEY);
-    return raw ? safeJsonParse<GameState>(raw) : null;
+    const mirrored = raw ? safeJsonParse<GameState>(raw) : null;
+    if (mirrored) return mirrored;
+    return value;
   } catch {
     const raw = localStorage.getItem(BACKUP_FALLBACK_KEY);
     return raw ? safeJsonParse<GameState>(raw) : null;
@@ -79,6 +81,19 @@ export async function saveGame(state: GameState): Promise<void> {
     // surfaces the error to the user.
     localStorage.setItem(BACKUP_FALLBACK_KEY, JSON.stringify(state));
     storageMode = 'localstorage';
+  }
+}
+
+/**
+ * Synchronous snapshot written when the page is hidden. IndexedDB writes are
+ * asynchronous and may not finish before a tab is frozen, so this mirror is
+ * what guarantees the very last action survives a close/reopen.
+ */
+export function saveGameMirror(state: GameState): void {
+  try {
+    localStorage.setItem(BACKUP_FALLBACK_KEY, JSON.stringify(state));
+  } catch {
+    /* Quota exceeded: IndexedDB remains the primary store. */
   }
 }
 

@@ -22,7 +22,7 @@ import {
   type TradeStatus,
 } from './gameTypes';
 import { accruePacks, consumePack, drawPack } from './packs';
-import { clearSave, loadSave, saveGame } from './storage';
+import { clearSave, loadSave, saveGame, saveGameMirror } from './storage';
 import {
   activeIncomingTrades,
   addActivity,
@@ -254,6 +254,11 @@ class GameStore {
       this.saveTimer = null;
     }
     return this.persist();
+  }
+
+  /** Synchronous last-chance save for pagehide/visibilitychange. */
+  flushSync(): void {
+    saveGameMirror(this.snapshot.state);
   }
 
   /* ------------------------------------------------------------- packs */
