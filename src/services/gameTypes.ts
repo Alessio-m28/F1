@@ -131,6 +131,11 @@ export interface ActivityEvent {
   cardId?: string;
 }
 
+export interface AchievementUnlock {
+  id: string;
+  at: number;
+}
+
 export interface PlayerStats {
   packsOpened: number;
   cardsObtained: number;
@@ -141,6 +146,8 @@ export interface PlayerStats {
   auctionsWon: number;
   auctionsCreated: number;
   tradesCompleted: number;
+  bidsPlaced: number;
+  tradesProposed: number;
   bestPullId?: string;
   bestPullRarity?: RarityKey;
 }
@@ -170,6 +177,7 @@ export interface GameState {
   marketTrades: MarketTrade[];
   activity: ActivityEvent[];
   stats: PlayerStats;
+  achievements: AchievementUnlock[];
   lastMarketTick: number;
   openedPacks: Array<{ id: string; packId: string; at: number; cardIds: string[] }>;
 }

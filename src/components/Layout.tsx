@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import {
   ArrowLeftRight,
+  Award,
   Coins,
   Gavel,
   History,
@@ -27,6 +28,7 @@ import { PACK_TIMER } from '../data/packs';
 import { msUntilNextPack } from '../services/packs';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
+import { useAchievementWatch } from '../hooks/useAchievements';
 import { formatCredits, formatDuration } from '../utils/format';
 import { AnimatedNumber, DUR, EASE, SPRING, routeVariants } from './motion';
 import { ProgressBar, cx } from './ui';
@@ -41,6 +43,7 @@ const ROUTE_ACCENT: Record<string, string> = {
   paddock: '#ff7a3d',
   stats: '#8dbcff',
   catalog: '#c8ced8',
+  achievements: '#ffcc4d',
 };
 
 /* Page camera moves live in the shared motion system (routeVariants). */
@@ -55,6 +58,7 @@ const KNOWN_SECTIONS = new Set([
   'card',
   'hall',
   'catalog',
+  'achievements',
 ]);
 
 const NAV = [
@@ -68,6 +72,7 @@ const NAV = [
   { to: '/friends', label: 'Amis', icon: Users },
   { to: '/paddock', label: 'Paddock', icon: Radio },
   { to: '/stats', label: 'Statistiques', icon: LineChart },
+  { to: '/achievements', label: 'Succès', icon: Award },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Collection Meme', icon: Laugh },
   { to: '/changelog', label: 'Nouveautés', icon: History },
@@ -88,6 +93,7 @@ const MORE_NAV = [
   { to: '/friends', label: 'Amis', icon: Users },
   { to: '/paddock', label: 'Paddock', icon: Radio },
   { to: '/stats', label: 'Stats', icon: LineChart },
+  { to: '/achievements', label: 'Succès', icon: Award },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Memes', icon: Laugh },
   { to: '/catalog', label: 'Catalogue', icon: LayoutGrid },
@@ -180,6 +186,7 @@ export function Layout() {
   const [search, setSearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const { state } = useGame();
+  useAchievementWatch();
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, restDelta: 0.001 });
 

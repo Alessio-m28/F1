@@ -22,6 +22,7 @@ import {
   type TradeOffer,
   type TradeStatus,
 } from './gameTypes';
+import { ACHIEVEMENT_BY_ID, withAchievements } from './achievements';
 import { duplicateSaleGroups } from './collection';
 import { friendCode, normalizeFriendCode } from './friends';
 import { accruePacks, consumePack, drawPack } from './packs';
@@ -67,6 +68,7 @@ const clone = (state: GameState): GameState => ({
   marketTrades: [...state.marketTrades],
   activity: [...state.activity],
   stats: { ...state.stats },
+  achievements: [...state.achievements],
   openedPacks: [...state.openedPacks],
   packs: { ...state.packs },
 });
@@ -82,6 +84,8 @@ function emptyStats(): PlayerStats {
     auctionsWon: 0,
     auctionsCreated: 0,
     tradesCompleted: 0,
+    bidsPlaced: 0,
+    tradesProposed: 0,
   };
 }
 
@@ -105,6 +109,7 @@ export function createInitialState(now = Date.now()): GameState {
     marketTrades: [],
     activity: [],
     stats: emptyStats(),
+    achievements: [],
     lastMarketTick: 0,
     openedPacks: [],
   };
@@ -216,6 +221,17 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
   );
   state.activity = (Array.isArray(input.activity) ? input.activity : []).slice(0, 60);
   state.stats = { ...emptyStats(), ...(input.stats ?? {}) };
+  const seenAchievements = new Set<string>();
+  state.achievements = (Array.isArray(input.achievements) ? input.achievements : [])
+    .filter((entry): entry is { id: string; at: number } =>
+      Boolean(entry && typeof entry.id === 'string' && ACHIEVEMENT_BY_ID.has(entry.id)),
+    )
+    .filter((entry) => {
+      if (seenAchievements.has(entry.id)) return false;
+      seenAchievements.add(entry.id);
+      return true;
+    })
+    .map((entry) => ({ id: entry.id, at: Number.isFinite(entry.at) ? entry.at : now }));
   state.openedPacks = Array.isArray(input.openedPacks) ? input.openedPacks.slice(0, 40) : [];
   state.lastMarketTick = Number.isFinite(input.lastMarketTick) ? Number(input.lastMarketTick) : 0;
   return state;
@@ -258,8 +274,11 @@ class GameStore {
       let state = sanitizeState(saved, now);
       state = accruePacks(state.packs, now) === state.packs ? state : { ...state, packs: accruePacks(state.packs, now) };
       const world = advanceWorld(state, now);
-      this.setSnapshot({ state: world.state, ready: true, error: null });
-      if (!saved || world.changed) this.scheduleSave(0);
+      // Backfill silently on load: the watcher uses this first snapshot as its
+      // baseline, so old progress never triggers a wall of toasts.
+      const loaded = withAchievements(world.state, now);
+      this.setSnapshot({ state: loaded, ready: true, error: null });
+      if (!saved || world.changed || loaded !== world.state) this.scheduleSave(0);
     } catch {
       this.setSnapshot({ state: createInitialState(), ready: true, error: 'Sauvegarde illisible : une nouvelle partie a été initialisée.' });
     } finally {
@@ -286,8 +305,18 @@ class GameStore {
   }
 
   private commit(state: GameState): void {
-    this.setSnapshot({ ...this.snapshot, state, error: this.saveError });
+    // Every mutation goes through here, so achievements are checked against
+    // the new state before it is published or saved.
+    const next = withAchievements(state, Date.now());
+    this.setSnapshot({ ...this.snapshot, state: next, error: this.saveError });
     this.scheduleSave(250);
+  }
+
+  /** Re-check achievements that depend on the clock (account age). */
+  syncAchievements(): void {
+    if (!this.snapshot.ready) return;
+    const next = withAchievements(this.snapshot.state, Date.now());
+    if (next !== this.snapshot.state) this.commit(next);
   }
 
   flush(): Promise<void> {
@@ -568,6 +597,7 @@ class GameStore {
     const next = clone(state);
     next.credits -= required;
     next.stats.creditsSpent += required;
+    next.stats.bidsPlaced += 1;
     const target = next.auctions.find((a) => a.id === auctionId)!;
     target.bids.push({
       id: uid('bid'),
@@ -693,6 +723,7 @@ class GameStore {
       respondAt: now + (20 + Math.floor(Math.random() * 25)) * 1000,
     };
     next.trades.unshift(trade);
+    next.stats.tradesProposed += 1;
     addActivity(next, 'trade', `Proposition d'échange envoyée à ${partner.name}.`);
     this.commit(next);
     return { ok: true, data: undefined };
@@ -840,7 +871,7 @@ class GameStore {
     if (!parsed || !parsed.state) return { ok: false, error: 'Fichier JSON invalide.' };
     if (parsed.app && parsed.app !== 'f1-legends') return { ok: false, error: 'Ce fichier ne provient pas de F1 LEGENDS.' };
     if (!Array.isArray(parsed.state.collection)) return { ok: false, error: 'Sauvegarde incomplète.' };
-    const sanitized = sanitizeState(parsed.state, Date.now());
+    const sanitized = withAchievements(sanitizeState(parsed.state, Date.now()), Date.now());
     this.setSnapshot({ state: sanitized, ready: true, error: null });
     this.scheduleSave(0);
     return { ok: true };
