@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   Coins,
   Gavel,
+  History,
   Home,
   Image as ImageIcon,
   Layers,
@@ -19,6 +20,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { APP_VERSION } from '../data/changelog';
 import { PACK_TIMER } from '../data/packs';
 import { msUntilNextPack } from '../services/packs';
 import { useGame, useNow } from '../hooks/useGame';
@@ -36,6 +38,7 @@ const NAV = [
   { to: '/stats', label: 'Statistiques', icon: LineChart },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Collection Meme', icon: Laugh },
+  { to: '/changelog', label: 'Nouveautés', icon: History },
   { to: '/settings', label: 'Paramètres', icon: Settings },
 ];
 
@@ -53,6 +56,7 @@ const MORE_NAV = [
   { to: '/stats', label: 'Stats', icon: LineChart },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Memes', icon: Laugh },
+  { to: '/changelog', label: 'Nouveautés', icon: History },
   { to: '/settings', label: 'Réglages', icon: Settings },
   { to: '/credits', label: 'Crédits', icon: ImageIcon },
 ];
@@ -202,8 +206,17 @@ export function Layout() {
           <p className="mt-1 truncate text-[11px] text-muted">cartes possédées</p>
           <ProgressBar value={Math.min(1, state.collection.length / 1000)} className="mt-2" />
         </Link>
-        <p className="mt-3 px-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#565e6b]">
-          Données locales · v1.0
+        <div className="mt-3 flex items-center justify-between gap-2 px-1">
+          <Link
+            to="/changelog"
+            className="focus-ring rounded font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#6f7887] transition hover:text-white"
+          >
+            Nouveautés
+          </Link>
+          <span className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#565e6b]">v{APP_VERSION}</span>
+        </div>
+        <p className="mt-1 px-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#565e6b]">
+          Données locales
         </p>
       </div>
     </div>
@@ -303,6 +316,10 @@ export function Layout() {
                 <Link to="/credits" className="underline transition hover:text-white">
                   Crédits photos
                 </Link>
+                <span className="mx-1.5 text-white/15">·</span>
+                <Link to="/changelog" className="underline transition hover:text-white">
+                  Nouveautés · v{APP_VERSION}
+                </Link>
               </p>
               <p className="font-mono text-[9.5px] uppercase tracking-[0.16em]">Sauvegarde locale · IndexedDB</p>
             </div>
@@ -392,7 +409,7 @@ export function Layout() {
             </Link>
 
             <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-[#565e6b]">
-              Sauvegarde locale · jeu hors ligne
+              Sauvegarde locale · jeu hors ligne · v{APP_VERSION}
             </p>
             </motion.div>
           </motion.div>

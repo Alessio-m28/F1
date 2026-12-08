@@ -23,6 +23,7 @@ const MemePage = lazy(() => import('./pages/MemePage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const CardPage = lazy(() => import('./pages/CardPage'));
 const CreditsPage = lazy(() => import('./pages/CreditsPage'));
+const ChangelogPage = lazy(() => import('./pages/ChangelogPage'));
 
 function MotionRoot({ children }: { children: React.ReactNode }) {
   const { prefs } = usePrefs();
@@ -126,6 +127,7 @@ export default function App() {
               <Route path="stats" element={<PageBoundary><StatsPage /></PageBoundary>} />
               <Route path="hall" element={<PageBoundary><HallPage /></PageBoundary>} />
               <Route path="memes" element={<PageBoundary><MemePage /></PageBoundary>} />
+              <Route path="changelog" element={<PageBoundary><ChangelogPage /></PageBoundary>} />
               <Route path="settings" element={<PageBoundary><SettingsPage /></PageBoundary>} />
               <Route path="credits" element={<PageBoundary><CreditsPage /></PageBoundary>} />
               <Route path="card/:cardId" element={<PageBoundary><CardPage /></PageBoundary>} />
