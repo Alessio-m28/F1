@@ -14,9 +14,27 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.0.2';
+export const APP_VERSION = '2.0.3';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.0.3',
+    date: '2026-12-08',
+    title: 'Les succès paient',
+    summary:
+      'Chaque succès débloqué verse désormais une prime en F1C, que vous récupérez vous-même, seul ou en un clic.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Les succès débloqués rapportent des F1C : bouton « Récupérer » sur chaque succès et « Tout récupérer » pour la totalité.',
+          'Les montants augmentent avec la difficulté : de 250 F1C pour les premiers pas jusqu’à 15 000 F1C pour les objectifs extrêmes, en passant par les tirages rares.',
+          'Un compteur doré sur l’onglet Succès signale les primes en attente.',
+          'Un filtre « À récupérer » permet de retrouver rapidement les succès à encaisser.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.0.2',
     date: '2026-12-08',

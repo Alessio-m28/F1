@@ -33,7 +33,7 @@ export function useAchievementWatch(): void {
       description: `${defs
         .slice(0, 2)
         .map((def) => def.title)
-        .join(' · ')}${defs.length > 2 ? ` · +${defs.length - 2}` : ''}`,
+        .join(' · ')}${defs.length > 2 ? ` · +${defs.length - 2}` : ''} — prime à récupérer dans Succès.`,
     });
   }, [state.achievements, push]);
 

@@ -313,6 +313,145 @@ export function unlockedCount(state: GameState): number {
 }
 
 /**
+ * Credit value of each prime, tuned by how long the objective takes and how
+ * rare the required pull is. Bigger goals always pay more than the smaller
+ * step before them; the table is the single place to rebalance the economy.
+ */
+export const ACHIEVEMENT_REWARDS: Record<string, number> = {
+  /* collection */
+  'cards-1': 250,
+  'cards-5': 500,
+  'cards-10': 800,
+  'cards-25': 1500,
+  'cards-50': 2500,
+  'cards-100': 4000,
+  'cards-150': 5500,
+  'cards-200': 7500,
+  'cards-300': 10000,
+  'cards-400': 15000,
+  'copies-10': 300,
+  'copies-50': 800,
+  'copies-100': 1500,
+  'copies-200': 3000,
+  'copies-500': 8000,
+  'epic-1': 500,
+  'epic-10': 1500,
+  'epic-40': 4000,
+  'legendary-1': 1000,
+  'legendary-5': 2000,
+  'legendary-15': 3500,
+  'legendary-30': 6000,
+  'mythic-1': 2500,
+  'mythic-3': 4000,
+  'mythic-8': 8000,
+  'iconic-1': 6000,
+  'iconic-2': 12000,
+  'drivers-10': 600,
+  'drivers-50': 1800,
+  'drivers-100': 3500,
+  'drivers-150': 5500,
+  'teams-5': 500,
+  'teams-15': 1200,
+  'teams-30': 2500,
+  'teams-45': 4000,
+  'circuits-10': 600,
+  'circuits-40': 2000,
+  'champion-1': 800,
+  'champion-10': 2500,
+  'champion-40': 6000,
+  'hof-1': 800,
+  'hof-5': 2000,
+  'hof-12': 4500,
+  'first-edition-20': 2500,
+  'decades-2': 500,
+  'decades-4': 1200,
+  'decades-6': 2500,
+  'decades-8': 5000,
+  /* boosters */
+  'packs-1': 250,
+  'packs-5': 500,
+  'packs-10': 800,
+  'packs-25': 1500,
+  'packs-50': 2500,
+  'packs-100': 4500,
+  'packs-200': 8000,
+  'best-legendary': 1000,
+  'best-mythic': 3000,
+  'best-iconic': 10000,
+  'first-day-pack': 300,
+  /* market */
+  'purchases-1': 250,
+  'purchases-5': 600,
+  'purchases-15': 1200,
+  'purchases-40': 3000,
+  'sales-1': 250,
+  'sales-5': 600,
+  'sales-15': 1200,
+  'earned-1000': 500,
+  'earned-25000': 2500,
+  /* auctions */
+  'auctions-created-1': 250,
+  'auctions-created-3': 600,
+  'auctions-created-10': 1500,
+  'auctions-won-1': 400,
+  'auctions-won-3': 1000,
+  'auctions-won-10': 3000,
+  'bids-1': 200,
+  'bids-10': 700,
+  'bids-50': 2000,
+  /* trading */
+  'trades-1': 500,
+  'trades-3': 1200,
+  'trades-10': 3000,
+  'trades-25': 7000,
+  'proposals-1': 250,
+  'proposals-10': 800,
+  'proposals-50': 2500,
+  /* social */
+  'friends-1': 300,
+  'friends-3': 600,
+  'friends-10': 1500,
+  'friends-25': 3000,
+  'friend-code': 600,
+  /* wallet */
+  'wallet-1000': 400,
+  'wallet-10000': 1200,
+  'wallet-100000': 6000,
+  'earned-100000': 8000,
+  /* explorer */
+  rename: 250,
+  'favorite-1': 250,
+  'meme-1': 400,
+  'meme-25': 1500,
+  'age-7': 800,
+  'age-30': 2500,
+  'secret-jojo': 5000,
+};
+
+export function achievementReward(def: AchievementDef): number {
+  return ACHIEVEMENT_REWARDS[def.id] ?? 250;
+}
+
+/** Achievements unlocked but whose prime has not been collected yet. */
+export function unclaimedAchievements(state: GameState): AchievementDef[] {
+  const unclaimed: AchievementDef[] = [];
+  for (const entry of state.achievements) {
+    if (entry.claimedAt) continue;
+    const def = ACHIEVEMENT_BY_ID.get(entry.id);
+    if (def) unclaimed.push(def);
+  }
+  return unclaimed;
+}
+
+export function unclaimedCount(state: GameState): number {
+  return unclaimedAchievements(state).length;
+}
+
+export function unclaimedCredits(state: GameState): number {
+  return unclaimedAchievements(state).reduce((sum, def) => sum + achievementReward(def), 0);
+}
+
+/**
  * Appends every achievement whose target is met but that is not saved yet.
  * Returns the original state object when nothing changes, so the store can
  * skip a render and a save.

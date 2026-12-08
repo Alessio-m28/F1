@@ -26,6 +26,7 @@ import {
 import { APP_VERSION } from '../data/changelog';
 import { PACK_TIMER } from '../data/packs';
 import { msUntilNextPack } from '../services/packs';
+import { unclaimedCount } from '../services/achievements';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
 import { useAchievementWatch } from '../hooks/useAchievements';
@@ -186,6 +187,7 @@ export function Layout() {
   const [search, setSearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const { state } = useGame();
+  const claimableAchievements = unclaimedCount(state);
   useAchievementWatch();
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, restDelta: 0.001 });
@@ -229,11 +231,19 @@ export function Layout() {
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-2">
         <p className="eyebrow px-3 pb-1.5 pt-2">Jeu</p>
         {NAV.slice(0, 8).map((item) => (
-          <SidebarLink key={item.to} {...item} />
+          <SidebarLink
+            key={item.to}
+            {...item}
+            badge={item.to === '/achievements' ? claimableAchievements : undefined}
+          />
         ))}
         <p className="eyebrow px-3 pb-1.5 pt-4">Univers</p>
         {NAV.slice(8).map((item) => (
-          <SidebarLink key={item.to} {...item} />
+          <SidebarLink
+            key={item.to}
+            {...item}
+            badge={item.to === '/achievements' ? claimableAchievements : undefined}
+          />
         ))}
       </nav>
 
@@ -484,7 +494,12 @@ export function Layout() {
                     onClick={() => setMore(false)}
                     className="menu-item focus-ring flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-1 text-[10px] text-[#c3c9d6] hover:border-white/15 hover:bg-white/[0.05]"
                   >
-                    <item.icon className="h-5 w-5 text-[#8b93a1]" />
+                    <span className="relative">
+                      <item.icon className="h-5 w-5 text-[#8b93a1]" />
+                      {item.to === '/achievements' && claimableAchievements > 0 && (
+                        <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-[#ffcc4d] shadow-[0_0_6px_#ffcc4d]" />
+                      )}
+                    </span>
                     <span className="truncate">{item.label}</span>
                   </Link>
                 </motion.div>
@@ -529,7 +544,12 @@ export function Layout() {
                       className="absolute top-0 h-0.5 w-6 rounded-full bg-racing shadow-[0_0_8px_rgba(225,6,0,0.8)]"
                     />
                   )}
-                  <item.icon className={cx('h-[19px] w-[19px]', moreActive && 'text-racing')} />
+                  <span className="relative">
+                    <item.icon className={cx('h-[19px] w-[19px]', moreActive && 'text-racing')} />
+                    {claimableAchievements > 0 && (
+                      <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#ffcc4d] shadow-[0_0_6px_#ffcc4d]" />
+                    )}
+                  </span>
                   <span className={cx(moreActive && 'font-semibold')}>{item.label}</span>
                 </button>
               );
@@ -592,11 +612,14 @@ function SidebarLink({
   label,
   icon: Icon,
   end,
+  badge,
 }: {
   to: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   end?: boolean;
+  /** Small count bubble, used for the claimable achievement primes. */
+  badge?: number;
 }) {
   return (
     <NavLink
@@ -627,6 +650,11 @@ function SidebarLink({
             )}
           />
           <span className="truncate">{label}</span>
+          {Boolean(badge) && (
+            <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full border border-[#ffcc4d]/30 bg-[#ffcc4d]/15 px-1 font-mono text-[8.5px] font-semibold text-[#ffd77a]">
+              {badge! > 99 ? '99+' : badge}
+            </span>
+          )}
         </>
       )}
     </NavLink>

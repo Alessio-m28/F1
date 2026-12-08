@@ -22,7 +22,7 @@ import {
   type TradeOffer,
   type TradeStatus,
 } from './gameTypes';
-import { ACHIEVEMENT_BY_ID, withAchievements } from './achievements';
+import { ACHIEVEMENT_BY_ID, achievementReward, unclaimedAchievements, withAchievements } from './achievements';
 import { duplicateSaleGroups } from './collection';
 import { friendCode, normalizeFriendCode } from './friends';
 import { accruePacks, consumePack, drawPack } from './packs';
@@ -223,7 +223,7 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
   state.stats = { ...emptyStats(), ...(input.stats ?? {}) };
   const seenAchievements = new Set<string>();
   state.achievements = (Array.isArray(input.achievements) ? input.achievements : [])
-    .filter((entry): entry is { id: string; at: number } =>
+    .filter((entry): entry is { id: string; at: number; claimedAt?: number } =>
       Boolean(entry && typeof entry.id === 'string' && ACHIEVEMENT_BY_ID.has(entry.id)),
     )
     .filter((entry) => {
@@ -231,7 +231,13 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
       seenAchievements.add(entry.id);
       return true;
     })
-    .map((entry) => ({ id: entry.id, at: Number.isFinite(entry.at) ? entry.at : now }));
+    .map((entry) => ({
+      id: entry.id,
+      at: Number.isFinite(entry.at) ? entry.at : now,
+      ...(Number.isFinite(entry.claimedAt) && Number(entry.claimedAt) > 0
+        ? { claimedAt: Number(entry.claimedAt) }
+        : {}),
+    }));
   state.openedPacks = Array.isArray(input.openedPacks) ? input.openedPacks.slice(0, 40) : [];
   state.lastMarketTick = Number.isFinite(input.lastMarketTick) ? Number(input.lastMarketTick) : 0;
   return state;
@@ -317,6 +323,50 @@ class GameStore {
     if (!this.snapshot.ready) return;
     const next = withAchievements(this.snapshot.state, Date.now());
     if (next !== this.snapshot.state) this.commit(next);
+  }
+
+  /* --------------------------------------------------------- achievements */
+
+  claimAchievement(id: string): ActionResult<{ credits: number }> {
+    const state = this.snapshot.state;
+    const entry = state.achievements.find((candidate) => candidate.id === id);
+    if (!entry) return { ok: false, error: 'Ce succès n’est pas encore débloqué.' };
+    if (entry.claimedAt) return { ok: false, error: 'Cette récompense a déjà été récupérée.' };
+    const def = ACHIEVEMENT_BY_ID.get(id);
+    if (!def) return { ok: false, error: 'Succès introuvable.' };
+
+    const credits = achievementReward(def);
+    const now = Date.now();
+    const next = clone(state);
+    const target = next.achievements.find((candidate) => candidate.id === id)!;
+    target.claimedAt = now;
+    next.credits += credits;
+    addActivity(next, 'wallet', `Succès « ${def.title} » : +${formatCredits(credits)}.`, { amount: credits });
+    this.commit(next);
+    return { ok: true, data: { credits } };
+  }
+
+  claimAllAchievements(): ActionResult<{ count: number; credits: number }> {
+    const state = this.snapshot.state;
+    const pending = unclaimedAchievements(state);
+    if (pending.length === 0) return { ok: false, error: 'Aucune récompense à récupérer.' };
+
+    const credits = pending.reduce((sum, def) => sum + achievementReward(def), 0);
+    const ids = new Set(pending.map((def) => def.id));
+    const now = Date.now();
+    const next = clone(state);
+    next.achievements = next.achievements.map((entry) =>
+      ids.has(entry.id) ? { ...entry, claimedAt: now } : entry,
+    );
+    next.credits += credits;
+    addActivity(
+      next,
+      'wallet',
+      `${pending.length} récompense${pending.length > 1 ? 's' : ''} de succès récupérée${pending.length > 1 ? 's' : ''} : +${formatCredits(credits)}.`,
+      { amount: credits },
+    );
+    this.commit(next);
+    return { ok: true, data: { count: pending.length, credits } };
   }
 
   flush(): Promise<void> {

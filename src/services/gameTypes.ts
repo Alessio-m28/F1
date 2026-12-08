@@ -134,6 +134,8 @@ export interface ActivityEvent {
 export interface AchievementUnlock {
   id: string;
   at: number;
+  /** Set once the player has collected the credit reward. */
+  claimedAt?: number;
 }
 
 export interface PlayerStats {
@@ -217,6 +219,8 @@ export interface GameStoreApi {
   removeFriendLink(collectorId: string): { ok: boolean; error?: string };
   toggleFavorite(uid: string): void;
   setPlayerName(name: string): void;
+  claimAchievement(id: string): { ok: boolean; error?: string; data?: { credits: number } };
+  claimAllAchievements(): { ok: boolean; error?: string; data?: { count: number; credits: number } };
   tick(): void;
   exportBackup(): string;
   importBackup(json: string): { ok: boolean; error?: string };
