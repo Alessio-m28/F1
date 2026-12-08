@@ -242,8 +242,47 @@
   }
   .pack-paper {
     background:
-      radial-gradient(120% 80% at 18% 0%, rgba(255, 255, 255, 0.85), transparent 55%),
-      linear-gradient(168deg, #f8f4ec 0%, #f0eadf 58%, #e8e1d2 100%);
+      linear-gradient(90deg, rgba(0, 0, 0, 0.09), transparent 14%, transparent 86%, rgba(0, 0, 0, 0.09)),
+      radial-gradient(90% 55% at 24% 2%, rgba(255, 255, 255, 0.95), transparent 60%),
+      radial-gradient(70% 42% at 82% 28%, rgba(255, 255, 255, 0.45), transparent 70%),
+      linear-gradient(166deg, #faf7f0 0%, #f1ebdf 52%, #e6ddcc 100%);
+  }
+  .pack-crimp {
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.18) 0 1px,
+        rgba(255, 255, 255, 0.45) 1px 2px,
+        transparent 2px 4px
+      ),
+      linear-gradient(180deg, #efe9dc, #d9d1c0);
+    box-shadow:
+      inset 0 -0.4cqw 0.8cqw -0.4cqw rgba(0, 0, 0, 0.35),
+      inset 0 0.2cqw 0 rgba(255, 255, 255, 0.7);
+  }
+  .pack-holo {
+    background: linear-gradient(
+      112deg,
+      transparent 18%,
+      rgba(255, 0, 90, 0.3) 30%,
+      rgba(255, 196, 0, 0.32) 40%,
+      rgba(0, 255, 180, 0.26) 50%,
+      rgba(70, 140, 255, 0.3) 60%,
+      rgba(190, 80, 255, 0.28) 70%,
+      transparent 84%
+    );
+    background-size: 240% 100%;
+    mix-blend-mode: soft-light;
+    animation: pack-holo-drift 14s ease-in-out infinite;
+  }
+  .pack-sweep::after {
+    content: '';
+    position: absolute;
+    inset: -40% -90%;
+    background: linear-gradient(104deg, transparent 42%, rgba(255, 255, 255, 0.55) 50%, transparent 58%);
+    mix-blend-mode: overlay;
+    transform: translateX(-65%) rotate(6deg);
+    animation: pack-sweep 9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
   .pack-paper::after {
     content: '';
@@ -457,6 +496,25 @@
     background-position: -220% 0;
   }
 }
+@keyframes pack-holo-drift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+@keyframes pack-sweep {
+  0%,
+  58% {
+    transform: translateX(-75%) rotate(6deg);
+  }
+  82%,
+  100% {
+    transform: translateX(78%) rotate(6deg);
+  }
+}
 @keyframes scan {
   0% {
     transform: translateY(-100%);
@@ -500,12 +558,20 @@
   .pack-foil {
     animation: none !important;
   }
+  .pack-holo {
+    animation-duration: 24s;
+  }
+  .pack-sweep::after {
+    animation: none !important;
+  }
 }
 
 /* reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .holo::before,
   .pack-foil,
+  .pack-holo,
+  .pack-sweep::after,
   .animate-float,
   .animate-pulse-ring,
   .animate-screen-shake,
@@ -515,7 +581,8 @@
   .stagger-in > * {
     animation: none !important;
   }
-  .card-sheen::after {
+  .card-sheen::after,
+  .pack-sweep::after {
     display: none;
   }
   .card-artwork,
@@ -529,6 +596,8 @@
 }
 .reduce-motion .holo::before,
 .reduce-motion .pack-foil,
+.reduce-motion .pack-holo,
+.reduce-motion .pack-sweep::after,
 .reduce-motion .animate-float,
 .reduce-motion .animate-pulse-ring,
 .reduce-motion .animate-screen-shake,
@@ -537,7 +606,8 @@
 .reduce-motion .stagger-in > * {
   animation: none !important;
 }
-.reduce-motion .card-sheen::after {
+.reduce-motion .card-sheen::after,
+.reduce-motion .pack-sweep::after {
   display: none;
 }
 .reduce-motion .card-artwork,

@@ -56,7 +56,8 @@ export default function PacksPage() {
             return (
               <article
                 key={pack.id}
-                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#090c12] p-4 transition duration-300 hover:border-white/20 sm:p-5"
+                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#090c12] p-4 transition duration-300 hover:border-white/25 hover:shadow-[0_36px_90px_-52px_var(--pack-accent)] sm:p-5"
+                style={{ '--pack-accent': pack.accent } as React.CSSProperties}
               >
                 <div
                   className="pointer-events-none absolute -left-24 -top-28 h-64 w-64 rounded-full blur-3xl"
@@ -70,9 +71,16 @@ export default function PacksPage() {
                   className="pointer-events-none absolute inset-y-0 left-0 w-[3px]"
                   style={{ background: `linear-gradient(180deg, ${pack.accent}, ${pack.accent}22)` }}
                 />
-                <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
-                  <div className="mx-auto w-[168px] shrink-0 sm:mx-0 sm:w-[196px]">
-                    <PackArt pack={pack} size="lg" />
+                <div className="relative flex flex-col gap-5 sm:h-full sm:flex-row sm:items-center sm:gap-6">
+                  <div className="relative mx-auto w-[176px] shrink-0 sm:mx-0 sm:w-[212px]">
+                    <div
+                      className="pointer-events-none absolute -inset-8 rounded-full opacity-70 blur-2xl transition-opacity duration-700 group-hover:opacity-100"
+                      style={{ background: `radial-gradient(circle, ${pack.accent}44, transparent 68%)` }}
+                    />
+                    <div className="animate-float relative">
+                      <PackArt pack={pack} size="lg" interactive />
+                    </div>
+                    <div className="pointer-events-none absolute inset-x-8 -bottom-2 h-3 rounded-[50%] bg-black/60 blur-md" />
                   </div>
 
                   <div className="min-w-0 flex-1">
