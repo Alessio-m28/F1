@@ -484,7 +484,7 @@ export function PackOpening({
       )}
 
       <motion.div
-        className="relative z-10 flex h-full flex-col items-center justify-center overflow-y-auto overflow-x-hidden px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-20 sm:px-4 sm:py-16"
+        className="relative z-10 flex h-full flex-col items-center justify-start overflow-y-auto overflow-x-hidden px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-20 sm:justify-center sm:px-4 sm:py-16"
         animate={screenShake}
         initial={false}
       >
