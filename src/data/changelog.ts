@@ -14,9 +14,26 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.8.0';
+export const APP_VERSION = '2.8.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.8.1',
+    date: '2026-12-09',
+    title: 'Amis et échanges plus rapides',
+    summary:
+      'Les pages Amis et Échanges sont prêtes avant le clic, et le Paddock ne retarde plus l’affichage de la liste d’amis.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Les pages Amis et Échanges se chargent en arrière-plan après l’accueil : elles s’ouvrent sans attendre le réseau.',
+          'Le bouton Échanger précharge la page d’échange dès que le doigt la touche.',
+          'Le Paddock se connecte 0,9 s après l’affichage de la page Amis, au lieu de travailler pendant le rendu.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.8.0',
     date: '2026-12-09',

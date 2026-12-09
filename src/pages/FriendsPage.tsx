@@ -89,8 +89,10 @@ export default function FriendsPage() {
 
   // The paddock is the only live channel in a static app: opening it here lets
   // a typed pseudo resolve to the real player behind it and keeps presence true.
+  // It starts after the first paint so PeerJS never competes with the page.
   useEffect(() => {
-    paddock.activate();
+    const timer = window.setTimeout(() => paddock.activate(), 900);
+    return () => window.clearTimeout(timer);
   }, [paddock.activate]);
 
   const realViews = useMemo<RealFriendView[]>(() => {
@@ -794,6 +796,8 @@ function CollectorCard({
         {isFriend ? (
           <Link
             to={`/trading?partner=${encodeURIComponent(view.collector.id)}`}
+            onPointerEnter={() => void import('./TradingPage')}
+            onPointerDown={() => void import('./TradingPage')}
             className={cx(btnClass('primary', 'sm'), 'w-full')}
           >
             <ArrowLeftRight className="h-3.5 w-3.5" /> Échanger
@@ -862,6 +866,8 @@ function CollectorProfileModal({
             {isFriend ? (
               <Link
                 to={`/trading?partner=${encodeURIComponent(view.collector.id)}`}
+                onPointerEnter={() => void import('./TradingPage')}
+                onPointerDown={() => void import('./TradingPage')}
                 onClick={onClose}
                 className={btnClass('primary', 'md')}
               >

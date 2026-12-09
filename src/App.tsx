@@ -13,6 +13,8 @@ import NotFoundPage from './pages/NotFoundPage';
 const loadPacks = () => import('./pages/PacksPage');
 const loadCollection = () => import('./pages/CollectionPage');
 const loadCard = () => import('./pages/CardPage');
+const loadFriends = () => import('./pages/FriendsPage');
+const loadTrading = () => import('./pages/TradingPage');
 
 const PacksPage = lazy(loadPacks);
 const CollectionPage = lazy(loadCollection);
@@ -115,9 +117,11 @@ function Boot() {
     const timer = window.setTimeout(() => {
       void loadPacks().catch(() => undefined);
       void loadCollection().catch(() => undefined);
-      // Card detail is the most clicked destination from a grid; warming its
-      // chunk means a card opens instantly instead of waiting on the network.
       void loadCard().catch(() => undefined);
+      // Friends and trades are reached from a cold menu tap on a phone; warm
+      // them so the page is painted before the finger lifts.
+      void loadFriends().catch(() => undefined);
+      void loadTrading().catch(() => undefined);
     }, 1200);
     return () => window.clearTimeout(timer);
   }, []);
