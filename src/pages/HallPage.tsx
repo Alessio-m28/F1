@@ -39,6 +39,11 @@ export default function HallPage() {
     [],
   );
 
+  const patrons = useMemo(
+    () => CATALOG.filter((c) => c.category === 'principal').sort((a, b) => b.baseValue - a.baseValue),
+    [],
+  );
+
   const machines = useMemo(
     () =>
       CATALOG.filter((c) => c.category === 'livery' && RARITIES[c.rarity].order >= 4)
@@ -63,6 +68,7 @@ export default function HallPage() {
 
   const sections = [
     { key: 'driver' as Filter, title: 'Légendes du volant', subtitle: 'Panthéon & champions du monde', cards: hallDrivers },
+    { key: 'principal' as Filter, title: 'Les patrons', subtitle: 'Ceux qui ont bâti les écuries', cards: patrons },
     { key: 'livery' as Filter, title: 'Machines de légende', subtitle: 'Livrées qui ont marqué les circuits', cards: machines },
     { key: 'circuit' as Filter, title: 'Temples de la vitesse', subtitle: 'Circuits historiques et modernes', cards: temples },
     { key: 'champion' as Filter, title: 'Galerie des titres', subtitle: 'Une carte par couronne mondiale', cards: championshipCards },
@@ -86,6 +92,7 @@ export default function HallPage() {
             options={[
               { value: 'all', label: 'Tout' },
               { value: 'driver', label: 'Pilotes' },
+              { value: 'principal', label: 'Patrons' },
               { value: 'livery', label: 'Livrées' },
               { value: 'circuit', label: 'Circuits' },
               { value: 'champion', label: 'Titres' },

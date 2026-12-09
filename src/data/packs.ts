@@ -46,12 +46,12 @@ export const PACKS: Record<PackId, PackConfig> = {
     name: 'Booster Classique',
     tagline: 'Toute l\'histoire, un tirage à la fois.',
     description:
-      'Le booster de référence : pilotes, écuries, circuits et livrées sur plus de sept décennies de Formule 1.',
+      'Le booster de référence : pilotes, écuries, directeurs, circuits et livrées sur plus de sept décennies de Formule 1.',
     accent: '#c8ced8',
     accentSoft: 'rgba(200,206,216,0.16)',
     cards: 5,
     price: 0,
-    pool: ['driver', 'team', 'circuit', 'livery'],
+    pool: ['driver', 'team', 'circuit', 'livery', 'principal'],
     filter: 'none',
     odds: {
       common: 52,
@@ -75,7 +75,7 @@ export const PACKS: Record<PackId, PackConfig> = {
     accentSoft: 'rgba(255,209,102,0.2)',
     cards: 5,
     price: 5000,
-    pool: ['driver', 'team', 'circuit', 'livery'],
+    pool: ['driver', 'team', 'circuit', 'livery', 'principal'],
     filter: 'none',
     odds: {
       common: 0,
@@ -118,12 +118,12 @@ export const PACKS: Record<PackId, PackConfig> = {
     name: 'Booster Constructeurs',
     tagline: 'Machines, livrées, héritage.',
     description:
-      'Cartes d\'écuries, de monoplaces et de livrées authentiques, de la 158 Alfetta aux monoplaces 2025.',
+      'Cartes d\'écuries, de directeurs, de monoplaces et de livrées authentiques, de la 158 Alfetta aux monoplaces 2025.',
     accent: '#ff8000',
     accentSoft: 'rgba(255,128,0,0.16)',
     cards: 5,
     price: 0,
-    pool: ['team', 'livery'],
+    pool: ['team', 'livery', 'principal'],
     filter: 'none',
     odds: {
       common: 40,

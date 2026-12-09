@@ -209,7 +209,7 @@ export default function MarketPage() {
               </div>
               <select value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | 'all')} className={selectClass} aria-label="Catégorie">
                 <option value="all">Catégories</option>
-                {(['driver', 'team', 'circuit', 'livery', 'meme'] as CategoryKey[]).map((c) => (
+                {(['driver', 'team', 'circuit', 'livery', 'principal', 'meme'] as CategoryKey[]).map((c) => (
                   <option key={c} value={c}>{categoryLabel(c)}</option>
                 ))}
               </select>

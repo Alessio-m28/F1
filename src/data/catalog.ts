@@ -2,6 +2,7 @@ import { circuits } from './circuits';
 import { drivers } from './drivers';
 import { liveries } from './liveries';
 import { memes } from './memes';
+import { principals, type Principal } from './principals';
 import { teams } from './teams';
 import type {
   CardDef,
@@ -72,6 +73,7 @@ const CATEGORY_LABEL: Record<CategoryKey, string> = {
   circuit: 'Circuit',
   livery: 'Livrée',
   meme: 'Meme',
+  principal: 'Directeur',
 };
 
 const fmt = new Intl.NumberFormat('fr-FR');
@@ -571,6 +573,56 @@ function buildMemeCards(): CardDef[] {
   });
 }
 
+/* --------------------------------------------------------------- principals */
+
+function principalPrestige(p: Principal): number {
+  return p.titles * 170 + (p.wins ?? 0) * 4;
+}
+
+function principalRarity(p: Principal): RarityKey {
+  if (p.titles >= 7) return 'iconic';
+  if (p.titles >= 5) return 'mythic';
+  if (p.titles >= 1) return 'legendary';
+  return 'epic';
+}
+
+function principalCard(p: Principal): CardDef {
+  const rarity = principalRarity(p);
+  const teamLabel = p.teams.join(' / ');
+  return {
+    id: `principal-${p.id}-identity`,
+    category: 'principal',
+    name: p.name,
+    subtitle: `${teamLabel} · ${p.from}–${p.to ?? 'auj.'}`,
+    rarity,
+    edition: 'hall-of-fame',
+    refId: p.id,
+    theme: { primary: p.colors[0], secondary: p.colors[1], accent: RARITIES[rarity].color },
+    meta: {
+      Titres: fmt.format(p.titles),
+      Saisons: `${p.from}–${p.to ?? 'auj.'}`,
+      Écurie: teamLabel,
+      Nationalité: p.nationality,
+    },
+    baseValue: value(RARITIES[rarity].floor, principalPrestige(p), 'hall-of-fame'),
+    flavor: p.bio,
+    art: { kind: 'principal', colors: p.colors },
+    tags: [
+      'principal',
+      'team-principal',
+      p.name,
+      ...p.teams,
+      p.nationality,
+      p.countryCode,
+      ...(p.titles > 0 ? ['champion'] : []),
+    ],
+  };
+}
+
+function buildPrincipalCards(): CardDef[] {
+  return principals.map(principalCard);
+}
+
 /* ------------------------------------------------------------------- catalog */
 
 function buildCatalog(): CardDef[] {
@@ -581,6 +633,7 @@ function buildCatalog(): CardDef[] {
     ...buildCircuitCards(),
     ...buildLiveryCards(),
     ...buildMemeCards(),
+    ...buildPrincipalCards(),
   ];
   const unique: CardDef[] = [];
   for (const card of all) {

@@ -64,6 +64,9 @@ export function CardArt({ card, eager = false }: { card: CardDef; eager?: boolea
   if (card.art.kind === 'team') {
     return <CarArt colors={[card.art.colors[0], card.art.colors[1], c]} id={id} label={card.name} />;
   }
+  if (card.art.kind === 'principal') {
+    return <PrincipalArt colors={card.art.colors} accent={c} name={card.name} />;
+  }
   return <CarArt colors={[card.art.colors[0], card.art.colors[1], card.art.colors[2]]} id={id} label={card.name} sponsors={card.art.sponsors} />;
 }
 
@@ -229,6 +232,50 @@ function DriverArt({
       </g>
       <text x="24" y="240" fontFamily="'JetBrains Mono', monospace" fontSize="9" letterSpacing="3" fill="#ffffff" opacity="0.45">
         F1 LEGENDS · PILOTE
+      </text>
+    </svg>
+  );
+}
+
+/* --------------------------------------------------------------- principal */
+
+function PrincipalArt({ colors, accent, name }: { colors: [string, string]; accent: string; name: string }) {
+  const [primary, secondary] = colors;
+  const gid = name.replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <svg viewBox="0 0 300 260" className="h-full w-full" role="img" aria-label={`Portrait ${name}`}>
+      <defs>
+        <linearGradient id={`pbg-${gid}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={primary} stopOpacity="0.55" />
+          <stop offset="58%" stopColor="#080a0e" stopOpacity="0.96" />
+          <stop offset="100%" stopColor={secondary} stopOpacity="0.4" />
+        </linearGradient>
+      </defs>
+      <rect width="300" height="260" fill={`url(#pbg-${gid})`} />
+      <g opacity="0.18" stroke="#ffffff" strokeWidth="1">
+        {Array.from({ length: 10 }).map((_, i) => (
+          <path key={i} d={`M${-30 + i * 34} 260 L${50 + i * 34} 0`} />
+        ))}
+      </g>
+      {/* shoulders and suit */}
+      <path d="M34 260 C40 206 82 184 150 184 C218 184 260 206 266 260 Z" fill="#0b0e14" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
+      <path d="M118 188 L150 232 L182 188 L166 184 L150 204 L134 184 Z" fill="#f4f6fa" opacity="0.9" />
+      <path d="M150 204 L160 232 L150 260 L140 232 Z" fill={accent} opacity="0.9" />
+      <path d="M118 188 L96 260" stroke="rgba(255,255,255,0.16)" strokeWidth="2" />
+      <path d="M182 188 L204 260" stroke="rgba(255,255,255,0.16)" strokeWidth="2" />
+      {/* head */}
+      <ellipse cx="150" cy="126" rx="43" ry="52" fill="#c99a72" />
+      <path d="M107 120 C107 78 128 62 150 62 C172 62 193 78 193 120 C193 100 178 88 150 88 C122 88 107 100 107 120 Z" fill="#2a211c" />
+      <ellipse cx="107" cy="132" rx="7" ry="12" fill="#c99a72" />
+      <ellipse cx="193" cy="132" rx="7" ry="12" fill="#c99a72" />
+      {/* headset */}
+      <path d="M104 120 C104 74 196 74 196 120" stroke="#1b2029" strokeWidth="7" fill="none" />
+      <rect x="98" y="116" width="10" height="22" rx="4" fill="#1b2029" />
+      <rect x="192" y="116" width="10" height="22" rx="4" fill="#1b2029" />
+      <path d="M196 138 C196 156 180 162 166 162" stroke={accent} strokeWidth="3" fill="none" />
+      <circle cx="164" cy="162" r="4" fill={accent} />
+      <text x="24" y="240" fontFamily="'JetBrains Mono', monospace" fontSize="9" letterSpacing="3" fill="#ffffff" opacity="0.45">
+        F1 LEGENDS · DIRECTEUR
       </text>
     </svg>
   );

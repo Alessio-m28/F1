@@ -14,9 +14,31 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.14.2';
+export const APP_VERSION = '2.15.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.15.0',
+    date: '2026-12-09',
+    title: 'Les patrons entrent au catalogue',
+    summary:
+      'Dix directeurs d’écurie rejoignent la collection, avec leurs portraits.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Dix cartes Directeur : Enzo Ferrari, Colin Chapman, Frank Williams, Ron Dennis, Jean Todt, Flavio Briatore, Ken Tyrrell, Eddie Jordan, Christian Horner et Toto Wolff.',
+          'Les directeurs apparaissent dans les boosters Classique, ULTRA et Constructeurs.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Nouveau filtre « Directeur » dans la collection et le marché, et une section « Les patrons » au Panthéon.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.14.2',
     date: '2026-12-09',

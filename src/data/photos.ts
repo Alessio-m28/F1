@@ -2,6 +2,7 @@ import type { CardDef } from './types';
 import { hashString } from '../utils/format';
 import { ENTITY_PHOTOS } from './entityPhotos';
 import { DRIVER_PORTRAITS } from './driverPortraits';
+import { PRINCIPAL_PORTRAITS } from './principalPortraits';
 
 /**
  * Photographies Wikimedia Commons vérifiées (auteur, licence, page source).
@@ -210,6 +211,10 @@ const CIRCUIT_PHOTOS: CardPhoto[] = [
 export function photoForCard(card: CardDef): CardPhoto | undefined {
   if (card.category === 'meme') return undefined;
 
+  // A principal card shows the person, never a car: exact portrait or the
+  // drawn fallback, no illustrative car photo.
+  if (card.category === 'principal') return PRINCIPAL_PORTRAITS[card.refId];
+
   // A driver card always shows a head, never a car: curated portraits first,
   // then the generated portrait library, and no illustrative car fallback.
   if (card.category === 'driver') {
@@ -238,6 +243,7 @@ export const PHOTO_LIST: CardPhoto[] = Object.values(PHOTOS);
 export const ENTITY_PHOTO_LIST: CardPhoto[] = [
   ...Object.values(ENTITY_PHOTOS).flatMap((group) => Object.values(group)),
   ...Object.values(DRIVER_PORTRAITS),
+  ...Object.values(PRINCIPAL_PORTRAITS),
 ];
 
 /** Every local image used by the game, deduplicated by file path. */

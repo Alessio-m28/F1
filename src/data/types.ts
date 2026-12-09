@@ -15,7 +15,7 @@ export type RarityKey =
   | 'mythic'
   | 'iconic';
 
-export type CategoryKey = 'driver' | 'team' | 'circuit' | 'livery' | 'meme';
+export type CategoryKey = 'driver' | 'team' | 'circuit' | 'livery' | 'meme' | 'principal';
 
 export type EditionKey =
   | 'standard'
@@ -153,6 +153,7 @@ export type ArtSpec =
   | { kind: 'team'; colors: [string, string]; car?: string }
   | { kind: 'livery'; colors: [string, string, string]; car: string; sponsors: string[] }
   | { kind: 'circuit'; layout: string }
+  | { kind: 'principal'; colors: [string, string] }
   | { kind: 'meme'; motif: MemeMotif };
 
 /** A collectible card definition — the immutable part of a collection entry. */
