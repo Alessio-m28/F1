@@ -14,9 +14,34 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.6.0';
+export const APP_VERSION = '2.6.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.6.1',
+    date: '2026-12-09',
+    title: 'Ouvertures fluides',
+    summary:
+      'L’ouverture des boosters ne saccade plus : le jeu fait deux fois moins de travail pendant la cérémonie, sans rien retirer aux effets.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'Les effets de révélation étaient dessinés deux fois : une seule copie reste à l’écran, ce qui divise par deux le coût de chaque carte retournée.',
+          'Les brillances et balayages qui tournaient en boucle sur les boosters et les cartes sont mis en pause pendant la cérémonie.',
+          'Les particules de rareté et le halo de la carte face cachée ne tournent plus en boucle : ils jouent une fois, au bon moment.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Moins de flous et de masques coûteux à dessiner, donc plus d’images par seconde sur téléphone.',
+          'Le compte à rebours des valeurs s’écrit directement à l’écran, sans redessiner la page à chaque image.',
+          'Le retournement arrive plus vite après l’appui : 120 à 300 ms selon la rareté, au lieu de 220 à 550 ms.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.6.0',
     date: '2026-12-09',

@@ -291,7 +291,7 @@ function CardVisualBase({
         {/* top row */}
         <div className={cx('relative z-10 flex items-start justify-between gap-1', s.pad, 'pb-0')}>
           <span
-            className="rounded border px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.1em] backdrop-blur-[1px]"
+            className="rounded border px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.1em]"
             style={{
               borderColor: `color-mix(in srgb, ${edition.accent} 42%, transparent)`,
               color: edition.accent,

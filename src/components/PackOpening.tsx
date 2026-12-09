@@ -467,7 +467,7 @@ export function PackOpening({
     const order = RARITIES[active.rarity].order;
     playCharge(order);
     vibrate(order >= 4 ? [8, 30, 10] : 8);
-    timers.current.push(window.setTimeout(() => landCard(active), 220 + order * 55));
+    timers.current.push(window.setTimeout(() => landCard(active), 120 + order * 30));
   };
 
   /** Skips the rest of the turn-overs and jumps straight to the full summary. */
@@ -527,7 +527,7 @@ export function PackOpening({
   return createPortal(
     <motion.div
       data-phase={phase}
-      className="fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/97"
+      className="ceremony fixed inset-0 z-[90] overflow-hidden bg-[#04050a]/97"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -591,7 +591,7 @@ export function PackOpening({
               exit={
                 still
                   ? { opacity: 0 }
-                  : { opacity: 0, scale: 1.12, rotate: -4, y: -30, filter: 'blur(5px)', transition: { duration: 0.26 } }
+                  : { opacity: 0, scale: 1.12, rotate: -4, y: -30, transition: { duration: 0.26 } }
               }
               transition={{ type: 'spring', stiffness: 190, damping: 18, mass: 0.95 }}
             >
@@ -703,12 +703,11 @@ export function PackOpening({
                           style={{
                             background: `linear-gradient(90deg, transparent, ${pack.accent}, #ffffff, ${pack.accent}, transparent)`,
                             opacity: lightLeak,
-                            filter: 'blur(0.4px)',
                           }}
                         />
                         <div className="absolute inset-x-0 top-1/2 h-px bg-white/25" />
                         {!still &&
-                          [12, 34, 58, 76, 90].map((left, i) => (
+                          [18, 52, 82].map((left, i) => (
                             <motion.span
                               key={`slit-star-${i}`}
                               className="absolute h-[2px] w-[2px] rounded-full bg-white"
@@ -722,7 +721,7 @@ export function PackOpening({
                       {/* foil shreds flying off the strip while it is pulled */}
                       {tearing && !still && !sealBroken && (
                         <>
-                          {[0, 1, 2, 3, 4, 5].map((i) => (
+                          {[0, 1, 2, 3].map((i) => (
                             <motion.span
                               key={`shred-${i}`}
                               className="absolute h-[3px] w-[6px] rounded-[1px]"
@@ -946,7 +945,6 @@ export function PackOpening({
                   );
                 })}
               </div>
-              {flipped && <RevealBackdrop rarity={active.rarity} seed={active.id} particlesOff={particlesOff} flashOff={flashOff} still={still} />}
               {flipped && rarityAtLeast(active.rarity, 'legendary') && (
                 <motion.div
                   className="pointer-events-none fixed inset-0 z-[11]"
@@ -956,13 +954,6 @@ export function PackOpening({
                   initial={{ opacity: 0.55 }}
                   animate={{ opacity: 0 }}
                   transition={{ duration: 0.9, ease: 'easeOut' }}
-                />
-              )}
-              {flipped && isBigPull(active) && !still && (
-                <BigPullCelebration
-                  card={active}
-                  particlesOff={particlesOff}
-                  flashOff={flashOff}
                 />
               )}
               {flipped && isBigPull(active) && !still && (
@@ -1031,10 +1022,10 @@ export function PackOpening({
                 <motion.div
                   key={`stage-${index}`}
                   className="flex w-full flex-col items-center"
-                  initial={{ opacity: 0, y: -132, scale: 0.92, rotate: 1.5 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-                  exit={{ opacity: 0, x: -190, rotate: -8, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }}
-                  transition={{ type: 'spring', stiffness: 210, damping: 25, mass: 0.9 }}
+                  initial={{ opacity: 0, y: -42, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -120, rotate: -5, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
+                  transition={{ type: 'spring', stiffness: 240, damping: 26, mass: 0.85 }}
                 >
                   {statsOpen ? (
                     <LegendaryStatsPanel card={active} onReveal={() => setStatsOpen(false)} />
@@ -1051,18 +1042,13 @@ export function PackOpening({
                             className="pointer-events-none absolute -inset-10 rounded-[42px]"
                             style={{
                               background: `radial-gradient(circle at 50% 55%, ${chargeGlow}${activeOrder >= 4 ? '62' : '38'} 0%, transparent 68%)`,
-                              filter: 'blur(6px)',
                             }}
                             animate={
                               charging
                                 ? { opacity: [0.6, 1, 0.78, 1], scale: [1, 1.07, 1.03, 1.1] }
-                                : { opacity: [0.3, 0.62, 0.3], scale: [0.98, 1.03, 0.98] }
+                                : { opacity: 0.55, scale: 1 }
                             }
-                            transition={{
-                              duration: charging ? 0.34 : 2.4 + (6 - activeOrder) * 0.22,
-                              repeat: charging ? 0 : Infinity,
-                              ease: 'easeInOut',
-                            }}
+                            transition={{ duration: charging ? 0.34 : 0.3, ease: 'easeInOut' }}
                           />
                         )}
                         {!flipped &&
@@ -1113,7 +1099,7 @@ export function PackOpening({
                             }
                           }}
                           className="focus-ring relative block aspect-[300/415] w-full cursor-pointer select-none"
-                          style={{ transformStyle: 'preserve-3d' }}
+                          style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
                           initial={false}
                           animate={
                             charging
@@ -1396,7 +1382,7 @@ export function PackOpening({
 function PackBurst({ accent, still }: { accent: string; still: boolean }) {
   const shards = useMemo(() => {
     const rng = seededRandom(hashString(`pack-burst-${accent}`));
-    return Array.from({ length: 18 }).map(() => ({
+    return Array.from({ length: 12 }).map(() => ({
       angle: -Math.PI / 2 + (rng() - 0.5) * Math.PI * 1.7,
       distance: 90 + rng() * 230,
       size: 4 + rng() * 8,
@@ -1462,7 +1448,7 @@ function PackBurst({ accent, still }: { accent: string; still: boolean }) {
 function SummaryConfetti({ seed, color }: { seed: string; color: string }) {
   const pieces = useMemo(() => {
     const rng = seededRandom(hashString(`${seed}-summary`));
-    return Array.from({ length: 26 }).map(() => ({
+    return Array.from({ length: 18 }).map(() => ({
       left: rng() * 100,
       delay: rng() * 0.7,
       duration: 2.4 + rng() * 1.6,
@@ -1785,7 +1771,7 @@ function RevealBackdrop({
   const particles = useMemo(() => {
     if (particlesOff) return [];
     const rng = seededRandom(hashString(seed));
-    return Array.from({ length: 12 + order * 3 }).map(() => ({
+    return Array.from({ length: 8 + order * 2 }).map(() => ({
       angle: rng() * Math.PI * 2,
       distance: 100 + rng() * 260,
       size: 1 + rng() * 3,
@@ -1827,40 +1813,21 @@ function RevealBackdrop({
       <motion.div
         className="absolute h-[360px] w-[360px] rounded-full"
         style={{ background: `radial-gradient(circle, ${config.color}40 0%, transparent 62%)` }}
-        initial={{ opacity: 0.2 }}
-        animate={{ opacity: [0.25, 0.55, 0.25], scale: [0.94, 1.06, 0.94] }}
-        transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut' }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 0.4 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
       />
       {order >= 2 &&
-        [0, 1, 2].map((ring) => (
+        [0, 1].map((ring) => (
           <motion.div
             key={`ring-${ring}`}
             className="absolute rounded-full border"
             style={{ width: 220, height: 220, borderColor: config.color }}
             initial={{ scale: 0.25, opacity: 0.5 }}
             animate={{ scale: 3.4, opacity: 0 }}
-            transition={{
-              duration: 2.2 + ring * 0.2,
-              delay: 0.15 + ring * 0.35,
-              repeat: Infinity,
-              repeatDelay: 0.9,
-              ease: 'easeOut',
-            }}
+            transition={{ duration: 2.2 + ring * 0.2, delay: 0.15 + ring * 0.35, ease: 'easeOut' }}
           />
         ))}
-      {(intense || iconic) && (
-        <div
-          className="reveal-rays absolute h-[560px] w-[560px] opacity-25"
-          style={{
-            background: iconic
-              ? 'conic-gradient(from 0deg, #ff6b6b, #ffd166, #6bffb8, #6bb8ff, #c86bff, #ff6b6b)'
-              : `conic-gradient(from 0deg, ${config.color}, transparent 22%, ${config.color}, transparent 55%, ${config.color}, transparent 78%)`,
-            maskImage: 'radial-gradient(circle, transparent 25%, black 40%, black 60%, transparent 72%)',
-            WebkitMaskImage: 'radial-gradient(circle, transparent 25%, black 40%, black 60%, transparent 72%)',
-            animationDuration: iconic ? '18s' : '32s',
-          }}
-        />
-      )}
       {particles.map((p, i) => (
         <motion.span
           key={i}
@@ -1877,7 +1844,7 @@ function RevealBackdrop({
             y: Math.sin(p.angle) * p.distance,
             opacity: [0, 0.95, 0],
           }}
-          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, repeatDelay: 0.9, ease: 'easeOut' }}
+          transition={{ duration: p.duration, delay: p.delay, ease: 'easeOut' }}
         />
       ))}
       {iconic && (
@@ -1888,7 +1855,7 @@ function RevealBackdrop({
               'linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.18) 45%, rgba(255,255,255,0.05) 52%, transparent 62%)',
           }}
           animate={{ x: ['-60%', '60%'] }}
-          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+          transition={{ duration: 3.2, repeat: 1, ease: 'easeInOut' }}
         />
       )}
       {mythic && !flashOff && (
@@ -2108,7 +2075,7 @@ function BigPullCelebration({
   const rarity = RARITIES[card.rarity];
   const palette = useMemo(() => {
     const rng = seededRandom(hashString(`${card.id}-burst`));
-    return Array.from({ length: 30 }).map(() => {
+    return Array.from({ length: 18 }).map(() => {
       const angle = rng() * Math.PI * 2;
       const distance = 110 + rng() * 240;
       return {

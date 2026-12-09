@@ -6,7 +6,7 @@ import {
   type Transition,
   type Variants,
 } from 'framer-motion';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { usePrefs } from '../hooks/prefs';
 
 /* ==========================================================================
@@ -313,14 +313,24 @@ export function AnimatedNumber({
   duration?: number;
 }) {
   const reduce = useReducedMotion();
-  const [display, setDisplay] = useState(() => (Number.isFinite(value) ? 0 : value));
-  const current = useRef(0);
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const current = useRef(Number.isFinite(value) ? 0 : value);
+  // Keep the formatter out of the effect deps: callers pass a fresh arrow on
+  // every render, and restarting the count-up on each parent render was both
+  // wrong and costly.
+  const formatRef = useRef(format);
+  formatRef.current = format;
 
   useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const write = (next: number) => {
+      node.textContent = formatRef.current(next);
+    };
     const from = current.current;
     if (reduce || !Number.isFinite(value) || !Number.isFinite(from)) {
       current.current = value;
-      setDisplay(value);
+      write(value);
       return;
     }
     const started = performance.now();
@@ -331,7 +341,7 @@ export function AnimatedNumber({
       const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
       const next = from + (value - from) * eased;
       current.current = next;
-      setDisplay(next);
+      write(next);
       if (progress < 1) frame = requestAnimationFrame(tick);
       else current.current = value;
     };
@@ -339,7 +349,11 @@ export function AnimatedNumber({
     return () => cancelAnimationFrame(frame);
   }, [value, reduce, duration]);
 
-  return <span className={className}>{format(display)}</span>;
+  return (
+    <span className={className} ref={ref}>
+      {format(current.current)}
+    </span>
+  );
 }
 
 /** A tiny HUD tick used next to live values (prices, countdowns). */

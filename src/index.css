@@ -1214,6 +1214,20 @@
   animation-play-state: paused !important;
 }
 
+/* The booster ceremony runs its own beats: idle foil sweeps, card sheens and
+   ambient spins stay paused inside it. Every frame then goes to the pull and
+   the reveal instead of background shimmer, which is what froze slow phones. */
+.ceremony .pack-holo,
+.ceremony .pack-foil,
+.ceremony .pack-sweep::after,
+.ceremony .pack-aura,
+.ceremony .card-sheen::after,
+.ceremony .card-shine,
+.ceremony .card-speedlines,
+.ceremony .card-sparks .card-spark {
+  animation-play-state: paused !important;
+}
+
 /* Classes kept for markup compatibility. `content-visibility: auto` used a fixed
    placeholder height that did not match the cards, so fast scrolling showed
    empty (black) bands and then jumped when the real height rendered. */
