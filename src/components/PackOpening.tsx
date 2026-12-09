@@ -621,6 +621,8 @@ export function PackOpening({
     } catch {
       /* pointer capture is a nicety */
     }
+    // Keep the strip with the finger even when it leaves the pack.
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     const rect = e.currentTarget.getBoundingClientRect();
     tearDragRef.current = { startX: e.clientX, width: Math.max(80, rect.width * 0.72), moved: false };
     lastTickRef.current = 0;
@@ -995,6 +997,34 @@ export function PackOpening({
                       className="pointer-events-none absolute right-[4%] top-[7%] z-[33] h-[44px] w-px origin-top bg-white/30"
                       style={{ rotate: -24, opacity: creaseOpacity, scaleY: creaseSpread }}
                     />
+                    {/* The whole wrapper is a handle: tap it to open, or pull it
+                        to the right to run the strip. The top strip stays on top
+                        for a precise grab. */}
+                    <div
+                      className="absolute inset-x-0 bottom-0 top-[13%] z-40 touch-pan-y select-none"
+                      role="button"
+                      tabIndex={canOpen ? 0 : -1}
+                      aria-label="Ouvrir le booster : appuyer ou glisser vers la droite"
+                      aria-disabled={!canOpen}
+                      onPointerDown={onTearDown}
+                      onPointerMove={onTearMove}
+                      onPointerUp={onTearUp}
+                      onPointerCancel={resetTear}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          tearToOpen();
+                        }
+                      }}
+                    />
+                    {canOpen && !tearing && !sealBroken && (
+                      <motion.span
+                        className="pointer-events-none absolute bottom-[5%] left-1/2 z-[41] -translate-x-1/2 rounded-full border border-white/15 bg-black/65 px-3 py-1.5 font-mono text-[8px] font-semibold uppercase tracking-[0.16em] text-white/85 shadow-[0_6px_18px_rgba(0,0,0,0.5)]"
+                        style={{ opacity: hintFade }}
+                      >
+                        Appuie pour ouvrir
+                      </motion.span>
+                    )}
                     <div
                       className="absolute inset-x-[1.5%] top-[1%] z-50 h-[13%] touch-none select-none"
                       onPointerDown={onTearDown}
@@ -1315,8 +1345,8 @@ export function PackOpening({
                   ? sealBroken
                     ? 'Le sceau a lâché…'
                     : batchSize > 1
-                      ? `Glisse la bande du haut : passé la moitié, les ${batchSize} boosters s’ouvrent seuls`
-                      : 'Glisse la bande du haut : passé la moitié, le booster s’ouvre tout seul'
+                      ? `Appuie sur le booster ou glisse sa bande : passé la moitié, les ${batchSize} boosters s’ouvrent seuls`
+                      : 'Appuie sur le booster ou glisse sa bande : passé la moitié, il s’ouvre tout seul'
                   : price > 0
                     ? 'Crédits insuffisants pour ce lot'
                     : batchSize > 1 && state.packs.available > 0
@@ -1335,7 +1365,7 @@ export function PackOpening({
                   >
                     <ArrowRight className="h-4 w-4" style={{ color: pack.accent }} />
                   </motion.span>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.16em]">Glisser pour ouvrir</span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.16em]">Ouvrir le booster</span>
                 </button>
               )}
               <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">

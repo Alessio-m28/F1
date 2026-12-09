@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.13.1';
+export const APP_VERSION = '2.14.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.14.0',
+    date: '2026-12-09',
+    title: 'Ouvre le booster d’un geste',
+    summary:
+      'Tout le booster est maintenant une poignée : un appui l’ouvre, un glissement tire la bande.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Appuie n’importe où sur le booster pour l’ouvrir, ou glisse-le vers la droite pour tirer la bande.',
+          'Un repère « Appuie pour ouvrir » montre le geste sur le booster.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'La bande reste sous le doigt même si le doigt quitte le booster pendant le geste.',
+          'Le bouton sous le booster s’appelle maintenant « Ouvrir le booster ».',
+        ],
+      },
+    ],
+  },
   {
     version: '2.13.1',
     date: '2026-12-09',
