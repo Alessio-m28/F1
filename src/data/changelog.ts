@@ -14,9 +14,38 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.6.2';
+export const APP_VERSION = '2.6.3';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.6.3',
+    date: '2026-12-09',
+    title: 'Le suspense aux légendaires',
+    summary:
+      'Les cartes courantes se retournent tout de suite. Le petit temps de suspense est réservé aux Légendaires et plus, et il dure moins longtemps.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Le suspense ne se joue plus que sur Légendaire, Mythique et Iconique : 170 à 220 ms au lieu de 240 à 300 ms.',
+          'Les autres cartes se retournent dès l’appui, sans attente : une ouverture de cinq cartes va plus vite.',
+          'Le retournement des cartes courantes est plus vif, et un reflet rapide balaie les cartes Épiques et plus.',
+        ],
+      },
+      {
+        kind: 'new',
+        items: [
+          'Le booster tressaute à chaque carte qui sort : les cartes semblent vraiment lancées hors de l’emballage.',
+        ],
+      },
+      {
+        kind: 'fixed',
+        items: [
+          'La bande du haut ne redessine plus son pli qu’une fois par image, même quand le doigt glisse très vite : moins de travail pendant la traction.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.6.2',
     date: '2026-12-09',

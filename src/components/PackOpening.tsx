@@ -325,9 +325,12 @@ export function PackOpening({
   }, []);
 
   // Redraw the ribbon on every change of the pull. Direct attribute writes keep
-  // the bend smooth without a React render on each frame.
+  // the bend smooth without a React render, and one requestAnimationFrame caps
+  // the work at one redraw per image, even when the finger sends events faster.
   useEffect(() => {
-    const sync = (pull: number) => {
+    let frame = 0;
+    let latest = tearProgress.get();
+    const draw = (pull: number) => {
       const p = Math.min(1, Math.max(0, pull));
       const band = stripBand(p);
       stripBandRef.current?.setAttribute('d', band);
@@ -345,8 +348,20 @@ export function PackOpening({
         node?.setAttribute('transform', stripTransform(STRIP_W * (0.44 + i * 0.06), p));
       });
     };
-    sync(tearProgress.get());
-    return tearProgress.on('change', sync);
+    const sync = (pull: number) => {
+      latest = pull;
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        draw(latest);
+      });
+    };
+    draw(latest);
+    const stop = tearProgress.on('change', sync);
+    return () => {
+      stop();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [tearProgress]);
 
   useEffect(() => {
@@ -579,11 +594,17 @@ export function PackOpening({
       landCard(active);
       return;
     }
-    setCharging(true);
     const order = RARITIES[active.rarity].order;
+    // Suspense is kept for the rare pulls only, and it is short: a long wait on
+    // every common card was slowing the whole opening down.
+    if (order < 4) {
+      landCard(active);
+      return;
+    }
+    setCharging(true);
     playCharge(order);
-    vibrate(order >= 4 ? [8, 30, 10] : 8);
-    timers.current.push(window.setTimeout(() => landCard(active), 120 + order * 30));
+    vibrate([10, 26, 14]);
+    timers.current.push(window.setTimeout(() => landCard(active), order >= 5 ? 220 : 170));
   };
 
   /** Skips the rest of the turn-overs and jumps straight to the full summary. */
@@ -1307,17 +1328,19 @@ export function PackOpening({
                           }
                           transition={
                             charging
-                              ? { duration: 0.32, ease: 'easeInOut' }
-                              : { type: 'spring', stiffness: 92, damping: 15, mass: 1.05 }
+                              ? { duration: 0.2, ease: 'easeInOut' }
+                              : activeOrder >= 4
+                                ? { type: 'spring', stiffness: 92, damping: 15, mass: 1.05 }
+                                : { type: 'spring', stiffness: 150, damping: 19, mass: 0.9 }
                           }
                         >
-                          {charging && !still && (
+                                                        {charging && !still && (
                             <motion.span
                               className="pointer-events-none absolute -inset-3 rounded-[20px] border-2"
                               style={{ borderColor: chargeGlow, boxShadow: `0 0 32px ${chargeGlow}` }}
                               initial={{ opacity: 0, scale: 0.92 }}
                               animate={{ opacity: [0, 0.95, 0.3], scale: [0.92, 1.04, 1.12] }}
-                              transition={{ duration: 0.42, ease: 'easeOut' }}
+                              transition={{ duration: 0.34, ease: 'easeOut' }}
                             />
                           )}
                           <div
@@ -1340,6 +1363,20 @@ export function PackOpening({
                             aria-hidden={!flipped}
                           >
                             <CardVisual card={active} size="md" price={priceOf(active, ctx)} />
+                            {/* one quick shine across the face on the rarer pulls */}
+                            {flipped && activeOrder >= 3 && !flashOff && (
+                              <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]" aria-hidden>
+                                <motion.span
+                                  className="absolute inset-y-0 -left-[45%] w-[55%] skew-x-[-14deg]"
+                                  style={{
+                                    background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.32), transparent)',
+                                  }}
+                                  initial={{ x: 0 }}
+                                  animate={{ x: '340%' }}
+                                  transition={{ duration: 0.6, delay: 0.08, ease: 'easeOut' }}
+                                />
+                              </span>
+                            )}
                           </div>
                         </motion.div>
                       </div>
@@ -2086,6 +2123,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
   const step = count > 1 ? Math.min(56, 208 / (count - 1)) : 0;
   const center = (count - 1) / 2;
   const [landed, setLanded] = useState(still ? count : 0);
+  const packKick = useAnimationControls();
 
   useEffect(() => {
     if (still) {
@@ -2100,6 +2138,21 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
     );
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [dealt, still]);
+
+  // The pack flinches each time a card leaves it, just before the card lands.
+  useEffect(() => {
+    if (still) return;
+    const ids = dealt.map((_, i) =>
+      window.setTimeout(() => {
+        void packKick.start({
+          rotate: [0, -3.2, 1.4, 0],
+          y: [0, 4, -1, 0],
+          transition: { duration: 0.26, ease: 'easeOut' },
+        });
+      }, 90 + i * DEAL_CADENCE + DEAL_FLIGHT * 620),
+    );
+    return () => ids.forEach((id) => window.clearTimeout(id));
+  }, [dealt, still, packKick]);
 
   return (
     <motion.div
@@ -2122,11 +2175,12 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
 
       {/* the pack waits at the bottom and hands its cards upwards */}
       <div className="absolute bottom-9 left-1/2 w-[150px] -translate-x-1/2">
-        <motion.div
-          initial={still ? undefined : { opacity: 0, y: 26, scale: 0.94 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 190, damping: 24 }}
-        >
+        <motion.div animate={packKick} initial={false} style={{ transformOrigin: '50% 92%' }}>
+          <motion.div
+            initial={still ? undefined : { opacity: 0, y: 26, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 190, damping: 24 }}
+          >
           <motion.div
             animate={still ? undefined : { rotate: [-1.6, 1.6, -1.6], y: [0, -3, 0] }}
             transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
@@ -2143,6 +2197,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
                 transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
               />
             </div>
+            </motion.div>
           </motion.div>
         </motion.div>
       </div>
