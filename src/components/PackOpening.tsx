@@ -224,6 +224,18 @@ export function PackOpening({
   const [index, setIndex] = useState(0);
   const [statsOpen, setStatsOpen] = useState(false);
   const [flipped, setFlipped] = useState(false);
+  // The card face appears first; its glow, particles and shine mount one beat
+  // later so the flip itself never shares a frame with a layer explosion.
+  const [revealFx, setRevealFx] = useState(false);
+
+  useEffect(() => {
+    if (!flipped) {
+      setRevealFx(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setRevealFx(true), 220);
+    return () => window.clearTimeout(timer);
+  }, [flipped, index]);
   const [charging, setCharging] = useState(false);
   const [tearing, setTearing] = useState(false);
   const [sealBroken, setSealBroken] = useState(false);
@@ -667,12 +679,14 @@ export function PackOpening({
       const mag = order >= 4 ? 1 : 0.45;
       timers.current.push(
         window.setTimeout(() => {
+          // Wait for the card to land: shaking the stage while the 3D face is
+          // still turning made the face flicker to black on some phones.
           void screenShake.start({
             x: [0, -10 * mag, 9 * mag, -7 * mag, 4 * mag, -2 * mag, 0],
             y: [0, 5 * mag, -4 * mag, 3 * mag, -2 * mag, 1 * mag, 0],
             transition: { duration: 0.52, ease: [0.36, 0.07, 0.19, 0.97] },
           });
-        }, 190),
+        }, order >= 4 ? 460 : 240),
       );
     }
   };
@@ -712,6 +726,7 @@ export function PackOpening({
     clearTimers();
     setStatsOpen(false);
     setFlipped(false);
+    setRevealFx(false);
     setCharging(false);
     setPhase('summary');
   };
@@ -729,6 +744,7 @@ export function PackOpening({
     } else {
       setStatsOpen(false);
       setFlipped(false);
+      setRevealFx(false);
       setCharging(false);
       setIndex(index + 1);
     }
@@ -738,6 +754,7 @@ export function PackOpening({
     if (target < 0 || target === index) return;
     setStatsOpen(false);
     setFlipped(false);
+    setRevealFx(false);
     setCharging(false);
     setIndex(target);
   };
@@ -1538,7 +1555,7 @@ export function PackOpening({
                             );
                           })}
 
-                        {flipped && (
+                        {flipped && revealFx && (
                           <RevealBackdrop
                             rarity={active.rarity}
                             seed={active.id}
@@ -1547,7 +1564,7 @@ export function PackOpening({
                             still={still}
                           />
                         )}
-                        {flipped && isBigPull(active) && !still && (
+                        {flipped && revealFx && isBigPull(active) && !still && (
                           <BigPullCelebration card={active} particlesOff={particlesOff} flashOff={flashOff} />
                         )}
 
@@ -1607,7 +1624,13 @@ export function PackOpening({
                           )}
                           <div
                             className="absolute inset-0"
-                            style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as React.CSSProperties}
+                            style={
+                              {
+                                backfaceVisibility: 'hidden',
+                                WebkitBackfaceVisibility: 'hidden',
+                                willChange: 'transform',
+                              } as React.CSSProperties
+                            }
                             aria-hidden={flipped}
                           >
                             <CardBack accent={pack.accent} />
@@ -1619,37 +1642,40 @@ export function PackOpening({
                               {
                                 backfaceVisibility: 'hidden',
                                 WebkitBackfaceVisibility: 'hidden',
-                                transform: 'rotateY(180deg)',
+                                // Lift the face 0.2px off the back plane: two
+                                // coplanar faces z-fight and flash black.
+                                transform: 'rotateY(180deg) translateZ(0.2px)',
+                                willChange: 'transform',
                               } as React.CSSProperties
                             }
                             aria-hidden={!flipped}
                           >
-                            <CardVisual card={active} size="md" price={priceOf(active, ctx)} />
-                            {/* the light of the room travels over the face */}
-                            {flipped && (
-                              <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]" aria-hidden>
-                                <motion.span
-                                  className="pointer-events-none absolute left-1/2 top-1/2 -ml-[150px] -mt-[150px] h-[300px] w-[300px] rounded-full"
-                                  style={{
-                                    background: 'radial-gradient(circle, rgba(255,255,255,0.20), transparent 62%)',
-                                    x: cardGlareX,
-                                    y: cardGlareY,
-                                    opacity: 0.65,
-                                  }}
-                                />
-                              </span>
-                            )}
-                            {/* one quick shine across the face on the rarer pulls */}
-                            {flipped && activeOrder >= 3 && !flashOff && (
+                            <CardVisual card={active} size="md" price={priceOf(active, ctx)} interactive={false} />
+                            {/* Both light layers stay mounted and invisible: mounting
+                                them at the flip added new layers to the face while
+                                it was turning, which flashed black on slow GPUs. */}
+                            <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]" aria-hidden>
+                              <motion.span
+                                className="pointer-events-none absolute left-1/2 top-1/2 -ml-[150px] -mt-[150px] h-[300px] w-[300px] rounded-full"
+                                style={{
+                                  background: 'radial-gradient(circle, rgba(255,255,255,0.20), transparent 62%)',
+                                  x: cardGlareX,
+                                  y: cardGlareY,
+                                }}
+                                animate={{ opacity: flipped ? 0.65 : 0 }}
+                                transition={{ duration: 0.3, ease: 'easeOut' }}
+                              />
+                            </span>
+                            {activeOrder >= 3 && !flashOff && (
                               <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]" aria-hidden>
                                 <motion.span
                                   className="absolute inset-y-0 -left-[45%] w-[55%] skew-x-[-14deg]"
                                   style={{
                                     background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.32), transparent)',
                                   }}
-                                  initial={{ x: 0 }}
-                                  animate={{ x: '340%' }}
-                                  transition={{ duration: 0.6, delay: 0.08, ease: 'easeOut' }}
+                                  initial={{ x: 0, opacity: 0 }}
+                                  animate={flipped ? { x: '340%', opacity: 1 } : { x: 0, opacity: 0 }}
+                                  transition={{ duration: 0.6, delay: flipped ? 0.12 : 0, ease: 'easeOut' }}
                                 />
                               </span>
                             )}

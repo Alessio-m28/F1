@@ -14,9 +14,33 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.7.1';
+export const APP_VERSION = '2.7.2';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.7.2',
+    date: '2026-12-09',
+    title: 'Le retournement net',
+    summary:
+      'La carte ne clignote plus vers un écran noir pendant le retournement : les deux faces sont séparées et les effets lourds attendent que la carte soit posée.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'La face de la carte est légèrement décollée du dos : plus de bagarre entre les deux faces pendant la rotation.',
+          'La lumière et le reflet de la face sont chargés avant le retournement au lieu d’apparaître au milieu.',
+          'La secousse d’écran attend que la carte soit posée, au lieu de secouer la scène pendant la rotation 3D.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Les particules et le halo de rareté démarrent 220 ms après le retournement.',
+          'La carte révélée ne cumule plus deux inclinaisons 3D différentes.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.7.1',
     date: '2026-12-09',
