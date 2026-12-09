@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.17.0';
+export const APP_VERSION = '2.17.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.17.1',
+    date: '2026-12-09',
+    title: 'Des succès atteignables et mieux classés',
+    summary:
+      'Les deux objectifs meme sans source d’acquisition sont remplacés ; les cartes obtenues et les gains sont classés au bon endroit.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'Les succès des 50 et 100 memes, sans source d’acquisition, sont remplacés par 200 pilotes et 50 circuits.',
+          'Les cartes obtenues comptent maintenant dans Collection, et les gains totaux dans Portefeuille.',
+          'La valeur catalogue des tirages à 50 000 et 100 000 F1C est maintenant précisée.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Les primes des paliers élevés (unique, boosters, échanges, âge) augmentent avec la difficulté.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.17.0',
     date: '2026-12-09',

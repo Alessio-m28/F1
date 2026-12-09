@@ -59,7 +59,6 @@ export interface AchievementContext {
   listings: number;
   activeAuctions: number;
   activeTrades: number;
-  marketTrades: number;
   classicPacks: number;
   ultraPacks: number;
   bestPullValue: number;
@@ -190,7 +189,6 @@ function derive(state: GameState): AchievementContext {
     listings: state.listings.filter((l) => l.origin === 'player').length,
     activeAuctions: state.auctions.filter((a) => a.origin === 'player' && !a.settled).length,
     activeTrades: state.trades.filter((t) => t.status === 'proposed').length,
-    marketTrades: state.marketTrades.length,
     classicPacks: state.stats.classicPacks,
     ultraPacks: state.stats.ultraPacks,
     bestPullValue: bestPull?.baseValue ?? 0,
@@ -385,8 +383,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   D('value-100k', 'collection', 100000, 'Collection à 100 000', 'La collection atteint 100 000 F1C de valeur catalogue.', (c) => c.collectionValue),
   D('value-500k', 'collection', 500000, 'Collection à 500 000', 'La collection atteint 500 000 F1C de valeur catalogue.', (c) => c.collectionValue),
   D('value-1m', 'collection', 1000000, 'Collection millionnaire', 'La collection atteint 1 000 000 F1C de valeur catalogue.', (c) => c.collectionValue),
-  D('meme-50', 'collection', 50, 'Mèmes en série', '50 cartes meme différentes.', (c) => c.memes),
-  D('meme-100', 'collection', 100, 'Mème master', '100 cartes meme différentes.', (c) => c.memes),
+  D('drivers-200', 'collection', 200, 'Deux cents pilotes', '200 pilotes différents possédés.', (c) => c.drivers),
+  D('circuits-50', 'collection', 50, 'Cinquante circuits', '50 circuits différents possédés.', (c) => c.circuits),
 
   /* ------------------------------------------------------- grail cards */
   D('grail-fangio', 'collection', 1, 'Fangio dans le garage', 'Posséder une carte de Juan Manuel Fangio.', (c) => c.tags['Juan Manuel Fangio'] ?? 0),
@@ -421,11 +419,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   D('ultra-5', 'boosters', 5, 'Cinq ULTRA', '5 boosters ULTRA ouverts.', (c) => c.ultraPacks),
   D('ultra-10', 'boosters', 10, 'Dix ULTRA', '10 boosters ULTRA ouverts.', (c) => c.ultraPacks),
   D('ultra-25', 'boosters', 25, 'Vingt-cinq ULTRA', '25 boosters ULTRA ouverts.', (c) => c.ultraPacks),
-  D('cards-obtained-500', 'boosters', 500, 'Cinq cents cartes tirées', '500 cartes obtenues depuis le début.', (_, s) => s.stats.cardsObtained),
-  D('cards-obtained-1000', 'boosters', 1000, 'Mille cartes tirées', '1 000 cartes obtenues depuis le début.', (_, s) => s.stats.cardsObtained),
-  D('cards-obtained-2500', 'boosters', 2500, 'Deux mille cinq cents cartes', '2 500 cartes obtenues depuis le début.', (_, s) => s.stats.cardsObtained),
-  D('best-value-50k', 'boosters', 50000, 'Tirage à 50 000', 'Sortir une carte valant au moins 50 000 F1C.', (c) => c.bestPullValue),
-  D('best-value-100k', 'boosters', 100000, 'Tirage à 100 000', 'Sortir une carte valant au moins 100 000 F1C.', (c) => c.bestPullValue),
+  D('cards-obtained-500', 'collection', 500, 'Cinq cents cartes obtenues', '500 cartes obtenues depuis le début, toutes sources confondues.', (_, s) => s.stats.cardsObtained),
+  D('cards-obtained-1000', 'collection', 1000, 'Mille cartes obtenues', '1 000 cartes obtenues depuis le début, toutes sources confondues.', (_, s) => s.stats.cardsObtained),
+  D('cards-obtained-2500', 'collection', 2500, 'Deux mille cinq cents cartes obtenues', '2 500 cartes obtenues depuis le début, toutes sources confondues.', (_, s) => s.stats.cardsObtained),
+  D('best-value-50k', 'boosters', 50000, 'Tirage à 50 000', 'Sortir une carte dont la valeur catalogue atteint 50 000 F1C.', (c) => c.bestPullValue),
+  D('best-value-100k', 'boosters', 100000, 'Tirage à 100 000', 'Sortir une carte dont la valeur catalogue atteint 100 000 F1C.', (c) => c.bestPullValue),
 
   /* ----------------------------------------------------- marché, new */
   D('purchases-100', 'market', 100, 'Cent achats', '100 cartes achetées sur le marché.', (_, s) => s.stats.purchases),
@@ -433,9 +431,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   D('sales-30', 'market', 30, 'Trente ventes', '30 cartes vendues.', (_, s) => s.stats.sales),
   D('sales-50', 'market', 50, 'Cinquante ventes', '50 cartes vendues.', (_, s) => s.stats.sales),
   D('sales-100', 'market', 100, 'Cent ventes', '100 cartes vendues.', (_, s) => s.stats.sales),
-  D('earned-250k-market', 'market', 250000, 'Deux cent cinquante mille gagnés', 'Gagner 250 000 F1C au total.', (_, s) => s.stats.creditsEarned),
-  D('earned-500k-market', 'market', 500000, 'Cinq cent mille gagnés', 'Gagner 500 000 F1C au total.', (_, s) => s.stats.creditsEarned),
-  D('earned-1m-market', 'market', 1000000, 'Un million gagné', 'Gagner 1 000 000 F1C au total.', (_, s) => s.stats.creditsEarned),
+  D('earned-250k-market', 'wallet', 250000, 'Deux cent cinquante mille gagnés', 'Gagner 250 000 F1C au total.', (_, s) => s.stats.creditsEarned),
+  D('earned-500k-market', 'wallet', 500000, 'Cinq cent mille gagnés', 'Gagner 500 000 F1C au total.', (_, s) => s.stats.creditsEarned),
+  D('earned-1m-market', 'wallet', 1000000, 'Un million gagné', 'Gagner 1 000 000 F1C au total.', (_, s) => s.stats.creditsEarned),
   D('listings-1', 'market', 1, 'En vitrine', 'Mettre une carte en vente.', (c) => c.listings),
   D('listings-5', 'market', 5, 'Cinq annonces', 'Avoir 5 annonces actives.', (c) => c.listings),
   D('listings-10', 'market', 10, 'Dix annonces', 'Avoir 10 annonces actives.', (c) => c.listings),
@@ -503,8 +501,8 @@ export function unlockedCount(state: GameState): number {
 
 /**
  * Credit value of each prime, tuned by how long the objective takes and how
- * rare the required pull is. Bigger goals always pay more than the smaller
- * step before them; the table is the single place to rebalance the economy.
+ * rare the required pull is. Within a ladder, a higher step pays more than
+ * the step before it; this table is the single place to rebalance the economy.
  */
 export const ACHIEVEMENT_REWARDS: Record<string, number> = {
   /* collection */
@@ -620,10 +618,10 @@ export const ACHIEVEMENT_REWARDS: Record<string, number> = {
   'principals-1': 600, 'principals-5': 2500, 'principals-10': 8000,
   'iconic-drivers-1': 4000, 'mythic-teams-1': 3500, 'legendary-circuits-1': 2500,
   'duplicates-100': 500, 'duplicates-500': 2000,
-  'unique-500': 9000, 'unique-600': 11000, 'unique-700': 13000, 'unique-800': 14000, 'unique-900': 15000, 'unique-1000': 16000,
+  'unique-500': 15500, 'unique-600': 17000, 'unique-700': 18500, 'unique-800': 20000, 'unique-900': 21500, 'unique-1000': 23000,
   'favorites-10': 600, 'favorites-25': 1500,
   'value-100k': 1500, 'value-500k': 4000, 'value-1m': 8000,
-  'meme-50': 1500, 'meme-100': 3000,
+  'drivers-200': 7000, 'circuits-50': 3000,
   /* grail cards */
   'grail-fangio': 1000, 'grail-clark': 1000, 'grail-senna': 1500, 'grail-schumacher': 1500, 'grail-prost': 1000,
   'grail-lauda': 1000, 'grail-stewart': 1000, 'grail-hamilton': 1500, 'grail-verstappen': 1500, 'grail-ascari': 1000,
@@ -631,25 +629,25 @@ export const ACHIEVEMENT_REWARDS: Record<string, number> = {
   'ferrari-5': 800, 'mclaren-5': 800, 'williams-5': 800, 'lotus-5': 800, 'redbull-5': 800, 'mercedes-5': 800,
   'gb-10': 1200, 'it-10': 1200, 'decade-1980-5': 1000, 'decade-1990-5': 1000,
   /* boosters */
-  'packs-300': 6000, 'classic-10': 600, 'classic-50': 2000, 'classic-100': 3500,
+  'packs-300': 9000, 'classic-10': 600, 'classic-50': 2000, 'classic-100': 3500,
   'ultra-1': 1000, 'ultra-5': 2500, 'ultra-10': 4000, 'ultra-25': 8000,
   'cards-obtained-500': 1500, 'cards-obtained-1000': 2500, 'cards-obtained-2500': 5000,
   'best-value-50k': 4000, 'best-value-100k': 8000,
   /* market */
   'purchases-100': 5000, 'purchases-200': 9000, 'sales-30': 1500, 'sales-50': 2500, 'sales-100': 4500,
-  'earned-250k-market': 6000, 'earned-500k-market': 9000, 'earned-1m-market': 14000,
+  'earned-250k-market': 9000, 'earned-500k-market': 12000, 'earned-1m-market': 17000,
   'listings-1': 400, 'listings-5': 1000, 'listings-10': 1800, 'watched-10': 600, 'watched-25': 1200,
   /* auctions */
   'auctions-created-25': 2500, 'auctions-created-50': 4500, 'auctions-won-25': 3500, 'auctions-won-50': 6000,
   'bids-100': 2500, 'bids-200': 4500, 'active-auctions-1': 300, 'active-auctions-5': 900,
   /* trading */
-  'trades-50': 6000, 'trades-100': 10000, 'proposals-100': 3000, 'proposals-200': 5000, 'active-trades-1': 300,
+  'trades-50': 8000, 'trades-100': 12000, 'proposals-100': 3000, 'proposals-200': 5000, 'active-trades-1': 300,
   /* social */
   'friends-50': 5000, 'real-friends-3': 900, 'real-friends-5': 1500, 'real-friends-10': 3000, 'gifts-1': 600, 'gifts-5': 2000,
   /* wallet */
   'wallet-500k': 8000, 'wallet-1m': 14000, 'spent-100k': 1800, 'spent-500k': 6000,
   /* explorer */
-  'age-60': 1500, 'age-90': 2000, 'age-180': 3500, 'age-365': 6000, 'activity-10': 500, 'activity-50': 1500, 'achievements-50': 3000,
+  'age-60': 2800, 'age-90': 3200, 'age-180': 4500, 'age-365': 7000, 'activity-10': 500, 'activity-50': 1500, 'achievements-50': 3000,
 };
 
 export function achievementReward(def: AchievementDef): number {
