@@ -684,63 +684,13 @@
   animation: card-idle-sheen 7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-/* holographic layers react to --mx / --my, which follow the pointer */
-.card-holo {
-  overflow: hidden;
-  mix-blend-mode: color-dodge;
-  opacity: calc(0.09 * var(--fx-strength, 1));
-}
-.card-holo::before {
-  content: '';
-  position: absolute;
-  inset: -55%;
-  background: conic-gradient(
-    from 0deg,
-    rgba(255, 82, 82, 0.9),
-    rgba(255, 210, 94, 0.85),
-    rgba(100, 255, 190, 0.8),
-    rgba(95, 165, 255, 0.9),
-    rgba(200, 105, 255, 0.9),
-    rgba(255, 82, 82, 0.9)
-  );
-  animation: card-holo-turn 16s linear infinite;
-  filter: blur(12px) saturate(150%);
-}
-.card-prism {
-  background-image:
-    radial-gradient(70% 70% at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.26), transparent 68%),
-    repeating-linear-gradient(
-      112deg,
-      transparent 0 7px,
-      rgba(255, 105, 180, 0.24) 7px 10px,
-      rgba(255, 214, 92, 0.24) 10px 13px,
-      rgba(92, 255, 184, 0.22) 13px 16px,
-      rgba(92, 168, 255, 0.24) 16px 19px,
-      rgba(200, 105, 255, 0.24) 19px 22px,
-      transparent 22px 30px
-    );
-  background-position: center, var(--mx, 50%) var(--my, 50%);
-  background-size: 100% 100%, 100% 100%;
-  mix-blend-mode: soft-light;
-  opacity: calc(0.38 * var(--fx-strength, 1));
-}
-.card-rarity-rare .card-prism {
-  opacity: calc(0.2 * var(--fx-strength, 1));
-}
-.card-rarity-epic .card-prism {
-  opacity: calc(0.28 * var(--fx-strength, 1));
-}
-.card-rarity-legendary .card-holo {
-  opacity: calc(0.11 * var(--fx-strength, 1));
-  filter: sepia(0.55) saturate(1.7) hue-rotate(-18deg);
-}
-.card-rarity-mythic .card-holo {
-  opacity: calc(0.13 * var(--fx-strength, 1));
-  filter: saturate(1.8) hue-rotate(-42deg);
-}
-.card-rarity-iconic .card-holo {
-  opacity: calc(0.17 * var(--fx-strength, 1));
-  filter: saturate(1.9);
+/* rarity filter: a 90%-transparent wash of the rarity colour, no rainbow foil */
+.card-tint {
+  background: var(--rarity);
+  mix-blend-mode: screen;
+  /* 90% transparent by default; the display setting can soften it further */
+  opacity: calc(0.1 * var(--fx-strength, 1));
+  pointer-events: none;
 }
 .card-satin {
   background: linear-gradient(
@@ -782,7 +732,7 @@
 }
 .card-rarity-iconic .card-energy-ring {
   animation-duration: 3.6s;
-  filter: drop-shadow(0 0 5px #9ad8ff) drop-shadow(0 0 9px #e2a4ff);
+  filter: drop-shadow(0 0 5px var(--rarity));
 }
 .card-rays {
   background: repeating-conic-gradient(
@@ -830,8 +780,6 @@
 /* Thumbnails (grids, lists, summaries) keep the foil look but stop every
    continuous animation: dozens of blurred, masked, blended layers spinning at
    once are what made scrolling and opening big batches stutter on phones. */
-.card-static .card-holo::before,
-.card-static .card-holo::after,
 .card-static .card-satin,
 .card-static .card-energy-ring,
 .card-static .card-rays,
@@ -842,8 +790,6 @@
 .card-static .card-spark {
   animation: none !important;
 }
-.card-static .card-holo,
-.card-static .card-prism,
 .card-static .card-satin,
 .card-static .card-rays,
 .card-static .card-light-column,
@@ -852,10 +798,6 @@
   /* Blending forces the whole grid through a slow compositing path while
      scrolling; the static gradients keep enough depth on their own. */
   mix-blend-mode: normal;
-}
-.card-static .card-holo::before {
-  filter: blur(10px) saturate(130%);
-  opacity: 0.55;
 }
 
 /* floating dust: only while the card is actively inspected on pointer devices */
@@ -877,11 +819,6 @@
   animation-iteration-count: infinite;
 }
 
-@keyframes card-holo-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @keyframes card-border-flow {
   to {
     transform: rotate(360deg);
@@ -1065,7 +1002,6 @@
 }
 .reduce-motion .card-speedlines,
 .reduce-motion .card-energy-ring,
-.reduce-motion .card-holo::before,
 .reduce-motion .card-rays,
 .reduce-motion .card-light-column,
 .reduce-motion .card-cracks,
@@ -1077,9 +1013,6 @@
 }
 .reduce-motion .card-flash {
   display: none !important;
-}
-.reduce-motion .card-prism {
-  opacity: calc(0.2 * var(--fx-strength, 1));
 }
 
 /* ==========================================================================
@@ -1122,7 +1055,6 @@
 
 /* mobile: preserve the card identity, remove the costly loops */
 @media (max-width: 767px) {
-  .card-holo::before,
   .card-energy-ring,
   .card-rays,
   .card-light-column,
@@ -1141,15 +1073,6 @@
   .card-glare {
     opacity: 0.35;
     mix-blend-mode: screen;
-  }
-  .card-prism {
-    opacity: calc(0.28 * var(--fx-strength, 1));
-  }
-  .card-rarity-rare .card-prism {
-    opacity: calc(0.18 * var(--fx-strength, 1));
-  }
-  .card-rarity-iconic .card-prism {
-    opacity: calc(0.4 * var(--fx-strength, 1));
   }
   .card-visual:active .card-glare {
     opacity: 0.9;
@@ -1264,8 +1187,7 @@
 .card-visual:not(.card-feature):not(:hover) .card-light-column,
 .card-visual:not(.card-feature):not(:hover) .card-cracks,
 .card-visual:not(.card-feature):not(:hover) .card-flash,
-.card-visual:not(.card-feature):not(:hover) .card-sheen::after,
-.card-visual:not(.card-feature):not(:hover) .card-holo::before {
+.card-visual:not(.card-feature):not(:hover) .card-sheen::after {
   animation-play-state: paused;
 }
 
@@ -1432,37 +1354,6 @@ input[type='range']::-moz-range-thumb {
   opacity: 0.2;
 }
 
-/* pointer-locked rainbow over the printed holo: two conic fields crossing */
-.card-holo::after {
-  content: '';
-  position: absolute;
-  inset: -30%;
-  background: conic-gradient(
-    from calc(210deg + var(--holo-turn, 0deg)),
-    rgba(255, 92, 92, 0) 0deg,
-    rgba(255, 214, 92, 0.55) 52deg,
-    rgba(96, 255, 178, 0.5) 118deg,
-    rgba(92, 178, 255, 0.55) 190deg,
-    rgba(206, 110, 255, 0.55) 258deg,
-    rgba(255, 92, 92, 0) 330deg
-  );
-  filter: blur(9px) saturate(170%);
-  opacity: calc(0.24 * var(--fx-strength, 1));
-  mix-blend-mode: color-dodge;
-  animation: card-holo-breathe 7s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes card-holo-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.08);
-  }
-}
-
 /* depth: the artwork sits behind the frame, the shine in front of it */
 .card-inner {
   transform-style: preserve-3d;
@@ -1506,14 +1397,15 @@ input[type='range']::-moz-range-thumb {
   background: conic-gradient(
     from 0deg,
     transparent 0 12%,
-    #6bb8ff 22%,
+    var(--rarity) 22%,
     #ffffff 30%,
-    #c86bff 40%,
-    #ffd166 52%,
+    var(--rarity) 40%,
+    color-mix(in srgb, var(--rarity) 55%, transparent) 52%,
     transparent 64% 82%,
-    #6bffb8 90%,
+    var(--rarity) 90%,
     transparent 100%
   );
+  filter: drop-shadow(0 0 5px var(--rarity));
 }
 .card-rarity-mythic .card-energy-ring {
   animation-duration: 4.2s;
@@ -1692,7 +1584,6 @@ input[type='range']::-moz-range-thumb {
 @media (prefers-reduced-motion: reduce) {
   .card-aura,
   .card-shine,
-  .card-holo::after,
   .card-selected-pulse,
   .skel::after,
   .loader-track::after,
@@ -1711,7 +1602,6 @@ input[type='range']::-moz-range-thumb {
 }
 .reduce-motion .card-aura,
 .reduce-motion .card-shine,
-.reduce-motion .card-holo::after,
 .reduce-motion .skel::after,
 .reduce-motion .loader-track::after,
 .reduce-motion .moment-rays {

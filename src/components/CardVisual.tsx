@@ -129,9 +129,6 @@ function CardVisualBase({
   const mx = useMotionTemplate`${mxRaw}%`;
   const my = useMotionTemplate`${myRaw}%`;
   const glare = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.12), rgba(255,255,255,0.03) 28%, transparent 62%)`;
-  // The rainbow field turns with the card, as if the foil grain caught the light.
-  const holoTurnRaw = useTransform(springX, [-1, 1], [28, -28]);
-  const holoTurn = useMotionTemplate`${holoTurnRaw}deg`;
   // Text sits on the surface: it drifts a couple of pixels against the artwork.
   const textX = useTransform(springX, [-1, 1], [-3, 3]);
   const textY = useTransform(springY, [-1, 1], [-2, 2]);
@@ -153,7 +150,9 @@ function CardVisualBase({
     hover.set(0);
   };
 
-  const activeRing = card.rarity === 'legendary' || card.rarity === 'mythic' || card.rarity === 'iconic';
+  // Legendary, mythic and iconic carry the rarity tint instead of the old foil.
+  const tinted = card.rarity === 'legendary' || card.rarity === 'mythic' || card.rarity === 'iconic';
+  const activeRing = tinted;
   const prismatic = ['rare', 'epic', 'legendary', 'mythic', 'iconic'].includes(card.rarity);
   const sparks = useMemo(() => {
     const count = particlesOff ? 0 : Math.min(SPARK_COUNT[card.rarity] ?? 0, size === 'xs' ? 5 : 14);
@@ -203,7 +202,6 @@ function CardVisualBase({
           '--my': my,
           '--pointer-x': mx,
           '--pointer-y': my,
-          '--holo-turn': holoTurn,
           ...(cameraOff ? {} : { rotateX, rotateY, transformPerspective: 1100, y: liftY, scale: liftScale }),
         } as unknown as MotionStyle
       }
@@ -242,14 +240,10 @@ function CardVisualBase({
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,5,9,0.35)_0%,transparent_28%,transparent_52%,rgba(3,5,9,0.9)_100%)]" />
         {prismatic && <div className="card-speedlines pointer-events-none absolute inset-0 opacity-[0.08]" aria-hidden />}
 
-        {/* rarity-specific holographic matter */}
-        {prismatic && <div className="card-holo pointer-events-none absolute inset-0" aria-hidden />}
-        {prismatic && <div className="card-prism pointer-events-none absolute inset-0" aria-hidden />}
+        {/* rarity tint: 90% transparent colour filter over the artwork */}
+        {tinted && <div className="card-tint pointer-events-none absolute inset-0" aria-hidden />}
         {card.rarity === 'uncommon' && <div className="card-satin pointer-events-none absolute inset-0" aria-hidden />}
         {activeRing && <div className="card-energy-ring pointer-events-none absolute inset-0" aria-hidden />}
-        {card.rarity === 'mythic' && <div className="card-cracks pointer-events-none absolute inset-0" aria-hidden />}
-        {card.rarity === 'legendary' && <div className="card-rays pointer-events-none absolute inset-0" aria-hidden />}
-        {card.rarity === 'iconic' && <div className="card-light-column pointer-events-none absolute inset-0" aria-hidden />}
 
         {/* tactile glare follows the pointer (and lights up on press) */}
         <motion.div

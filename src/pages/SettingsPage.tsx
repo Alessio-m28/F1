@@ -164,7 +164,7 @@ export default function SettingsPage() {
             <div className="space-y-4">
               <PrefRow
                 title="Réduire les animations"
-                description="Désactive les effets holographiques animés et les particules décoratives. Recommandé si vous êtes sensible au mouvement."
+                description="Désactive les effets animés et les particules décoratives. Recommandé si vous êtes sensible au mouvement."
               >
                 <Switch checked={prefs.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} label="Réduire les animations" />
               </PrefRow>
@@ -190,7 +190,7 @@ export default function SettingsPage() {
                 <Switch checked={prefs.reduceCamera} onChange={(v) => setPrefs({ reduceCamera: v })} label="Réduire les mouvements de caméra" />
               </PrefRow>
 
-              <PrefRow title="Intensité holographique" description="Opacité de l'effet iridescent sur les raretés Mythique et Iconique.">
+              <PrefRow title="Intensité du filtre de rareté" description="Force du filtre coloré sur les raretés Légendaire, Mythique et Iconique.">
                 <div className="w-40">
                   <input
                     type="range"
@@ -200,7 +200,7 @@ export default function SettingsPage() {
                     value={prefs.holoIntensity}
                     onChange={(e) => setPrefs({ holoIntensity: Number(e.target.value) })}
                     className="w-full"
-                    aria-label="Intensité holographique"
+                    aria-label="Intensité du filtre de rareté"
                   />
                   <p className="mt-1 text-right font-mono text-[9px] text-[#6f7887]">{Math.round(prefs.holoIntensity * 100)} %</p>
                 </div>
