@@ -14,9 +14,33 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.7.0';
+export const APP_VERSION = '2.7.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.7.1',
+    date: '2026-12-09',
+    title: 'Les cartes passent entre amis',
+    summary:
+      'Un ami ajouté par identifiant peut maintenant recevoir des cartes et des crédits avec un code, sans compte ni serveur. Vous pouvez aussi recevoir les siens.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Chaque ami réel a un bouton cadeau : choisissez jusqu’à 6 cartes et des crédits, puis partagez le code F1GIFT.',
+          'Un panneau « Échange par code » reçoit les codes : aperçu de l’expéditeur, des cartes et des crédits avant de confirmer.',
+          'Un code reçu est mémorisé : la même sauvegarde ne peut pas le recevoir deux fois.',
+        ],
+      },
+      {
+        kind: 'fixed',
+        items: [
+          'Les amis ajoutés par identifiant n’avaient aucun moyen de s’envoyer des cartes : les échanges entre amis fonctionnent maintenant.',
+          'Les cartes et crédits offerts quittent la collection au moment où le code est créé, et jamais deux fois.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.7.0',
     date: '2026-12-09',

@@ -178,8 +178,8 @@ export default function TradingPage() {
           </div>
           <div>
             <p className="mb-1 flex items-center gap-1.5 font-medium text-white"><Coins className="h-3.5 w-3.5 text-[#ffcc4d]" /> Collectionneurs</p>
-            Les partenaires d'échange restent simulés localement par le jeu. Le Paddock en ligne est un salon social
-            séparé : on y discute profils et activité, mais les cartes ne s'y échangent pas encore.
+            Les partenaires de cette page sont simulés localement par le jeu. Pour envoyer des cartes à un ami réel,
+            utilisez Amis → Échange par code : le code contient les cartes et les crédits.
           </div>
         </div>
       </Panel>

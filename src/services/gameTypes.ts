@@ -197,6 +197,8 @@ export interface GameState {
   stats: PlayerStats;
   achievements: AchievementUnlock[];
   notifications: AppNotification[];
+  /** Gift code ids already received on this save, so one code works once. */
+  claimedGiftIds: string[];
   /** Cards the player follows: each new market offer sends an alert. */
   watchedCards: string[];
   /** Listing ids already announced, so a watch never repeats the same offer. */
@@ -240,6 +242,16 @@ export interface GameStoreApi {
   cancelTrade(id: string): { ok: boolean; error?: string };
   addFriend(collectorId: string): { ok: boolean; error?: string };
   addFriendByCode(code: string, name?: string): { ok: boolean; error?: string };
+  createFriendGift(input: {
+    friendCode: string;
+    cardUids: string[];
+    credits: number;
+  }): { ok: boolean; error?: string; data?: { code: string } };
+  claimFriendGift(rawCode: string): {
+    ok: boolean;
+    error?: string;
+    data?: { cards: number; credits: number; from: string };
+  };
   removeFriend(collectorId: string): { ok: boolean; error?: string };
   removeFriendLink(collectorId: string): { ok: boolean; error?: string };
   toggleFavorite(uid: string): void;

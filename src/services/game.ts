@@ -28,6 +28,7 @@ import { ACHIEVEMENT_BY_ID, achievementReward, unclaimedAchievements, withAchiev
 import { withNotifications } from './notifications';
 import { duplicateSaleGroups } from './collection';
 import { friendCode, normalizeFriendCode } from './friends';
+import { FRIEND_GIFT_MAX_CARDS, decodeFriendGift, encodeFriendGift, type FriendGift } from './giftCodes';
 import { accruePacks, consumePack, drawPack } from './packs';
 import { clearSave, loadSave, saveGame, saveGameMirror } from './storage';
 import {
@@ -73,6 +74,7 @@ const clone = (state: GameState): GameState => ({
   stats: { ...state.stats },
   achievements: [...state.achievements],
   notifications: [...state.notifications],
+  claimedGiftIds: [...state.claimedGiftIds],
   watchedCards: [...state.watchedCards],
   watchedListings: [...state.watchedListings],
   openedPacks: [...state.openedPacks],
@@ -117,6 +119,7 @@ export function createInitialState(now = Date.now()): GameState {
     stats: emptyStats(),
     achievements: [],
     notifications: [],
+    claimedGiftIds: [],
     watchedCards: [],
     watchedListings: [],
     lastVersion: APP_VERSION,
@@ -292,6 +295,13 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
     ),
   ).slice(-300);
   state.lastMarketTick = Number.isFinite(input.lastMarketTick) ? Number(input.lastMarketTick) : 0;
+  state.claimedGiftIds = Array.from(
+    new Set(
+      (Array.isArray(input.claimedGiftIds) ? input.claimedGiftIds : []).filter(
+        (id): id is string => typeof id === 'string' && id.length > 0,
+      ),
+    ),
+  ).slice(-500);
   return state;
 }
 
@@ -965,6 +975,86 @@ class GameStore {
     addActivity(next, 'friend', `${label} a rejoint votre cercle d'amis.`);
     this.commit(next);
     return { ok: true };
+  }
+
+  createFriendGift(input: { friendCode: string; cardUids: string[]; credits: number }): ActionResult<{ code: string }> {
+    const state = this.snapshot.state;
+    const targetCode = normalizeFriendCode(input.friendCode);
+    if (!targetCode) return { ok: false, error: 'Identifiant d’ami invalide.' };
+    const myCode = friendCode(state.playerId, state.createdAt);
+    if (targetCode === myCode) return { ok: false, error: 'C’est votre propre identifiant.' };
+    const uids = Array.from(new Set(input.cardUids));
+    const credits = Math.max(0, Math.round(Number(input.credits) || 0));
+    if (uids.length === 0 && credits === 0) {
+      return { ok: false, error: 'Choisissez au moins une carte ou des crédits.' };
+    }
+    if (uids.length > FRIEND_GIFT_MAX_CARDS) {
+      return { ok: false, error: `${FRIEND_GIFT_MAX_CARDS} cartes maximum par envoi.` };
+    }
+    const committed = committedCardUids(state);
+    for (const cardUid of uids) {
+      if (!state.collection.some((owned) => owned.uid === cardUid)) {
+        return { ok: false, error: 'Une carte est introuvable.' };
+      }
+      if (committed.has(cardUid)) {
+        return { ok: false, error: 'Une carte est déjà engagée dans une annonce, une enchère ou un échange.' };
+      }
+    }
+    if (Number.isFinite(state.credits) && credits > state.credits) {
+      return { ok: false, error: 'Solde F1C insuffisant.' };
+    }
+
+    const next = clone(state);
+    const cardIds: string[] = [];
+    for (const cardUid of uids) {
+      const owned = removeOwnedCard(next, cardUid);
+      if (owned) cardIds.push(owned.cardId);
+    }
+    if (Number.isFinite(next.credits)) next.credits -= credits;
+    const friend = next.friends.find((entry) => entry.code === targetCode);
+    const gift: FriendGift = {
+      v: 1,
+      id: uid('gift'),
+      from: myCode,
+      name: next.playerName,
+      cards: cardIds,
+      credits,
+      at: Date.now(),
+    };
+    addActivity(
+      next,
+      'friend',
+      `Code d’échange créé pour ${friend?.name ?? targetCode} : ${cardIds.length} carte(s) et ${formatCredits(credits)} à récupérer.`,
+      { amount: credits },
+    );
+    this.commit(next);
+    return { ok: true, data: { code: encodeFriendGift(gift) } };
+  }
+
+  claimFriendGift(rawCode: string): ActionResult<{ cards: number; credits: number; from: string }> {
+    const gift = decodeFriendGift(rawCode);
+    if (!gift) return { ok: false, error: 'Code d’échange illisible. Vérifiez qu’il est complet.' };
+    const state = this.snapshot.state;
+    if (gift.from === friendCode(state.playerId, state.createdAt)) {
+      return { ok: false, error: 'Ce code vient de votre propre sauvegarde.' };
+    }
+    if (state.claimedGiftIds.includes(gift.id)) {
+      return { ok: false, error: 'Ce code a déjà été reçu sur cette sauvegarde.' };
+    }
+    const next = clone(state);
+    for (const cardId of gift.cards) addOwnedCard(next, cardId, 'trade');
+    if (Number.isFinite(next.credits)) next.credits += gift.credits;
+    next.stats.creditsEarned += gift.credits;
+    next.claimedGiftIds.push(gift.id);
+    if (next.claimedGiftIds.length > 500) next.claimedGiftIds = next.claimedGiftIds.slice(-500);
+    addActivity(
+      next,
+      'friend',
+      `Échange reçu de ${gift.name} : ${gift.cards.length} carte(s) et ${formatCredits(gift.credits)}.`,
+      { amount: gift.credits },
+    );
+    this.commit(next);
+    return { ok: true, data: { cards: gift.cards.length, credits: gift.credits, from: gift.name } };
   }
 
   removeFriendLink(collectorId: string): ActionResult {

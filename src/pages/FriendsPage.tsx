@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, Check, Copy, Search, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Gift, PackageOpen, Search, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { CARD_BY_ID } from '../data/catalog';
 import type { CardDef } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
-import { Badge, Button, EmptyState, Modal, Panel, Segmented, btnClass, inputClass, useToast, cx } from '../components/ui';
+import { Badge, Button, EmptyState, Field, Modal, Panel, Segmented, btnClass, inputClass, useToast, cx } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePaddockContext } from '../hooks/paddockContext';
 import { buildMarketContext } from '../services/economy';
 import { gameStore } from '../services/game';
+import { FRIEND_GIFT_MAX_CARDS, decodeFriendGift, type FriendGift } from '../services/giftCodes';
+import { committedCardUids } from '../services/world';
 import type { Collectors, FriendLink } from '../services/gameTypes';
 import type { PaddockProfile } from '../services/paddock';
 import {
@@ -76,6 +79,13 @@ export default function FriendsPage() {
   const ctx = useMemo(() => buildMarketContext(state), [state]);
   const paddock = usePaddockContext();
   const myCode = useMemo(() => friendCode(state.playerId, state.createdAt), [state.playerId, state.createdAt]);
+  const committed = useMemo(() => committedCardUids(state), [state]);
+  const realFriendLinks = useMemo(() => state.friends.filter(isRealFriend), [state.friends]);
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [giftFor, setGiftFor] = useState<string | undefined>(undefined);
+  const [giftCode, setGiftCode] = useState<{ code: string; to: string } | null>(null);
+  const [receivedCode, setReceivedCode] = useState('');
+  const [claim, setClaim] = useState<{ gift: FriendGift; code: string } | null>(null);
 
   // The paddock is the only live channel in a static app: opening it here lets
   // a typed pseudo resolve to the real player behind it and keeps presence true.
@@ -231,6 +241,45 @@ export default function FriendsPage() {
 
   const realOnline = realViews.filter((view) => view.presence === 'online').length;
 
+  const openGift = (code?: string) => {
+    setGiftFor(code);
+    setGiftOpen(true);
+  };
+
+  const submitReceivedCode = (event: React.FormEvent) => {
+    event.preventDefault();
+    const gift = decodeFriendGift(receivedCode);
+    if (!gift) {
+      push({
+        tone: 'error',
+        title: 'Code illisible',
+        description: 'Collez le code F1GIFT complet, sans le modifier.',
+      });
+      return;
+    }
+    if (gift.from === myCode) {
+      push({ tone: 'error', title: 'Code personnel', description: 'Ce code vient de votre propre sauvegarde.' });
+      return;
+    }
+    setClaim({ gift, code: receivedCode });
+  };
+
+  const confirmGiftClaim = () => {
+    if (!claim) return;
+    const result = gameStore.claimFriendGift(claim.code);
+    if (!result.ok || !result.data) {
+      push({ tone: 'error', title: 'Réception impossible', description: result.error });
+    } else {
+      push({
+        tone: 'success',
+        title: 'Échange reçu',
+        description: `${result.data.cards} carte(s) et ${formatCredits(result.data.credits)} de ${result.data.from}.`,
+      });
+      setReceivedCode('');
+    }
+    setClaim(null);
+  };
+
   return (
     <div>
       <PageHeader
@@ -338,14 +387,24 @@ export default function FriendsPage() {
                         <span className="truncate text-[#565e6b]">{link.code}</span>
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => removeRealFriend(link)}
-                      className="focus-ring shrink-0 rounded-md border border-white/[0.08] p-1.5 text-[#8b93a1] transition hover:border-[#ff8b82]/40 hover:text-[#ff8b82]"
-                      aria-label={`Retirer ${name} de mes amis`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openGift(link.code)}
+                        className="focus-ring rounded-md border border-[#4ce0d2]/25 bg-[#4ce0d2]/[0.06] p-1.5 text-[#7ce9df] transition hover:border-[#4ce0d2]/50 hover:text-white"
+                        aria-label={`Envoyer un échange à ${name}`}
+                      >
+                        <Gift className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeRealFriend(link)}
+                        className="focus-ring rounded-md border border-white/[0.08] p-1.5 text-[#8b93a1] transition hover:border-[#ff8b82]/40 hover:text-[#ff8b82]"
+                        aria-label={`Retirer ${name} de mes amis`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <div className="mt-2 flex items-center gap-4 border-t border-white/[0.05] pt-2 pl-12">
                     {player ? (
@@ -373,6 +432,59 @@ export default function FriendsPage() {
             Aucun joueur réel pour l’instant. Ouvrez le paddock avec un ami, ou collez son identifiant ci-dessus.
           </p>
         )}
+      </Panel>
+
+      <Panel
+        className="mb-4"
+        title="Échange par code"
+        subtitle="Entre deux vraies sauvegardes, sans serveur"
+      >
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+            <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-white">
+              <Gift className="h-3.5 w-3.5 text-[#4ce0d2]" /> Envoyer des cartes
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              Choisissez des cartes et des crédits. Ils quittent votre collection et deviennent un code à remettre à
+              votre ami. Pour un échange, votre ami vous renvoie son propre code.
+            </p>
+            <Button
+              variant="primary"
+              className="mt-2.5 h-9"
+              onClick={() => openGift()}
+              disabled={realFriendLinks.length === 0}
+            >
+              <Gift className="h-4 w-4" /> Créer un code
+            </Button>
+            {realFriendLinks.length === 0 && (
+              <p className="mt-1.5 text-[10.5px] text-[#6f7887]">Ajoutez d’abord un identifiant F1-XXXXXX ci-dessus.</p>
+            )}
+          </div>
+
+          <form onSubmit={submitReceivedCode} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+            <label htmlFor="gift-code" className="flex items-center gap-1.5 text-[11.5px] font-medium text-white">
+              <PackageOpen className="h-3.5 w-3.5 text-[#86e79e]" /> Recevoir un code
+            </label>
+            <div className="mt-1.5 flex gap-2">
+              <input
+                id="gift-code"
+                value={receivedCode}
+                onChange={(event) => setReceivedCode(event.target.value)}
+                placeholder="F1GIFT.…"
+                className={cx(inputClass, 'h-10 min-w-0 flex-1 font-mono text-[11px]')}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <Button type="submit" variant="primary" className="h-10 shrink-0" disabled={!receivedCode.trim()}>
+                Recevoir
+              </Button>
+            </div>
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-[#6f7887]">
+              Collez ici le code reçu. Votre ami perd les cartes au moment où il crée le code ; vérifiez son nom avant
+              de confirmer.
+            </p>
+          </form>
+        </div>
       </Panel>
 
       <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -536,6 +648,28 @@ export default function FriendsPage() {
         onAdd={() => profileView && addFriend(profileView.collector)}
         onRemove={() => profileView && removeFriend(profileView.collector)}
       />
+
+      {giftOpen && (
+        <FriendGiftModal
+          initialCode={giftFor}
+          committed={committed}
+          onClose={() => setGiftOpen(false)}
+          onCreated={(code, to) => {
+            setGiftOpen(false);
+            setGiftCode({ code, to });
+          }}
+        />
+      )}
+
+      {giftCode && <FriendGiftCodeModal code={giftCode.code} to={giftCode.to} onClose={() => setGiftCode(null)} />}
+
+      {claim && (
+        <FriendGiftClaimModal
+          gift={claim.gift}
+          onClose={() => setClaim(null)}
+          onConfirm={confirmGiftClaim}
+        />
+      )}
     </div>
   );
 }
@@ -826,5 +960,231 @@ function ProfileStat({ label, value }: { label: string; value: string }) {
       <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-[#6f7887]">{label}</p>
       <p className="num mt-0.5 truncate text-[12px] text-white">{value}</p>
     </div>
+  );
+}
+
+function FriendGiftModal({
+  initialCode,
+  committed,
+  onClose,
+  onCreated,
+}: {
+  initialCode?: string;
+  committed: Set<string>;
+  onClose: () => void;
+  onCreated: (code: string, to: string) => void;
+}) {
+  const { state } = useGame();
+  const { push } = useToast();
+  const friends = state.friends.filter(isRealFriend);
+  const [code, setCode] = useState(initialCode ?? friends[0]?.code ?? '');
+  const [uids, setUids] = useState<string[]>([]);
+  const [credits, setCredits] = useState(0);
+  const available = state.collection.filter((owned) => !committed.has(owned.uid));
+  const friend = friends.find((entry) => entry.code === code);
+  const cap = Number.isFinite(state.credits) ? state.credits : Number.MAX_SAFE_INTEGER;
+  const canCreate = Boolean(friend) && (uids.length > 0 || credits > 0);
+
+  const toggle = (uid: string) => {
+    setUids((prev) => {
+      if (prev.includes(uid)) return prev.filter((value) => value !== uid);
+      if (prev.length >= FRIEND_GIFT_MAX_CARDS) return prev;
+      return [...prev, uid];
+    });
+  };
+
+  const create = () => {
+    const result = gameStore.createFriendGift({ friendCode: code, cardUids: uids, credits });
+    if (!result.ok || !result.data) {
+      push({ tone: 'error', title: 'Code impossible', description: result.error });
+      return;
+    }
+    push({ tone: 'success', title: 'Code créé', description: `À remettre à ${friend?.name ?? code}.` });
+    onCreated(result.data.code, friend?.name ?? code);
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Créer un code d’échange"
+      size="xl"
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <p className="text-[10.5px] text-[#6f7887]">Les cartes et crédits choisis sont retirés dès la création.</p>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={onClose}>
+              Annuler
+            </Button>
+            <Button variant="primary" onClick={create} disabled={!canCreate}>
+              <Gift className="h-4 w-4" /> Créer le code
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <Field label="Destinataire">
+          <select value={code} onChange={(event) => setCode(event.target.value)} className={inputClass}>
+            {friends.map((entry) => (
+              <option key={entry.code} value={entry.code}>
+                {entry.name && entry.name !== entry.code ? `${entry.name} — ${entry.code}` : entry.code ?? 'Contact'}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <div>
+          <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#ff8b82]">
+            Vos cartes · {uids.length}/{FRIEND_GIFT_MAX_CARDS}
+          </p>
+          <div className="max-h-[260px] overflow-y-auto rounded-lg border border-white/[0.06] p-1.5">
+            {available.length === 0 ? (
+              <p className="p-3 text-[11px] text-muted">Aucune carte disponible à offrir.</p>
+            ) : (
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+                {available.map((owned) => {
+                  const card = CARD_BY_ID.get(owned.cardId);
+                  if (!card) return null;
+                  const selected = uids.includes(owned.uid);
+                  return (
+                    <button
+                      key={owned.uid}
+                      type="button"
+                      onClick={() => toggle(owned.uid)}
+                      className={cx('focus-ring relative rounded-md text-left', selected && 'ring-2 ring-[#4ce0d2]')}
+                    >
+                      <CardVisual card={card} size="xs" interactive={false} dimmed={!selected} />
+                      {selected && (
+                        <span className="absolute right-1 top-1 rounded bg-[#0c6b62] p-0.5 text-white">
+                          <Check className="h-3 w-3" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          {uids.length >= FRIEND_GIFT_MAX_CARDS && (
+            <p className="mt-1.5 text-[10.5px] text-[#6f7887]">{FRIEND_GIFT_MAX_CARDS} cartes maximum par envoi.</p>
+          )}
+        </div>
+
+        <Field label="Crédits offerts" hint={`Solde : ${formatCredits(state.credits)}`}>
+          <input
+            type="number"
+            min={0}
+            max={Number.isFinite(state.credits) ? state.credits : undefined}
+            value={credits}
+            onChange={(event) =>
+              setCredits(Math.max(0, Math.min(cap, Number(event.target.value) || 0)))
+            }
+            className={inputClass}
+          />
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
+function FriendGiftCodeModal({ code, to, onClose }: { code: string; to: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* the code stays selectable in the box */
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Code d’échange prêt"
+      size="lg"
+      footer={
+        <div className="flex w-full items-center justify-between gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Fermer
+          </Button>
+          <Button variant="primary" onClick={copy}>
+            <Copy className="h-4 w-4" /> {copied ? 'Copié' : 'Copier le code'}
+          </Button>
+        </div>
+      }
+    >
+      <p className="text-[12px] leading-relaxed text-[#b9c1ce]">
+        Envoyez ce code à <span className="font-medium text-white">{to}</span>. Il contient les cartes et les crédits.
+        Votre ami le colle dans <span className="text-white">Amis → Échange par code → Recevoir</span>.
+      </p>
+      <textarea
+        readOnly
+        value={code}
+        onFocus={(event) => event.currentTarget.select()}
+        className={cx(inputClass, 'mt-3 w-full resize-none font-mono text-[10px] leading-relaxed')}
+        style={{ height: 112 }}
+      />
+      <p className="mt-2 text-[10.5px] leading-relaxed text-[#6f7887]">
+        Les cartes et crédits sont déjà retirés de votre collection. Sans ce code, ils ne peuvent pas être récupérés.
+        Chaque code ne peut être reçu qu’une fois par sauvegarde.
+      </p>
+    </Modal>
+  );
+}
+
+function FriendGiftClaimModal({
+  gift,
+  onClose,
+  onConfirm,
+}: {
+  gift: FriendGift;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const cards = gift.cards
+    .map((id) => CARD_BY_ID.get(id))
+    .filter((card): card is NonNullable<typeof card> => Boolean(card));
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Recevoir un échange"
+      size="lg"
+      footer={
+        <div className="flex w-full items-center justify-between gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button variant="primary" onClick={onConfirm}>
+            <PackageOpen className="h-4 w-4" /> Recevoir
+          </Button>
+        </div>
+      }
+    >
+      <p className="text-[12px] text-[#b9c1ce]">
+        De <span className="font-medium text-white">{gift.name}</span>{' '}
+        <span className="font-mono text-[10px] text-[#6f7887]">{gift.from}</span>
+      </p>
+      <div className="mt-3 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+        {cards.map((card, index) => (
+          <div key={`${card.id}-${index}`}>
+            <CardVisual card={card} size="xs" interactive={false} />
+          </div>
+        ))}
+      </div>
+      <p className="num mt-3 text-[13px] text-white">
+        +{formatCredits(gift.credits)}
+      </p>
+      <p className="mt-2 text-[10.5px] leading-relaxed text-[#6f7887]">
+        Vérifiez que le nom correspond bien à votre ami. La réception est immédiate et ajoute les cartes à votre
+        collection.
+      </p>
+    </Modal>
   );
 }
