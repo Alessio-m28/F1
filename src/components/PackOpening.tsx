@@ -48,7 +48,9 @@ import {
   playRaritySignature,
   playReveal,
   playRip,
+  playSealSnap,
   playTearStart,
+  playTearTick,
   setBoosterSoundOn,
 } from '../utils/audio';
 import { CardArt } from './CardArt';
@@ -86,6 +88,9 @@ const RARITY_HAPTICS: Record<string, number | number[]> = {
 const DEAL_MAX = 5;
 const DEAL_CADENCE = 135;
 const DEAL_FLIGHT = 0.5;
+
+/** Drag fraction that snaps the seal and lets the wrapper open on its own. */
+const SEAL_THRESHOLD = 0.52;
 
 const PACK_SPARKS = [
   { left: '4%', top: '22%', size: 3, delay: 0 },
@@ -146,6 +151,7 @@ export function PackOpening({
   const [flipped, setFlipped] = useState(false);
   const [charging, setCharging] = useState(false);
   const [tearing, setTearing] = useState(false);
+  const [sealBroken, setSealBroken] = useState(false);
   const [soundOn, setSoundOn] = useState(() => isBoosterSoundOn());
   const timers = useRef<number[]>([]);
   const openingRef = useRef(false);
@@ -154,8 +160,19 @@ export function PackOpening({
   const stripRotate = useTransform(tearProgress, [0, 1], [0, -7]);
   const stripOpacity = useTransform(tearProgress, [0, 0.55, 0.9, 1], [1, 1, 0.45, 0]);
   const lightLeak = useTransform(tearProgress, [0, 0.25, 0.85, 1], [0, 0.55, 1, 0.75]);
+  // The pack reacts to the pull: it tips, lifts and squashes while the strip
+  // runs out, and the gap inside it grows.
+  const packTilt = useTransform(tearProgress, [0, 1], [0, -2.6]);
+  const packLift = useTransform(tearProgress, [0, 1], [0, -14]);
+  const packSquash = useTransform(tearProgress, [0, 0.6, 1], [1, 1.03, 0.985]);
+  const stripLift = useTransform(tearProgress, [0, 1], [0, -3]);
+  const slitGrow = useTransform(tearProgress, [0, 1], [0.7, 1.15]);
+  const gripRing = useTransform(tearProgress, [0, 1], [1, 0]);
+  const gaugeWidth = useTransform(tearProgress, [0, 1], ['0%', '100%']);
+  const hintFade = useTransform(tearProgress, [0, 0.08], [1, 0]);
   const tearRef = useRef(0);
   const tearTickedRef = useRef(false);
+  const lastTickRef = useRef(0);
   const tearDragRef = useRef<{ startX: number; width: number; moved: boolean } | null>(null);
   const tearTriggeredRef = useRef(false);
   const screenShake = useAnimationControls();
@@ -234,6 +251,8 @@ export function PackOpening({
     if (!canOpen) {
       tearTriggeredRef.current = false;
       setTearing(false);
+      setSealBroken(false);
+      lastTickRef.current = 0;
       animate(tearProgress, 0, { duration: 0.2 });
       tearRef.current = 0;
       push({
@@ -249,6 +268,8 @@ export function PackOpening({
       openingRef.current = false;
       tearTriggeredRef.current = false;
       setTearing(false);
+      setSealBroken(false);
+      lastTickRef.current = 0;
       animate(tearProgress, 0, { duration: 0.2 });
       tearRef.current = 0;
       push({ tone: 'error', title: 'Ouverture impossible', description: result.error });
@@ -277,6 +298,42 @@ export function PackOpening({
     timers.current.push(window.setTimeout(() => setPhase('reveal'), duration));
   };
 
+  /**
+   * The seal gives way: sharp snap, haptic punch, the strip runs out of the
+   * pack on its own and the wrapper bursts open.
+   */
+  const breakSeal = () => {
+    if (tearTriggeredRef.current) return;
+    tearTriggeredRef.current = true;
+    ensureBoosterAudio();
+    setSealBroken(true);
+    playSealSnap();
+    playRip();
+    vibrate([0, 24, 40, 34]);
+    if (!still) {
+      void screenShake.start({
+        x: [0, -7, 6, -3, 0],
+        y: [0, 4, -3, 1, 0],
+        transition: { duration: 0.34, ease: 'easeOut' },
+      });
+    }
+    animate(tearProgress, 1, {
+      duration: still ? 0.05 : 0.42,
+      ease: [0.3, 0.02, 0.16, 1],
+    });
+    timers.current.push(
+      window.setTimeout(
+        () => {
+          tearRef.current = 1;
+          playPop();
+          start();
+        },
+        still ? 70 : 640,
+      ),
+    );
+  };
+
+  /** A tap (or the keyboard) pulls the strip halfway, then the seal snaps. */
   const tearToOpen = () => {
     if (phase !== 'pack' || tearTriggeredRef.current) return;
     if (!canOpen) {
@@ -287,34 +344,23 @@ export function PackOpening({
       });
       return;
     }
-    tearTriggeredRef.current = true;
     ensureBoosterAudio();
-    playRip();
     setTearing(true);
-    vibrate([14, 26, 34]);
-    animate(tearProgress, 1, {
-      duration: still ? 0.05 : 0.3,
-      ease: [0.22, 1, 0.36, 1],
-    });
-    timers.current.push(
-      window.setTimeout(
-        () => {
-          tearRef.current = 1;
-          playPop();
-          start();
-        },
-        still ? 70 : 330,
-      ),
-    );
+    playTearStart();
+    vibrate(10);
+    animate(tearProgress, [0, 0.4], { duration: still ? 0.05 : 0.22, ease: 'easeOut' });
+    timers.current.push(window.setTimeout(breakSeal, still ? 70 : 230));
   };
 
   const resetTear = () => {
     tearDragRef.current = null;
-    setTearing(false);
     if (tearTriggeredRef.current) return;
+    setTearing(false);
+    setSealBroken(false);
+    lastTickRef.current = 0;
     tearTickedRef.current = false;
     tearRef.current = 0;
-    animate(tearProgress, 0, { type: 'spring', stiffness: 340, damping: 32 });
+    animate(tearProgress, 0, { type: 'spring', stiffness: 380, damping: 28 });
   };
 
   const onTearDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -326,6 +372,7 @@ export function PackOpening({
       });
       return;
     }
+    if (tearTriggeredRef.current) return;
     ensureBoosterAudio();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -334,39 +381,45 @@ export function PackOpening({
     }
     const rect = e.currentTarget.getBoundingClientRect();
     tearDragRef.current = { startX: e.clientX, width: Math.max(80, rect.width * 0.72), moved: false };
+    lastTickRef.current = 0;
+    tearTickedRef.current = false;
     playTearStart();
     setTearing(true);
   };
 
   const onTearMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const drag = tearDragRef.current;
-    if (!drag) return;
+    if (!drag || tearTriggeredRef.current) return;
     const progress = Math.min(1, Math.max(0, (e.clientX - drag.startX) / drag.width));
     if (Math.abs(e.clientX - drag.startX) > 6) drag.moved = true;
     tearRef.current = progress;
     tearProgress.set(progress);
-    if (progress > 0.35) playTearStart();
-    if (progress >= 0.45 && !tearTickedRef.current) {
-      tearTickedRef.current = true;
-      vibrate(12);
+    // A crackle and a small tick every 7 % of the pull; they get sharper as
+    // the seal gets closer to breaking.
+    if (progress - lastTickRef.current >= 0.07) {
+      lastTickRef.current = progress;
+      playTearTick(progress);
+      vibrate(progress >= SEAL_THRESHOLD - 0.1 ? 8 : 5);
     }
-    if (progress < 0.4) tearTickedRef.current = false;
+    if (progress >= SEAL_THRESHOLD) breakSeal();
   };
 
   const onTearUp = () => {
     const drag = tearDragRef.current;
     if (!drag) return;
     tearDragRef.current = null;
+    if (tearTriggeredRef.current) return;
     setTearing(false);
-    // A deliberate drag opens the pack; a simple tap does too, because on a
-    // phone most people tap the strip and used to get no feedback at all.
-    if (tearRef.current >= 0.45 || !drag.moved) {
+    // A tap runs the whole ceremony; a drag that stops short springs back.
+    if (!drag.moved) {
       tearToOpen();
       return;
     }
     tearTickedRef.current = false;
+    lastTickRef.current = 0;
     tearRef.current = 0;
-    animate(tearProgress, 0, { type: 'spring', stiffness: 340, damping: 32 });
+    setSealBroken(false);
+    animate(tearProgress, 0, { type: 'spring', stiffness: 380, damping: 28 });
   };
 
   /**
@@ -535,7 +588,11 @@ export function PackOpening({
               className="relative flex w-full max-w-[290px] flex-col items-center"
               initial={still ? { opacity: 0 } : { opacity: 0, y: 58, scale: 0.86, rotateZ: -3.5 }}
               animate={still ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotateZ: 0 }}
-              exit={{ opacity: 0, scale: 0.9 }}
+              exit={
+                still
+                  ? { opacity: 0 }
+                  : { opacity: 0, scale: 1.12, rotate: -4, y: -30, filter: 'blur(5px)', transition: { duration: 0.26 } }
+              }
               transition={{ type: 'spring', stiffness: 190, damping: 18, mass: 0.95 }}
             >
               {!still && (
@@ -589,126 +646,228 @@ export function PackOpening({
               )}
               <motion.div
                 className="relative w-full"
-                whileHover={{ y: -4, scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                animate={{ y: tearing ? 0 : [0, -7, 0] }}
+                animate={{ y: tearing ? 0 : [0, -6, 0] }}
                 transition={{ y: tearing ? { duration: 0.2 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' } }}
               >
-                <div className="relative overflow-hidden rounded-[11px]">
-                  <PackArt pack={pack} size="lg" glowing interactive live />
-                  <div
-                    className="absolute inset-x-[1.5%] top-[1.2%] z-50 h-[10.8%] touch-none select-none"
-                    onPointerDown={onTearDown}
-                    onPointerMove={onTearMove}
-                    onPointerUp={onTearUp}
-                    onPointerCancel={resetTear}
-                    onKeyDown={(e) => {
-                      if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        tearToOpen();
+                <motion.div className="relative" style={{ rotate: packTilt, y: packLift, scale: packSquash }}>
+                  <div className="relative overflow-hidden rounded-[11px]">
+                    <PackArt pack={pack} size="lg" glowing interactive live />
+                    <div
+                      className="absolute inset-x-[1.5%] top-[1%] z-50 h-[13%] touch-none select-none"
+                      onPointerDown={onTearDown}
+                      onPointerMove={onTearMove}
+                      onPointerUp={onTearUp}
+                      onPointerCancel={resetTear}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          tearToOpen();
+                        }
+                      }}
+                      role="button"
+                      tabIndex={canOpen ? 0 : -1}
+                      aria-label={
+                        batchSize > 1
+                          ? `Glisser la bande supérieure vers la droite pour ouvrir ${batchSize} boosters`
+                          : 'Glisser la bande supérieure vers la droite pour ouvrir le booster'
                       }
-                    }}
-                    role="button"
-                    tabIndex={canOpen ? 0 : -1}
-                    aria-label={
-                      batchSize > 1
-                        ? `Glisser la bande supérieure vers la droite pour ouvrir ${batchSize} boosters`
-                        : 'Glisser la bande supérieure vers la droite pour ouvrir le booster'
-                    }
-                    aria-disabled={!canOpen}
-                  >
-                    {/* the slit inside the pack, uncovered as the strip slides off */}
-                    <div className="absolute inset-x-[3%] bottom-[18%] top-[18%] overflow-hidden rounded-[2px] bg-[#05060a] shadow-[inset_0_4px_10px_rgba(0,0,0,0.95),inset_0_-4px_10px_rgba(0,0,0,0.9)]">
-                      <div
-                        className="absolute inset-0 opacity-40"
-                        style={{
-                          backgroundImage:
-                            'repeating-linear-gradient(90deg, rgba(255,255,255,0.1) 0 1px, transparent 1px 5px)',
-                        }}
-                      />
-                      <motion.div
-                        className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2"
-                        style={{
-                          background: `linear-gradient(90deg, transparent, ${pack.accent}, #ffffff, ${pack.accent}, transparent)`,
-                          opacity: lightLeak,
-                          filter: 'blur(0.4px)',
-                        }}
-                      />
-                      <div className="absolute inset-x-0 top-1/2 h-px bg-white/25" />
-                    </div>
-
-                    {/* the printed strip: it lifts, then slides right out of the pack */}
-                    <motion.div
-                      className="absolute inset-x-[3%] bottom-[10%] top-[10%] origin-left will-change-transform"
-                      style={{ x: stripX, rotate: stripRotate, opacity: stripOpacity }}
+                      aria-disabled={!canOpen}
                     >
-                      <div
-                        className="absolute inset-0 overflow-hidden rounded-[2px]"
+                      {/* the cavity inside the pack, uncovered as the strip slides off */}
+                      <motion.div
+                        className="absolute inset-x-[3%] bottom-[16%] top-[16%] overflow-hidden rounded-[2px] bg-[#04050a]"
                         style={{
-                          background: stripMetal,
-                          boxShadow:
-                            '0 3px 8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.18)',
-                          clipPath:
-                            'polygon(0 4%, 2% 12%, 0 22%, 2% 32%, 0 44%, 2% 56%, 0 66%, 2% 78%, 0 88%, 0 100%, 100% 100%, 100% 0)',
+                          scaleY: slitGrow,
+                          boxShadow: 'inset 0 5px 12px rgba(0,0,0,0.98), inset 0 -5px 12px rgba(0,0,0,0.95)',
                         }}
                       >
-                        <div className="absolute inset-x-0 top-0 h-px bg-[#e10600]/80" />
                         <div
-                          className="pointer-events-none absolute inset-0 opacity-50"
-                          style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.7) 0 1px, transparent 1px 3px)' }}
+                          className="absolute inset-0 opacity-40"
+                          style={{
+                            backgroundImage:
+                              'repeating-linear-gradient(90deg, rgba(255,255,255,0.1) 0 1px, transparent 1px 5px)',
+                          }}
                         />
-                        <div className="absolute inset-x-0 bottom-0 border-t border-dashed border-black/25" />
-                        <div className="flex h-full items-center justify-between pl-[15%] pr-3">
-                          <span
-                            className="font-mono text-[8px] font-semibold uppercase tracking-[0.28em]"
-                            style={{ color: stripInk }}
-                          >
-                            Tirer
-                          </span>
-                          <span className="flex items-center gap-[3px]" aria-hidden>
-                            {[0, 1, 2, 3, 4, 5].map((i) => (
-                              <span
+                        {/* torn foil teeth on the lower lip */}
+                        <div
+                          className="absolute inset-x-0 bottom-0 h-[46%]"
+                          style={{
+                            background: `linear-gradient(180deg, transparent, ${pack.accent}55)`,
+                            clipPath:
+                              'polygon(0 100%, 0 34%, 6% 62%, 12% 26%, 18% 60%, 24% 22%, 30% 62%, 36% 28%, 42% 64%, 48% 24%, 54% 60%, 60% 26%, 66% 62%, 72% 30%, 78% 64%, 84% 26%, 90% 60%, 96% 30%, 100% 64%, 100% 100%)',
+                          }}
+                        />
+                        {/* light inside the pack */}
+                        <motion.div
+                          className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2"
+                          style={{
+                            background: `linear-gradient(90deg, transparent, ${pack.accent}, #ffffff, ${pack.accent}, transparent)`,
+                            opacity: lightLeak,
+                            filter: 'blur(0.4px)',
+                          }}
+                        />
+                        <div className="absolute inset-x-0 top-1/2 h-px bg-white/25" />
+                        {!still &&
+                          [12, 34, 58, 76, 90].map((left, i) => (
+                            <motion.span
+                              key={`slit-star-${i}`}
+                              className="absolute h-[2px] w-[2px] rounded-full bg-white"
+                              style={{ left: `${left}%`, top: `${44 + (i % 3) * 14}%` }}
+                              animate={{ opacity: [0.08, 0.9, 0.08], scale: [0.6, 1.3, 0.6] }}
+                              transition={{ duration: 1.6 + i * 0.3, repeat: Infinity, delay: i * 0.2 }}
+                            />
+                          ))}
+                      </motion.div>
+
+                      {/* foil shreds flying off the strip while it is pulled */}
+                      {tearing && !still && !sealBroken && (
+                        <>
+                          {[0, 1, 2, 3, 4, 5].map((i) => (
+                            <motion.span
+                              key={`shred-${i}`}
+                              className="absolute h-[3px] w-[6px] rounded-[1px]"
+                              style={{
+                                left: `${20 + i * 11}%`,
+                                top: '44%',
+                                background: i % 2 ? pack.accent : '#f3f6fb',
+                              }}
+                              initial={{ opacity: 0.95, x: 0, y: 0, rotate: 0 }}
+                              animate={{
+                                opacity: 0,
+                                x: 40 + i * 12,
+                                y: -24 - (i % 3) * 12,
+                                rotate: 180 + i * 40,
+                              }}
+                              transition={{ duration: 0.6 + (i % 3) * 0.18, repeat: Infinity, ease: 'easeOut' }}
+                            />
+                          ))}
+                        </>
+                      )}
+
+                      {/* the printed strip: it lifts, then slides right out of the pack */}
+                      <motion.div
+                        className="absolute inset-x-[3%] bottom-[10%] top-[10%] origin-left will-change-transform"
+                        style={{ x: stripX, y: stripLift, rotate: stripRotate, opacity: stripOpacity }}
+                      >
+                        <div
+                          className="absolute inset-0 overflow-hidden rounded-[2px]"
+                          style={{
+                            background: stripMetal,
+                            boxShadow:
+                              '0 3px 8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.18)',
+                            clipPath:
+                              'polygon(0 4%, 2% 12%, 0 22%, 2% 32%, 0 44%, 2% 56%, 0 66%, 2% 78%, 0 88%, 0 100%, 100% 100%, 100% 0)',
+                          }}
+                        >
+                          <div className="absolute inset-x-0 top-0 h-px bg-[#e10600]/80" />
+                          <div
+                            className="pointer-events-none absolute inset-0 opacity-40"
+                            style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.7) 0 1px, transparent 1px 3px)' }}
+                          />
+                          <div className="absolute inset-x-0 bottom-0 border-t border-dashed border-black/25" />
+                          {/* red pull tab on the left edge */}
+                          <div className="absolute inset-y-0 left-0 flex w-[13%] items-center justify-center gap-[2px] rounded-l-[2px] bg-[#e10600]">
+                            {[0, 1, 2].map((i) => (
+                              <span key={i} className="block h-[46%] w-[1.5px] rounded bg-white/70" />
+                            ))}
+                          </div>
+                          {/* the dashed line the strip follows */}
+                          <div className="absolute inset-x-[16%] top-1/2 flex -translate-y-1/2 items-center gap-[5px]">
+                            <span className="h-px flex-1" style={{ background: stripDot }} />
+                            {[0, 1, 2].map((i) => (
+                              <motion.span
                                 key={i}
-                                className="block h-[7px] w-[2px] rounded-[1px]"
+                                className="block h-[5px] w-[5px] rotate-45 rounded-[1px]"
                                 style={{ background: stripDot }}
+                                animate={still ? undefined : { opacity: [0.25, 1, 0.25] }}
+                                transition={{ duration: 1.6, repeat: Infinity, delay: i * 0.22, ease: 'easeInOut' }}
                               />
                             ))}
-                          </span>
+                            <span className="h-px flex-1" style={{ background: stripDot }} />
+                          </div>
+                          <div className="flex h-full items-center justify-between pl-[16%] pr-3">
+                            <span
+                              className="font-mono text-[8px] font-semibold uppercase tracking-[0.28em]"
+                              style={{ color: stripInk }}
+                            >
+                              Tirer
+                            </span>
+                            <span className="font-mono text-[7px] uppercase tracking-[0.18em]" style={{ color: stripInk }}>
+                              →
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                      <div
-                        className="pointer-events-none absolute inset-0 opacity-[0.14]"
-                        style={{ backgroundImage: 'repeating-linear-gradient(96deg, #7a6a4d 0 1px, transparent 1px 4px)' }}
-                      />
-                      <div className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/25 to-transparent" />
-                    </motion.div>
+                        <div
+                          className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                          style={{ backgroundImage: 'repeating-linear-gradient(96deg, #7a6a4d 0 1px, transparent 1px 4px)' }}
+                        />
+                        <div className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/25 to-transparent" />
+                      </motion.div>
 
-                    {/* fingertip grip */}
-                    <motion.span
-                      className="pointer-events-none absolute left-[6%] top-1/2 -ml-3 -mt-3 flex h-6 w-6 items-center justify-center rounded-full border border-white/70 bg-black/45 text-white/80 shadow-[0_2px_10px_rgba(0,0,0,0.6)]"
-                      animate={
-                        tearing || !canOpen
-                          ? { opacity: 0, scale: 0.6 }
-                          : { opacity: [0.55, 1, 0.55], scale: [0.94, 1.06, 0.94] }
-                      }
-                      transition={
-                        tearing || !canOpen
-                          ? { duration: 0.2 }
-                          : { duration: 1.9, repeat: Infinity, ease: 'easeInOut' }
-                      }
-                    >
-                      <ChevronsRight className="h-3.5 w-3.5" />
-                    </motion.span>
+                      {/* fingertip grip with a progress ring */}
+                      <motion.span
+                        className="pointer-events-none absolute left-[5%] top-1/2 z-[2] -ml-4 -mt-4 flex h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-black/55 text-white/85 shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
+                        animate={
+                          sealBroken || !canOpen
+                            ? { opacity: 0, scale: 0.5 }
+                            : { opacity: [0.6, 1, 0.6], scale: [0.94, 1.06, 0.94] }
+                        }
+                        transition={
+                          sealBroken || !canOpen
+                            ? { duration: 0.18 }
+                            : { duration: 1.7, repeat: Infinity, ease: 'easeInOut' }
+                        }
+                      >
+                        <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 36 36" aria-hidden>
+                          <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2.4" />
+                          <motion.circle
+                            cx="18"
+                            cy="18"
+                            r="15"
+                            fill="none"
+                            stroke={pack.accent}
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                            pathLength={1}
+                            style={{ strokeDasharray: '1 1', strokeDashoffset: gripRing }}
+                          />
+                        </svg>
+                        <ChevronsRight className="h-4 w-4" />
+                      </motion.span>
+                    </div>
                   </div>
-                </div>
-                <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-white/10" />
+                  <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-white/10" />
+
+                  {sealBroken && <PackBurst accent={pack.accent} still={still} />}
+                </motion.div>
               </motion.div>
 
-              <p className="mt-7 text-center text-[12px] text-white/60">
+              {canOpen && (
+                <div className="mt-6 w-full">
+                  <div className="relative h-2 overflow-hidden rounded-full border border-white/10 bg-white/[0.04]">
+                    <motion.div
+                      className="absolute inset-y-0 left-0 rounded-full"
+                      style={{
+                        width: gaugeWidth,
+                        background: `linear-gradient(90deg, ${pack.accent}99, ${pack.accent}, #ffffff)`,
+                        boxShadow: `0 0 12px ${pack.accent}aa`,
+                      }}
+                    />
+                    <span className="absolute inset-y-0 z-[1] w-px bg-white/60" style={{ left: '52%' }} />
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.16em] text-white/35">
+                    <span>Tire vers la droite</span>
+                    <motion.span style={{ opacity: hintFade }}>Sceau à 52 %</motion.span>
+                  </div>
+                </div>
+              )}
+              <p className="mt-4 text-center text-[12px] text-white/60">
                 {canOpen
-                  ? batchSize > 1
-                    ? `Glisse la bande du haut — ou touche — pour ouvrir ${batchSize} boosters d'un coup`
-                    : 'Glisse la bande supérieure, ou touche pour ouvrir'
+                  ? sealBroken
+                    ? 'Le sceau a lâché…'
+                    : batchSize > 1
+                      ? `Glisse la bande du haut : passé la moitié, les ${batchSize} boosters s’ouvrent seuls`
+                      : 'Glisse la bande du haut : passé la moitié, le booster s’ouvre tout seul'
                   : price > 0
                     ? 'Crédits insuffisants pour ce lot'
                     : batchSize > 1 && state.packs.available > 0
@@ -727,7 +886,7 @@ export function PackOpening({
                   >
                     <ArrowRight className="h-4 w-4" style={{ color: pack.accent }} />
                   </motion.span>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.16em]">Touche ou glisse la bande</span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.16em]">Glisser pour ouvrir</span>
                 </button>
               )}
               <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
@@ -1180,8 +1339,10 @@ export function PackOpening({
                     tearTriggeredRef.current = false;
                     tearProgress.set(0);
                     tearRef.current = 0;
+                    lastTickRef.current = 0;
                     clearTimers();
                     setTearing(false);
+                    setSealBroken(false);
                     setFlipped(false);
                     setStatsOpen(false);
                     setCards([]);
@@ -1225,6 +1386,72 @@ export function PackOpening({
       </motion.div>
     </motion.div>,
     document.body,
+  );
+}
+
+/**
+ * The wrapper giving way: white flash, shockwave rings and foil shards thrown
+ * out of the torn top edge. It mounts the moment the seal snaps.
+ */
+function PackBurst({ accent, still }: { accent: string; still: boolean }) {
+  const shards = useMemo(() => {
+    const rng = seededRandom(hashString(`pack-burst-${accent}`));
+    return Array.from({ length: 18 }).map(() => ({
+      angle: -Math.PI / 2 + (rng() - 0.5) * Math.PI * 1.7,
+      distance: 90 + rng() * 230,
+      size: 4 + rng() * 8,
+      delay: rng() * 0.09,
+      duration: 0.8 + rng() * 0.6,
+      spin: (rng() - 0.5) * 720,
+      white: rng() > 0.5,
+    }));
+  }, [accent]);
+
+  if (still) return null;
+
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 h-[58%] overflow-visible" aria-hidden>
+      <motion.div
+        className="absolute left-1/2 top-[14%] h-[170px] w-[170px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
+        initial={{ opacity: 0.85, scale: 0.2 }}
+        animate={{ opacity: 0, scale: 2.7 }}
+        transition={{ duration: 0.7, ease: 'easeOut' }}
+      />
+      {[0, 1].map((ring) => (
+        <motion.span
+          key={`burst-ring-${ring}`}
+          className="absolute left-1/2 top-[14%] h-[120px] w-[120px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+          style={{ borderColor: ring ? '#ffffff' : accent }}
+          initial={{ opacity: 0.8, scale: 0.2 }}
+          animate={{ opacity: 0, scale: 3.1 }}
+          transition={{ duration: 0.85 + ring * 0.25, delay: ring * 0.06, ease: 'easeOut' }}
+        />
+      ))}
+      <div className="absolute left-1/2 top-[14%]">
+        {shards.map((shard, i) => (
+          <motion.span
+            key={`burst-shard-${i}`}
+            className="absolute block"
+            style={{
+              width: shard.size,
+              height: shard.size * 1.6,
+              borderRadius: 1,
+              background: shard.white ? '#ffffff' : accent,
+              boxShadow: `0 0 8px ${accent}`,
+            }}
+            initial={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 0.5 }}
+            animate={{
+              opacity: 0,
+              x: Math.cos(shard.angle) * shard.distance,
+              y: Math.sin(shard.angle) * shard.distance,
+              rotate: shard.spin,
+              scale: 1,
+            }}
+            transition={{ duration: shard.duration, delay: shard.delay, ease: 'easeOut' }}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 

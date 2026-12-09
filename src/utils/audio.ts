@@ -103,6 +103,33 @@ export function playTearStart(): void {
   noiseHit(c, 0.16, 1900, 0.045, 'bandpass', 0.9);
 }
 
+/** One crackle of the strip, sharper as the pull gets closer to the seal. */
+export function playTearTick(intensity: number): void {
+  const c = audio();
+  if (!c) return;
+  const p = Math.min(1, Math.max(0, intensity));
+  noiseHit(c, 0.05 + p * 0.05, 1500 + p * 2400, 0.018 + p * 0.03, 'bandpass', 1.1);
+}
+
+/** The seal snapping the moment the pull passes the threshold. */
+export function playSealSnap(): void {
+  const c = audio();
+  if (!c) return;
+  const now = c.currentTime;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(880, now);
+  osc.frequency.exponentialRampToValueAtTime(170, now + 0.085);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.06, now + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+  osc.connect(gain).connect(c.destination);
+  osc.start(now);
+  osc.stop(now + 0.15);
+  noiseHit(c, 0.13, 3400, 0.05, 'highpass', 0.8);
+}
+
 /** The long rip when the strip gives way. */
 export function playRip(): void {
   const c = audio();

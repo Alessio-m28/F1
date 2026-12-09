@@ -14,9 +14,35 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.5.0';
+export const APP_VERSION = '2.6.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.6.0',
+    date: '2026-12-09',
+    title: 'La bande qui lâche',
+    summary:
+      'Le glissement de la bande devient le moment fort de l’ouverture : le booster réagit à chaque pixel, le sceau casse à la moitié et l’emballage éclate.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Jauge de traction sous le booster : elle se remplit avec le doigt et marque le sceau à 52 %.',
+          'Le booster réagit au glissement : il s’incline, se soulève, se comprime, et la fente s’agrandit avec la lumière à l’intérieur.',
+          'Passé la moitié, le sceau casse : claquement, secousse, la bande file toute seule et l’emballage éclate en éclats de foil.',
+          'Anneau de progression autour du doigt, éclats de foil arrachés pendant la traction et étoiles dans la fente.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Chaque traction donne un petit claquement et une vibration, de plus en plus forts à mesure que le sceau approche.',
+          'Un appui sur la bande tire d’abord la moitié de la bande, puis laisse le sceau casser : plus de saut direct.',
+          'Une traction trop courte revient en ressort au lieu de rester bloquée.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.5.0',
     date: '2026-12-09',
