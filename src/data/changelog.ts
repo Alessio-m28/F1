@@ -14,9 +14,28 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.16.1';
+export const APP_VERSION = '2.17.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.17.0',
+    date: '2026-12-09',
+    title: '100 nouveaux succès',
+    summary:
+      'Le jeu passe de 100 à 200 succès : livrées, patrons, cartes mythiques, boosters ULTRA, marché et paddock ont leurs propres objectifs.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          '100 succès inédits, tous calculés à partir de la sauvegarde.',
+          'Des objectifs pour les livrées, les directeurs, les écuries mythiques et les circuits légendaires.',
+          'Des succès pour les cartes de Fangio, Clark, Senna, Schumacher, Prost, Lauda, Stewart, Hamilton, Verstappen et Ascari.',
+          'Des paliers pour les boosters Classique et ULTRA, le marché, les enchères, les échanges, les amis et le portefeuille.',
+          'Chaque nouveau succès donne une prime en F1C, de 300 à 16 000 selon la difficulté.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.16.1',
     date: '2026-12-09',

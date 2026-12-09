@@ -156,6 +156,10 @@ export interface AppNotification {
 
 export interface PlayerStats {
   packsOpened: number;
+  /** All-time classic booster openings (openedPacks history is capped). */
+  classicPacks: number;
+  /** All-time ULTRA booster openings (openedPacks history is capped). */
+  ultraPacks: number;
   cardsObtained: number;
   creditsEarned: number;
   creditsSpent: number;

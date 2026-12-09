@@ -33,15 +33,36 @@ export interface AchievementDef {
 export interface AchievementContext {
   copies: number;
   unique: number;
+  duplicates: number;
   favorites: number;
   drivers: number;
   teams: number;
   circuits: number;
+  liveries: number;
+  principals: number;
   memes: number;
   rarity: Record<RarityKey, number>;
   editions: Record<EditionKey, number>;
   decades: number;
+  /** Copies per decade, keyed by the decade start (1980, 1990…). */
+  decadeCounts: Record<number, number>;
+  /** Copies per search tag: driver name, team, country code, edition tag… */
+  tags: Record<string, number>;
+  collectionValue: number;
+  iconicDrivers: number;
+  mythicTeams: number;
+  legendaryCircuits: number;
   realFriends: number;
+  watched: number;
+  activity: number;
+  giftClaims: number;
+  listings: number;
+  activeAuctions: number;
+  activeTrades: number;
+  marketTrades: number;
+  classicPacks: number;
+  ultraPacks: number;
+  bestPullValue: number;
 }
 
 export const ACHIEVEMENT_CATEGORY_LABELS: Record<AchievementCategory, string> = {
@@ -95,36 +116,84 @@ function derive(state: GameState): AchievementContext {
   const drivers = new Set<string>();
   const teams = new Set<string>();
   const circuits = new Set<string>();
+  const liveries = new Set<string>();
+  const principals = new Set<string>();
   const memes = new Set<string>();
   const decades = new Set<number>();
+  const decadeCounts: Record<number, number> = {};
+  const tags: Record<string, number> = {};
   let favorites = 0;
+  let collectionValue = 0;
+  let iconicDrivers = 0;
+  let mythicTeams = 0;
+  let legendaryCircuits = 0;
 
   for (const owned of state.collection) {
     const card = CARD_BY_ID.get(owned.cardId);
     if (!card) continue;
     rarity[card.rarity] += 1;
     editions[card.edition] += 1;
+    collectionValue += card.baseValue;
     if (owned.favorite) favorites += 1;
-    if (card.category === 'driver') drivers.add(card.refId);
-    else if (card.category === 'team') teams.add(card.refId);
-    else if (card.category === 'circuit') circuits.add(card.refId);
-    else if (card.category === 'meme') memes.add(card.refId);
+    if (card.category === 'driver') {
+      drivers.add(card.refId);
+      if (card.rarity === 'iconic') iconicDrivers += 1;
+    } else if (card.category === 'team') {
+      teams.add(card.refId);
+      if (card.rarity === 'mythic') mythicTeams += 1;
+    } else if (card.category === 'circuit') {
+      circuits.add(card.refId);
+      if (RARITIES[card.rarity].order >= RARITIES.legendary.order) legendaryCircuits += 1;
+    } else if (card.category === 'livery') {
+      liveries.add(card.refId);
+    } else if (card.category === 'principal') {
+      principals.add(card.refId);
+    } else if (card.category === 'meme') {
+      memes.add(card.refId);
+    }
+    for (const tag of card.tags) tags[tag] = (tags[tag] ?? 0) + 1;
     const year = card.year ?? card.firstYear;
-    if (year) decades.add(Math.floor(year / 10) * 10);
+    if (year) {
+      const decade = Math.floor(year / 10) * 10;
+      decades.add(decade);
+      decadeCounts[decade] = (decadeCounts[decade] ?? 0) + 1;
+    }
   }
+
+  const unique = new Set(state.collection.map((c) => c.cardId)).size;
+  const bestPull = state.stats.bestPullId ? CARD_BY_ID.get(state.stats.bestPullId) : undefined;
 
   return {
     copies: state.collection.length,
-    unique: new Set(state.collection.map((c) => c.cardId)).size,
+    unique,
+    duplicates: state.collection.length - unique,
     favorites,
     drivers: drivers.size,
     teams: teams.size,
     circuits: circuits.size,
+    liveries: liveries.size,
+    principals: principals.size,
     memes: memes.size,
     rarity,
     editions,
     decades: decades.size,
+    decadeCounts,
+    tags,
+    collectionValue,
+    iconicDrivers,
+    mythicTeams,
+    legendaryCircuits,
     realFriends: state.friends.filter((f) => Boolean(f.code)).length,
+    watched: state.watchedCards.length,
+    activity: state.activity.length,
+    giftClaims: state.claimedGiftIds.length,
+    listings: state.listings.filter((l) => l.origin === 'player').length,
+    activeAuctions: state.auctions.filter((a) => a.origin === 'player' && !a.settled).length,
+    activeTrades: state.trades.filter((t) => t.status === 'proposed').length,
+    marketTrades: state.marketTrades.length,
+    classicPacks: state.stats.classicPacks,
+    ultraPacks: state.stats.ultraPacks,
+    bestPullValue: bestPull?.baseValue ?? 0,
   };
 }
 
@@ -292,6 +361,126 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   D('age-7', 'explorer', 7, 'Une semaine en piste', 'Compte créé depuis 7 jours.', (_, s) => Math.floor((Date.now() - s.createdAt) / DAY)),
   D('age-30', 'explorer', 30, 'Un mois au paddock', 'Compte créé depuis 30 jours.', (_, s) => Math.floor((Date.now() - s.createdAt) / DAY)),
   D('secret-jojo', 'explorer', 1, 'Le code du stand', 'Trouver et activer le code secret du portefeuille.', (_, s) => (s.infiniteCredits ? 1 : 0)),
+
+  /* ---------------------------------------------- collection, new waves */
+  D('liveries-1', 'collection', 1, 'Livrée au garage', 'Obtenir une première carte Livrée.', (c) => c.liveries),
+  D('liveries-10', 'collection', 10, 'Défilé de livrées', '10 livrées différentes en collection.', (c) => c.liveries),
+  D('liveries-50', 'collection', 50, 'Le musée des machines', '50 livrées différentes réunies.', (c) => c.liveries),
+  D('principals-1', 'collection', 1, 'Le patron', 'Obtenir une première carte Directeur.', (c) => c.principals),
+  D('principals-5', 'collection', 5, 'Salle des patrons', '5 directeurs différents en collection.', (c) => c.principals),
+  D('principals-10', 'collection', 10, 'Tous les patrons', 'Les 10 directeurs du catalogue réunis.', (c) => c.principals),
+  D('iconic-drivers-1', 'collection', 1, 'Icône au volant', 'Obtenir un pilote iconique.', (c) => c.iconicDrivers),
+  D('mythic-teams-1', 'collection', 1, 'Écurie mythique', 'Obtenir une carte d’écurie mythique.', (c) => c.mythicTeams),
+  D('legendary-circuits-1', 'collection', 1, 'Temple légendaire', 'Obtenir un circuit légendaire ou iconique.', (c) => c.legendaryCircuits),
+  D('duplicates-100', 'collection', 100, 'Doublons en stock', '100 cartes en double dans le garage.', (c) => c.duplicates),
+  D('duplicates-500', 'collection', 500, 'Entrepôt de doublons', '500 cartes en double dans le garage.', (c) => c.duplicates),
+  D('unique-500', 'collection', 500, 'Cinq cents modèles', '500 cartes différentes possédées.', (c) => c.unique),
+  D('unique-600', 'collection', 600, 'Six cents modèles', '600 cartes différentes possédées.', (c) => c.unique),
+  D('unique-700', 'collection', 700, 'Sept cents modèles', '700 cartes différentes possédées.', (c) => c.unique),
+  D('unique-800', 'collection', 800, 'Huit cents modèles', '800 cartes différentes possédées.', (c) => c.unique),
+  D('unique-900', 'collection', 900, 'Neuf cents modèles', '900 cartes différentes possédées.', (c) => c.unique),
+  D('unique-1000', 'collection', 1000, 'Mille cartes', '1 000 cartes différentes possédées.', (c) => c.unique),
+  D('favorites-10', 'collection', 10, 'Dix préférées', '10 cartes mises en favori.', (c) => c.favorites),
+  D('favorites-25', 'collection', 25, 'Vitrine personnelle', '25 cartes mises en favori.', (c) => c.favorites),
+  D('value-100k', 'collection', 100000, 'Collection à 100 000', 'La collection atteint 100 000 F1C de valeur catalogue.', (c) => c.collectionValue),
+  D('value-500k', 'collection', 500000, 'Collection à 500 000', 'La collection atteint 500 000 F1C de valeur catalogue.', (c) => c.collectionValue),
+  D('value-1m', 'collection', 1000000, 'Collection millionnaire', 'La collection atteint 1 000 000 F1C de valeur catalogue.', (c) => c.collectionValue),
+  D('meme-50', 'collection', 50, 'Mèmes en série', '50 cartes meme différentes.', (c) => c.memes),
+  D('meme-100', 'collection', 100, 'Mème master', '100 cartes meme différentes.', (c) => c.memes),
+
+  /* ------------------------------------------------------- grail cards */
+  D('grail-fangio', 'collection', 1, 'Fangio dans le garage', 'Posséder une carte de Juan Manuel Fangio.', (c) => c.tags['Juan Manuel Fangio'] ?? 0),
+  D('grail-clark', 'collection', 1, 'Clark dans le garage', 'Posséder une carte de Jim Clark.', (c) => c.tags['Jim Clark'] ?? 0),
+  D('grail-senna', 'collection', 1, 'Senna dans le garage', 'Posséder une carte d’Ayrton Senna.', (c) => c.tags['Ayrton Senna'] ?? 0),
+  D('grail-schumacher', 'collection', 1, 'Schumacher dans le garage', 'Posséder une carte de Michael Schumacher.', (c) => c.tags['Michael Schumacher'] ?? 0),
+  D('grail-prost', 'collection', 1, 'Prost dans le garage', 'Posséder une carte d’Alain Prost.', (c) => c.tags['Alain Prost'] ?? 0),
+  D('grail-lauda', 'collection', 1, 'Lauda dans le garage', 'Posséder une carte de Niki Lauda.', (c) => c.tags['Niki Lauda'] ?? 0),
+  D('grail-stewart', 'collection', 1, 'Stewart dans le garage', 'Posséder une carte de Jackie Stewart.', (c) => c.tags['Jackie Stewart'] ?? 0),
+  D('grail-hamilton', 'collection', 1, 'Hamilton dans le garage', 'Posséder une carte de Lewis Hamilton.', (c) => c.tags['Lewis Hamilton'] ?? 0),
+  D('grail-verstappen', 'collection', 1, 'Verstappen dans le garage', 'Posséder une carte de Max Verstappen.', (c) => c.tags['Max Verstappen'] ?? 0),
+  D('grail-ascari', 'collection', 1, 'Ascari dans le garage', 'Posséder une carte d’Alberto Ascari.', (c) => c.tags['Alberto Ascari'] ?? 0),
+
+  /* ------------------------------------------- teams, nations, decades */
+  D('ferrari-5', 'collection', 5, 'Ferrari en force', '5 cartes liées à Ferrari.', (c) => c.tags['Ferrari'] ?? 0),
+  D('mclaren-5', 'collection', 5, 'McLaren en force', '5 cartes liées à McLaren.', (c) => c.tags['McLaren'] ?? 0),
+  D('williams-5', 'collection', 5, 'Williams en force', '5 cartes liées à Williams.', (c) => c.tags['Williams'] ?? 0),
+  D('lotus-5', 'collection', 5, 'Lotus en force', '5 cartes liées à Team Lotus.', (c) => c.tags['Team Lotus'] ?? 0),
+  D('redbull-5', 'collection', 5, 'Red Bull en force', '5 cartes liées à Red Bull Racing.', (c) => c.tags['Red Bull Racing'] ?? 0),
+  D('mercedes-5', 'collection', 5, 'Mercedes en force', '5 cartes liées à Mercedes.', (c) => c.tags['Mercedes'] ?? 0),
+  D('gb-10', 'collection', 10, 'Dix cartes britanniques', '10 cartes de Grande-Bretagne.', (c) => c.tags['GB'] ?? 0),
+  D('it-10', 'collection', 10, 'Dix cartes italiennes', '10 cartes d’Italie.', (c) => c.tags['IT'] ?? 0),
+  D('decade-1980-5', 'collection', 5, 'Cinq cartes des années 80', '5 cartes datées des années 1980.', (c) => c.decadeCounts[1980] ?? 0),
+  D('decade-1990-5', 'collection', 5, 'Cinq cartes des années 90', '5 cartes datées des années 1990.', (c) => c.decadeCounts[1990] ?? 0),
+
+  /* -------------------------------------------------- boosters, new */
+  D('packs-300', 'boosters', 300, 'Trois cents boosters', '300 boosters ouverts.', (_, s) => s.stats.packsOpened),
+  D('classic-10', 'boosters', 10, 'Dix classiques', '10 boosters Classique ouverts.', (c) => c.classicPacks),
+  D('classic-50', 'boosters', 50, 'Cinquante classiques', '50 boosters Classique ouverts.', (c) => c.classicPacks),
+  D('classic-100', 'boosters', 100, 'Cent classiques', '100 boosters Classique ouverts.', (c) => c.classicPacks),
+  D('ultra-1', 'boosters', 1, 'Premier ULTRA', 'Ouvrir son premier booster ULTRA.', (c) => c.ultraPacks),
+  D('ultra-5', 'boosters', 5, 'Cinq ULTRA', '5 boosters ULTRA ouverts.', (c) => c.ultraPacks),
+  D('ultra-10', 'boosters', 10, 'Dix ULTRA', '10 boosters ULTRA ouverts.', (c) => c.ultraPacks),
+  D('ultra-25', 'boosters', 25, 'Vingt-cinq ULTRA', '25 boosters ULTRA ouverts.', (c) => c.ultraPacks),
+  D('cards-obtained-500', 'boosters', 500, 'Cinq cents cartes tirées', '500 cartes obtenues depuis le début.', (_, s) => s.stats.cardsObtained),
+  D('cards-obtained-1000', 'boosters', 1000, 'Mille cartes tirées', '1 000 cartes obtenues depuis le début.', (_, s) => s.stats.cardsObtained),
+  D('cards-obtained-2500', 'boosters', 2500, 'Deux mille cinq cents cartes', '2 500 cartes obtenues depuis le début.', (_, s) => s.stats.cardsObtained),
+  D('best-value-50k', 'boosters', 50000, 'Tirage à 50 000', 'Sortir une carte valant au moins 50 000 F1C.', (c) => c.bestPullValue),
+  D('best-value-100k', 'boosters', 100000, 'Tirage à 100 000', 'Sortir une carte valant au moins 100 000 F1C.', (c) => c.bestPullValue),
+
+  /* ----------------------------------------------------- marché, new */
+  D('purchases-100', 'market', 100, 'Cent achats', '100 cartes achetées sur le marché.', (_, s) => s.stats.purchases),
+  D('purchases-200', 'market', 200, 'Deux cents achats', '200 cartes achetées sur le marché.', (_, s) => s.stats.purchases),
+  D('sales-30', 'market', 30, 'Trente ventes', '30 cartes vendues.', (_, s) => s.stats.sales),
+  D('sales-50', 'market', 50, 'Cinquante ventes', '50 cartes vendues.', (_, s) => s.stats.sales),
+  D('sales-100', 'market', 100, 'Cent ventes', '100 cartes vendues.', (_, s) => s.stats.sales),
+  D('earned-250k-market', 'market', 250000, 'Deux cent cinquante mille gagnés', 'Gagner 250 000 F1C au total.', (_, s) => s.stats.creditsEarned),
+  D('earned-500k-market', 'market', 500000, 'Cinq cent mille gagnés', 'Gagner 500 000 F1C au total.', (_, s) => s.stats.creditsEarned),
+  D('earned-1m-market', 'market', 1000000, 'Un million gagné', 'Gagner 1 000 000 F1C au total.', (_, s) => s.stats.creditsEarned),
+  D('listings-1', 'market', 1, 'En vitrine', 'Mettre une carte en vente.', (c) => c.listings),
+  D('listings-5', 'market', 5, 'Cinq annonces', 'Avoir 5 annonces actives.', (c) => c.listings),
+  D('listings-10', 'market', 10, 'Dix annonces', 'Avoir 10 annonces actives.', (c) => c.listings),
+  D('watched-10', 'market', 10, 'Dix surveillées', 'Surveiller 10 cartes au marché.', (c) => c.watched),
+  D('watched-25', 'market', 25, 'Vingt-cinq surveillées', 'Surveiller 25 cartes au marché.', (c) => c.watched),
+
+  /* ---------------------------------------------------- enchères, new */
+  D('auctions-created-25', 'auctions', 25, 'Vingt-cinq lots', 'Créer 25 enchères.', (_, s) => s.stats.auctionsCreated),
+  D('auctions-created-50', 'auctions', 50, 'Cinquante lots', 'Créer 50 enchères.', (_, s) => s.stats.auctionsCreated),
+  D('auctions-won-25', 'auctions', 25, 'Vingt-cinq lots gagnés', 'Remporter 25 enchères.', (_, s) => s.stats.auctionsWon),
+  D('auctions-won-50', 'auctions', 50, 'Cinquante lots gagnés', 'Remporter 50 enchères.', (_, s) => s.stats.auctionsWon),
+  D('bids-100', 'auctions', 100, 'Cent offres', 'Placer 100 offres.', (_, s) => s.stats.bidsPlaced),
+  D('bids-200', 'auctions', 200, 'Deux cents offres', 'Placer 200 offres.', (_, s) => s.stats.bidsPlaced),
+  D('active-auctions-1', 'auctions', 1, 'Lot en cours', 'Avoir une de vos enchères en cours.', (c) => c.activeAuctions),
+  D('active-auctions-5', 'auctions', 5, 'Cinq lots en cours', 'Avoir 5 de vos enchères en cours.', (c) => c.activeAuctions),
+
+  /* ---------------------------------------------------- échanges, new */
+  D('trades-50', 'trading', 50, 'Cinquante échanges', 'Finaliser 50 échanges.', (_, s) => s.stats.tradesCompleted),
+  D('trades-100', 'trading', 100, 'Cent échanges', 'Finaliser 100 échanges.', (_, s) => s.stats.tradesCompleted),
+  D('proposals-100', 'trading', 100, 'Cent propositions', 'Envoyer 100 propositions d’échange.', (_, s) => s.stats.tradesProposed),
+  D('proposals-200', 'trading', 200, 'Deux cents propositions', 'Envoyer 200 propositions d’échange.', (_, s) => s.stats.tradesProposed),
+  D('active-trades-1', 'trading', 1, 'Échange en cours', 'Avoir un échange en attente.', (c) => c.activeTrades),
+
+  /* ------------------------------------------------------ social, new */
+  D('friends-50', 'social', 50, 'Cinquante amis', '50 amis dans le paddock.', (_, s) => s.friends.length),
+  D('real-friends-3', 'social', 3, 'Trois vrais joueurs', 'Ajouter 3 joueurs avec leur code.', (c) => c.realFriends),
+  D('real-friends-5', 'social', 5, 'Cinq vrais joueurs', 'Ajouter 5 joueurs avec leur code.', (c) => c.realFriends),
+  D('real-friends-10', 'social', 10, 'Dix vrais joueurs', 'Ajouter 10 joueurs avec leur code.', (c) => c.realFriends),
+  D('gifts-1', 'social', 1, 'Premier cadeau', 'Recevoir un cadeau d’un ami.', (c) => c.giftClaims),
+  D('gifts-5', 'social', 5, 'Cinq cadeaux', 'Recevoir 5 cadeaux d’amis.', (c) => c.giftClaims),
+
+  /* -------------------------------------------------- portefeuille, new */
+  D('wallet-500k', 'wallet', 500000, 'Demi-million', 'Atteindre 500 000 F1C en caisse.', (_, s) => s.credits),
+  D('wallet-1m', 'wallet', 1000000, 'Millionnaire F1C', 'Atteindre 1 000 000 F1C en caisse.', (_, s) => s.credits),
+  D('spent-100k', 'wallet', 100000, 'Cent mille dépensés', 'Dépenser 100 000 F1C au total.', (_, s) => s.stats.creditsSpent),
+  D('spent-500k', 'wallet', 500000, 'Cinq cent mille dépensés', 'Dépenser 500 000 F1C au total.', (_, s) => s.stats.creditsSpent),
+
+  /* -------------------------------------------------- exploration, new */
+  D('age-60', 'explorer', 60, 'Deux mois au paddock', 'Compte créé depuis 60 jours.', (_, s) => Math.floor((Date.now() - s.createdAt) / DAY)),
+  D('age-90', 'explorer', 90, 'Trois mois au paddock', 'Compte créé depuis 90 jours.', (_, s) => Math.floor((Date.now() - s.createdAt) / DAY)),
+  D('age-180', 'explorer', 180, 'Six mois au paddock', 'Compte créé depuis 180 jours.', (_, s) => Math.floor((Date.now() - s.createdAt) / DAY)),
+  D('age-365', 'explorer', 365, 'Un an au paddock', 'Compte créé depuis 365 jours.', (_, s) => Math.floor((Date.now() - s.createdAt) / DAY)),
+  D('activity-10', 'explorer', 10, 'Dix événements', '10 événements dans le journal d’activité.', (c) => c.activity),
+  D('activity-50', 'explorer', 50, 'Cinquante événements', '50 événements dans le journal d’activité.', (c) => c.activity),
+  D('achievements-50', 'explorer', 50, 'Cinquante succès', 'Décrocher 50 succès.', (_, s) => s.achievements.length),
 ];
 
 export const ACHIEVEMENT_BY_ID = new Map(ACHIEVEMENTS.map((def) => [def.id, def]));
@@ -426,6 +615,41 @@ export const ACHIEVEMENT_REWARDS: Record<string, number> = {
   'age-7': 800,
   'age-30': 2500,
   'secret-jojo': 5000,
+  /* new waves: collection */
+  'liveries-1': 400, 'liveries-10': 1200, 'liveries-50': 4000,
+  'principals-1': 600, 'principals-5': 2500, 'principals-10': 8000,
+  'iconic-drivers-1': 4000, 'mythic-teams-1': 3500, 'legendary-circuits-1': 2500,
+  'duplicates-100': 500, 'duplicates-500': 2000,
+  'unique-500': 9000, 'unique-600': 11000, 'unique-700': 13000, 'unique-800': 14000, 'unique-900': 15000, 'unique-1000': 16000,
+  'favorites-10': 600, 'favorites-25': 1500,
+  'value-100k': 1500, 'value-500k': 4000, 'value-1m': 8000,
+  'meme-50': 1500, 'meme-100': 3000,
+  /* grail cards */
+  'grail-fangio': 1000, 'grail-clark': 1000, 'grail-senna': 1500, 'grail-schumacher': 1500, 'grail-prost': 1000,
+  'grail-lauda': 1000, 'grail-stewart': 1000, 'grail-hamilton': 1500, 'grail-verstappen': 1500, 'grail-ascari': 1000,
+  /* teams, nations, decades */
+  'ferrari-5': 800, 'mclaren-5': 800, 'williams-5': 800, 'lotus-5': 800, 'redbull-5': 800, 'mercedes-5': 800,
+  'gb-10': 1200, 'it-10': 1200, 'decade-1980-5': 1000, 'decade-1990-5': 1000,
+  /* boosters */
+  'packs-300': 6000, 'classic-10': 600, 'classic-50': 2000, 'classic-100': 3500,
+  'ultra-1': 1000, 'ultra-5': 2500, 'ultra-10': 4000, 'ultra-25': 8000,
+  'cards-obtained-500': 1500, 'cards-obtained-1000': 2500, 'cards-obtained-2500': 5000,
+  'best-value-50k': 4000, 'best-value-100k': 8000,
+  /* market */
+  'purchases-100': 5000, 'purchases-200': 9000, 'sales-30': 1500, 'sales-50': 2500, 'sales-100': 4500,
+  'earned-250k-market': 6000, 'earned-500k-market': 9000, 'earned-1m-market': 14000,
+  'listings-1': 400, 'listings-5': 1000, 'listings-10': 1800, 'watched-10': 600, 'watched-25': 1200,
+  /* auctions */
+  'auctions-created-25': 2500, 'auctions-created-50': 4500, 'auctions-won-25': 3500, 'auctions-won-50': 6000,
+  'bids-100': 2500, 'bids-200': 4500, 'active-auctions-1': 300, 'active-auctions-5': 900,
+  /* trading */
+  'trades-50': 6000, 'trades-100': 10000, 'proposals-100': 3000, 'proposals-200': 5000, 'active-trades-1': 300,
+  /* social */
+  'friends-50': 5000, 'real-friends-3': 900, 'real-friends-5': 1500, 'real-friends-10': 3000, 'gifts-1': 600, 'gifts-5': 2000,
+  /* wallet */
+  'wallet-500k': 8000, 'wallet-1m': 14000, 'spent-100k': 1800, 'spent-500k': 6000,
+  /* explorer */
+  'age-60': 1500, 'age-90': 2000, 'age-180': 3500, 'age-365': 6000, 'activity-10': 500, 'activity-50': 1500, 'achievements-50': 3000,
 };
 
 export function achievementReward(def: AchievementDef): number {

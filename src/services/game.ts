@@ -84,6 +84,8 @@ const clone = (state: GameState): GameState => ({
 function emptyStats(): PlayerStats {
   return {
     packsOpened: 0,
+    classicPacks: 0,
+    ultraPacks: 0,
     cardsObtained: 0,
     creditsEarned: 0,
     creditsSpent: 0,
@@ -280,6 +282,12 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
   state.lastVersion = typeof input.lastVersion === 'string' ? input.lastVersion : undefined;
   state.packsFullNotified = input.packsFullNotified === true;
   state.openedPacks = Array.isArray(input.openedPacks) ? input.openedPacks.slice(0, 40) : [];
+  // Old saves have no per-pack counters: count what the 40-entry history still
+  // holds, then track the exact all-time totals from now on.
+  if (typeof input.stats?.classicPacks !== 'number') {
+    state.stats.classicPacks = state.openedPacks.filter((o) => o.packId === 'classic').length;
+    state.stats.ultraPacks = state.openedPacks.filter((o) => o.packId === 'ultra').length;
+  }
   state.watchedCards = Array.from(
     new Set(
       (Array.isArray(input.watchedCards) ? input.watchedCards : []).filter(
@@ -524,6 +532,8 @@ class GameStore {
       else next.packs = consumePack(next.packs, now);
       for (const card of draw.cards) addOwnedCard(next, card.id, 'pack', now);
       next.stats.packsOpened += 1;
+      if (packId === 'classic') next.stats.classicPacks += 1;
+      else if (packId === 'ultra') next.stats.ultraPacks += 1;
       next.openedPacks.unshift({ id: uid('open'), packId, at: now, cardIds: draw.cards.map((c) => c.id) });
       cards.push(...draw.cards);
       packsOpened += 1;
