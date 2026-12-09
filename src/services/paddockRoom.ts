@@ -555,7 +555,13 @@ export class PaddockRoom {
       early.profile.typing = false;
       early.typingUntil = 0;
     }
-    if (this.pending.length >= 8) return;
+    if (this.pending.length >= 8) {
+      if (early) {
+        early.profile.typing = false;
+        early.typingUntil = 0;
+      }
+      return;
+    }
     this.pending.push({
       botId: bot.profile.id,
       text,

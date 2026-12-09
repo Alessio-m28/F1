@@ -14,9 +14,31 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.14.0';
+export const APP_VERSION = '2.14.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.14.1',
+    date: '2026-12-09',
+    title: 'Le booster garde son reflet',
+    summary:
+      'Le geste passe par le booster lui-même, qui retrouve son relief sous le curseur.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'Le booster penche et s’éclaire de nouveau sous le curseur.',
+          'L’indicateur d’écriture s’efface quand la file de réponses est pleine.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Un seul contrôle pour ouvrir : le booster entier, avec curseur et anneau de focus.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.14.0',
     date: '2026-12-09',

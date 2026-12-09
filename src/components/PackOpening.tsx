@@ -621,8 +621,6 @@ export function PackOpening({
     } catch {
       /* pointer capture is a nicety */
     }
-    // Keep the strip with the finger even when it leaves the pack.
-    e.currentTarget.setPointerCapture?.(e.pointerId);
     const rect = e.currentTarget.getBoundingClientRect();
     tearDragRef.current = { startX: e.clientX, width: Math.max(80, rect.width * 0.72), moved: false };
     lastTickRef.current = 0;
@@ -975,7 +973,23 @@ export function PackOpening({
                     className="relative"
                     style={{ rotate: packTilt, y: packLift, scale: packSquash }}
                   >
-                  <div className="relative overflow-hidden rounded-[11px]">
+                  <div
+                    className={`relative overflow-hidden rounded-[11px] select-none focus-ring ${canOpen ? 'cursor-pointer touch-pan-y' : 'cursor-not-allowed'}`}
+                    role="button"
+                    tabIndex={canOpen ? 0 : -1}
+                    aria-label="Ouvrir le booster : appuyer ou glisser vers la droite"
+                    aria-disabled={!canOpen}
+                    onPointerDown={onTearDown}
+                    onPointerMove={onTearMove}
+                    onPointerUp={onTearUp}
+                    onPointerCancel={resetTear}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        tearToOpen();
+                      }
+                    }}
+                  >
                     <PackArt pack={pack} size="lg" glowing interactive live />
                     {/* reflection crossing the foil as the strip is pulled */}
                     <motion.div
@@ -997,26 +1011,6 @@ export function PackOpening({
                       className="pointer-events-none absolute right-[4%] top-[7%] z-[33] h-[44px] w-px origin-top bg-white/30"
                       style={{ rotate: -24, opacity: creaseOpacity, scaleY: creaseSpread }}
                     />
-                    {/* The whole wrapper is a handle: tap it to open, or pull it
-                        to the right to run the strip. The top strip stays on top
-                        for a precise grab. */}
-                    <div
-                      className="absolute inset-x-0 bottom-0 top-[13%] z-40 touch-pan-y select-none"
-                      role="button"
-                      tabIndex={canOpen ? 0 : -1}
-                      aria-label="Ouvrir le booster : appuyer ou glisser vers la droite"
-                      aria-disabled={!canOpen}
-                      onPointerDown={onTearDown}
-                      onPointerMove={onTearMove}
-                      onPointerUp={onTearUp}
-                      onPointerCancel={resetTear}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          tearToOpen();
-                        }
-                      }}
-                    />
                     {canOpen && !tearing && !sealBroken && (
                       <motion.span
                         className="pointer-events-none absolute bottom-[5%] left-1/2 z-[41] -translate-x-1/2 rounded-full border border-white/15 bg-black/65 px-3 py-1.5 font-mono text-[8px] font-semibold uppercase tracking-[0.16em] text-white/85 shadow-[0_6px_18px_rgba(0,0,0,0.5)]"
@@ -1025,27 +1019,7 @@ export function PackOpening({
                         Appuie pour ouvrir
                       </motion.span>
                     )}
-                    <div
-                      className="absolute inset-x-[1.5%] top-[1%] z-50 h-[13%] touch-none select-none"
-                      onPointerDown={onTearDown}
-                      onPointerMove={onTearMove}
-                      onPointerUp={onTearUp}
-                      onPointerCancel={resetTear}
-                      onKeyDown={(e) => {
-                        if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          tearToOpen();
-                        }
-                      }}
-                      role="button"
-                      tabIndex={canOpen ? 0 : -1}
-                      aria-label={
-                        batchSize > 1
-                          ? `Glisser la bande supérieure vers la droite pour ouvrir ${batchSize} boosters`
-                          : 'Glisser la bande supérieure vers la droite pour ouvrir le booster'
-                      }
-                      aria-disabled={!canOpen}
-                    >
+                    <div className="absolute inset-x-[1.5%] top-[1%] z-50 h-[13%] select-none">
                       {/* the cavity inside the pack, uncovered as the strip slides off */}
                       <motion.div
                         className="absolute inset-x-[3%] bottom-[4%] top-[4%] overflow-hidden rounded-[2px] bg-[#04050a]"
