@@ -502,8 +502,11 @@ export function unlockedCount(state: GameState): number {
 /**
  * Credit value of each prime, tuned by how long the objective takes and how
  * rare the required pull is. Within a ladder, a higher step pays more than
- * the step before it; this table is the single place to rebalance the economy.
+ * the step before it; this table holds the base values and the economy dial
+ * applies the final multiplier.
  */
+export const ACHIEVEMENT_REWARD_SCALE = 0.35;
+
 export const ACHIEVEMENT_REWARDS: Record<string, number> = {
   /* collection */
   'cards-1': 250,
@@ -651,7 +654,9 @@ export const ACHIEVEMENT_REWARDS: Record<string, number> = {
 };
 
 export function achievementReward(def: AchievementDef): number {
-  return ACHIEVEMENT_REWARDS[def.id] ?? 250;
+  const base = ACHIEVEMENT_REWARDS[def.id] ?? 250;
+  const scaled = Math.round((base * ACHIEVEMENT_REWARD_SCALE) / 10) * 10;
+  return Math.max(50, scaled);
 }
 
 /** Achievements unlocked but whose prime has not been collected yet. */

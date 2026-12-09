@@ -12,7 +12,7 @@ import { SellCardModal } from '../components/SellCardModal';
 import { Badge, Button, EmptyState, Field, Modal, Panel, inputClass, selectClass, useToast, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
-import { buildMarketContext, feeFor, marketOverview, priceOf } from '../services/economy';
+import { SALE_FEE_PERCENT, buildMarketContext, feeFor, marketOverview, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { formatCredits, formatDate, timeAgo } from '../utils/format';
 import { AnimatedNumber, DUR, EASE, SPRING, useStill } from '../components/motion';
@@ -371,8 +371,8 @@ export default function MarketPage() {
           <Panel title="Vos annonces" subtitle={`${myListings.length} carte(s) en vente`}>
             {myListings.length === 0 ? (
               <p className="text-[11.5px] leading-relaxed text-muted">
-                Vous n'avez aucune carte en vente. Publiez une annonce pour fixer votre prix ; la commission est de 5 % à la
-                vente.
+                Vous n'avez aucune carte en vente. Publiez une annonce pour fixer votre prix ; la commission est de{' '}
+                {SALE_FEE_PERCENT} % à la vente.
               </p>
             ) : (
               <div className="space-y-2">

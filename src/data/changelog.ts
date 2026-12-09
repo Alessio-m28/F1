@@ -14,9 +14,29 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.17.1';
+export const APP_VERSION = '2.18.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.18.0',
+    date: '2026-12-09',
+    title: 'L’argent devient plus rare',
+    summary:
+      'Les primes, le rachat des doublons et les ventes rapportent moins. Le portefeuille de départ baisse aussi.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Le portefeuille de départ passe de 5 000 à 1 000 F1C.',
+          'Le rachat immédiat des doublons passe de 72 % à 30 % de la cote.',
+          'La commission du marché et des enchères passe de 5 % à 15 %.',
+          'Les primes de succès sont réduites de 65 %.',
+          'Les offres d’échange des collectionneurs proposent 45 à 60 % de la valeur au lieu de 90 à 120 %.',
+          'Les soldes existants ne baissent pas. Les primes déjà encaissées restent acquises ; les primes en attente suivent le nouveau barème.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.17.1',
     date: '2026-12-09',

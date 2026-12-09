@@ -266,7 +266,7 @@ export const PACK_TIMER = {
   maxAvailable: 20,
   /** New players start with a few opens and a small wallet. */
   startingPacks: 5,
-  startingCredits: 5000,
+  startingCredits: 1000,
 };
 
 /** Maximum number of boosters consumed by one bulk opening. */

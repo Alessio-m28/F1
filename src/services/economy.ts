@@ -5,14 +5,17 @@ import { clamp } from '../utils/format';
 import type { GameState, MarketTrade, OwnedCard } from './gameTypes';
 
 /** Marketplace commission taken by the house on every sale. */
-export const SALE_FEE_RATE = 0.05;
+export const SALE_FEE_RATE = 0.15;
+export const SALE_FEE_PERCENT = Math.round(SALE_FEE_RATE * 100);
 /** Minimum / maximum price a player can ask for a card. */
 export const MIN_PRICE = 10;
 export const MAX_PRICE = 2_000_000;
 /** Maximum simultaneous active listings per player. */
 export const MAX_PLAYER_LISTINGS = 25;
 /** Instant buy-back applied to extra copies, as a share of the market value. */
-export const DUPLICATE_BUYBACK_RATE = 0.72;
+export const DUPLICATE_BUYBACK_RATE = 0.3;
+/** Buy-back floor, kept below the listing minimum so cheap copies stay cheap. */
+export const MIN_BUYBACK_PRICE = 5;
 /** Listing lifetime before automatic removal. */
 export const LISTING_LIFETIME_MS = 7 * 24 * 3600_000;
 
@@ -77,7 +80,7 @@ export function priceOf(card: CardDef, ctx: CardMarketContext): number {
 
 /** Immediate sale price for a spare copy: below market, with no listing wait. */
 export function duplicateBuybackPrice(card: CardDef, ctx: CardMarketContext): number {
-  return Math.max(MIN_PRICE, Math.round((priceOf(card, ctx) * DUPLICATE_BUYBACK_RATE) / 5) * 5);
+  return Math.max(MIN_BUYBACK_PRICE, Math.round((priceOf(card, ctx) * DUPLICATE_BUYBACK_RATE) / 5) * 5);
 }
 
 export function feeFor(price: number): number {
@@ -85,7 +88,7 @@ export function feeFor(price: number): number {
 }
 
 export function netProceeds(price: number): number {
-  return Math.round(price * (1 - SALE_FEE_RATE));
+  return Math.max(0, price - feeFor(price));
 }
 
 export function collectionValue(collection: OwnedCard[], ctx: CardMarketContext): number {

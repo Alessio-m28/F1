@@ -32,7 +32,7 @@ import { SellCardModal } from '../components/SellCardModal';
 import { Badge, Button, EmptyState, Modal, Panel, Segmented, btnClass, useToast, cx } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
-import { buildMarketContext, cardTrend, priceOf } from '../services/economy';
+import { SALE_FEE_PERCENT, buildMarketContext, cardTrend, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { committedCardUids } from '../services/world';
 import { formatCredits, formatNumber, formatPct, timeAgo } from '../utils/format';
@@ -473,7 +473,7 @@ export default function CardPage() {
               </span>
             </div>
             <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-[#5f6774]">
-              <Coins className="mt-0.5 h-3 w-3 shrink-0" /> Le vendeur reçoit le montant moins une commission de 5 %.
+              <Coins className="mt-0.5 h-3 w-3 shrink-0" /> Le vendeur reçoit le montant moins une commission de {SALE_FEE_PERCENT} %.
             </p>
           </div>
         )}

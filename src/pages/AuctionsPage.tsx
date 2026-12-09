@@ -11,7 +11,7 @@ import { AnimatedNumber, DUR, EASE, SPRING, useStill } from '../components/motio
 import { Badge, Button, EmptyState, Field, Modal, Panel, Segmented, inputClass, useToast, cx } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
-import { buildMarketContext, priceOf } from '../services/economy';
+import { SALE_FEE_PERCENT, buildMarketContext, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { committedCardUids } from '../services/world';
 import { formatCredits, formatRelativeDeadline } from '../utils/format';
@@ -519,7 +519,7 @@ function CreateAuctionModal({ open, onClose }: { open: boolean; onClose: () => v
               </Field>
               <p className="flex items-start gap-2 text-[10px] leading-relaxed text-[#5f6774]">
                 <Timer className="mt-0.5 h-3 w-3 shrink-0" /> La carte quitte votre collection jusqu'à la clôture. Commission
-                de 5 % sur le prix final. Les offres inférieures à la meilleure sont refusées automatiquement.
+                de {SALE_FEE_PERCENT} % sur le prix final. Les offres inférieures à la meilleure sont refusées automatiquement.
               </p>
             </>
           ) : (

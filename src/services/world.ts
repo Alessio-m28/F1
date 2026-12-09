@@ -2,7 +2,7 @@ import { CARD_BY_ID, CATALOG } from '../data/catalog';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { clamp, hashString, seededRandom, uid } from '../utils/format';
-import { buildMarketContext, priceOf, SALE_FEE_RATE } from './economy';
+import { buildMarketContext, netProceeds, priceOf } from './economy';
 import { FRIEND_TRADE_RATIO, isFriend, STANDARD_TRADE_RATIO } from './friends';
 import type {
   Auction,
@@ -233,7 +233,7 @@ export function createIncomingTrade(state: GameState, now: number, rng: () => nu
   const targetValue = cardValue(state, target.cardId);
 
   const receive: TradeCardRef[] = [];
-  let offerCredits = Math.round((targetValue * (0.9 + rng() * 0.3)) / 5) * 5;
+  let offerCredits = Math.round((targetValue * (0.45 + rng() * 0.15)) / 5) * 5;
 
   if (partner.inventory.length > 0 && rng() < 0.55) {
     const inventoryCards = partner.inventory
@@ -400,7 +400,7 @@ export function settleAuctions(state: GameState, now: number): void {
     }
 
     if (auction.origin === 'player') {
-      const proceeds = Math.round(top.amount * (1 - SALE_FEE_RATE));
+      const proceeds = netProceeds(top.amount);
       state.credits += proceeds;
       state.stats.creditsEarned += proceeds;
       state.stats.sales += 1;

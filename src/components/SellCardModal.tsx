@@ -3,7 +3,7 @@ import { Coins, Search, Tag } from 'lucide-react';
 import { CARD_BY_ID, cardSearchText } from '../data/catalog';
 import { RARITIES } from '../data/rarities';
 import { useGame } from '../hooks/useGame';
-import { buildMarketContext, feeFor, priceOf } from '../services/economy';
+import { SALE_FEE_PERCENT, buildMarketContext, feeFor, netProceeds, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { committedCardUids } from '../services/world';
 import { formatCredits } from '../utils/format';
@@ -83,8 +83,8 @@ export function SellCardModal({
           <div className="text-[11px] text-muted">
             {card ? (
               <>
-                Commission 5 % · vous recevrez{' '}
-                <span className="num text-white">{formatCredits(Math.round(numericPrice * 0.95))}</span>
+                Commission {SALE_FEE_PERCENT} % · vous recevrez{' '}
+                <span className="num text-white">{formatCredits(netProceeds(numericPrice))}</span>
               </>
             ) : (
               'Sélectionnez une carte dans votre collection.'
@@ -173,7 +173,7 @@ export function SellCardModal({
                   <span className="num text-white">{valid ? formatCredits(numericPrice) : '—'}</span>
                 </div>
                 <div className="mt-1 flex justify-between">
-                  <span>Commission (5 %)</span>
+                  <span>Commission ({SALE_FEE_PERCENT} %)</span>
                   <span className="num">−{valid ? formatCredits(feeFor(numericPrice)) : '—'}</span>
                 </div>
                 <div className="mt-1 flex justify-between border-t border-white/[0.06] pt-1">

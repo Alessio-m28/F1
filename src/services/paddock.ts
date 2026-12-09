@@ -2,7 +2,7 @@ import { CARD_BY_ID, CATALOG } from '../data/catalog';
 import { RARITIES, byRarityDesc } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { uniqueOwned } from './collection';
-import { buildMarketContext, collectionValue } from './economy';
+import { SALE_FEE_PERCENT, buildMarketContext, collectionValue } from './economy';
 import type { GameState } from './gameTypes';
 import { hashString, seededRandom } from '../utils/format';
 import { friendCode, normalizeFriendCode } from './friends';
@@ -386,7 +386,7 @@ const MARKET_LINES = [
   'attends dimanche, les vendeurs craquent souvent',
   'quelqu’un sait si les Légendaires montent ? j’ai deux exemplaires en trop',
   'moi j’achète uniquement ce que je ne trouve pas dans les boosters',
-  'la commission de 5 %, c’est le vrai adversaire du collectionneur',
+  `la commission de ${SALE_FEE_PERCENT} %, c’est le vrai adversaire du collectionneur`,
 ];
 
 const TRADE_LINES = [
