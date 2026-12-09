@@ -37,6 +37,14 @@ function hash(text: string): number {
   return Math.abs(h);
 }
 
+const slug = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'x';
+
 const TEAM_COLORS = new Map<string, [string, string]>();
 const TEAM_BY_NAME = new Map<string, Team>();
 for (const t of teams) {
@@ -294,6 +302,36 @@ function buildDriverCards(): CardDef[] {
     }
   }
 
+  // One card per real driver/team pairing. Only the career totals are shown;
+  // the dataset has no per-team statistics, so none are invented.
+  for (const d of drivers) {
+    const base = driverRarity(d);
+    const rarity = base === 'common' ? 'common' : stepDown(base, 2);
+    const seenTeams = new Set<string>();
+    for (const teamName of d.teams) {
+      if (seenTeams.has(teamName)) continue;
+      seenTeams.add(teamName);
+      const team = TEAM_BY_NAME.get(teamName);
+      const colors = team?.colors ?? TEAM_COLORS.get(d.teams[0]) ?? FALLBACK_COLORS;
+      const card = driverCard(
+        d,
+        `team-${slug(teamName)}`,
+        rarity,
+        'standard',
+        'Pilote × Écurie',
+        `${d.name} · ${teamName} : une association de sa carrière en Formule 1.`,
+      );
+      cards.push({
+        ...card,
+        name: `${d.name} · ${teamName}`,
+        theme: { primary: colors[0], secondary: colors[1], accent: RARITIES[rarity].color },
+        meta: { ...card.meta, Écurie: teamName, Lien: 'Pilote × Écurie' },
+        art: { kind: 'driver', number: d.number, helmet: colors },
+        tags: [...driverTags(d), teamName, 'driver-team'],
+      });
+    }
+  }
+
   for (const entry of CHAMPIONSHIP_YEARS) {
     const d = byId.get(entry.driverId);
     if (!d) continue;
@@ -474,6 +512,27 @@ function buildCircuitCards(): CardDef[] {
         ),
       );
     }
+
+    // One card per named corner, linked to its circuit and layout.
+    const cornerRarity = base === 'common' ? 'common' : stepDown(base, 2);
+    (c.corners ?? []).forEach((corner, index) => {
+      const clean = corner.trim();
+      if (!clean) return;
+      const card = circuitCard(
+        c,
+        `corner-${index + 1}-${slug(clean)}`,
+        cornerRarity,
+        'standard',
+        c.name,
+        `Virage ${clean} · ${c.name}.`,
+      );
+      cards.push({
+        ...card,
+        name: `${clean} · ${c.city}`,
+        meta: { ...card.meta, Circuit: c.name, Virage: clean, 'N°': String(index + 1) },
+        tags: [...circuitTags(c), clean, 'corner'],
+      });
+    });
   }
   return cards;
 }
@@ -548,6 +607,32 @@ function buildLiveryCards(): CardDef[] {
           'Tirage limité : châssis de légende, série numérotée.',
         ),
       );
+    }
+  }
+
+  // One card per driver who raced the car, using the recorded crew list.
+  for (const l of liveries) {
+    const base = liveryRarity(l);
+    const rarity = base === 'common' ? 'common' : stepDown(base, 1);
+    const seenDrivers = new Set<string>();
+    for (const driverName of l.drivers) {
+      const clean = driverName.trim();
+      if (!clean || seenDrivers.has(clean)) continue;
+      seenDrivers.add(clean);
+      const card = liveryCard(
+        l,
+        `driver-${slug(clean)}`,
+        rarity,
+        'standard',
+        `${l.team} · ${l.year}`,
+        `${clean} a piloté ${l.car} en ${l.year}.`,
+      );
+      cards.push({
+        ...card,
+        name: `${clean} · ${l.car}`,
+        meta: { ...card.meta, Pilote: clean },
+        tags: [...liveryTags(l), clean, 'driver-livery'],
+      });
     }
   }
   return cards;

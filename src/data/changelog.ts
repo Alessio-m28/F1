@@ -14,9 +14,28 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.18.0';
+export const APP_VERSION = '2.19.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.19.0',
+    date: '2026-12-09',
+    title: '1 048 nouvelles cartes',
+    summary:
+      'Le catalogue passe de 1 160 à 2 208 cartes, avec des associations pilote-écurie, des livrées par pilote et des virages nommés.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          '689 cartes Pilote × Écurie : une pour chaque association réelle de la base.',
+          '157 cartes Livrée × Pilote : chaque pilote qui a couru la voiture a sa carte.',
+          '202 cartes de virages nommés, avec leur circuit et leur tracé.',
+          'Chaque nouvelle carte porte son association dans son nom : pilote + écurie, pilote + voiture, virage + circuit.',
+          'Le catalogue passe de 1 160 à 2 208 cartes. Les boosters et le marché les incluent ; chaque carte d’origine devient plus rare.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.18.0',
     date: '2026-12-09',
