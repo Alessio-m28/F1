@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Package,
   RefreshCw,
+  Reply,
   Send,
   ShieldCheck,
   ShoppingBag,
@@ -19,6 +20,7 @@ import {
   Users,
   Wifi,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { CARD_BY_ID } from '../data/catalog';
 import { RARITIES } from '../data/rarities';
@@ -79,7 +81,20 @@ function Avatar({ profile, size = 'md' }: { profile: PaddockProfile; size?: 'sm'
   );
 }
 
-function ChatMessage({ message, selfId }: { message: PaddockMessage; selfId: string }) {
+function ChatMessage({
+  message,
+  selfId,
+  onReply,
+}: {
+  message: PaddockMessage;
+  selfId: string;
+  onReply?: (message: PaddockMessage) => void;
+}) {
+  const [swipeX, setSwipeX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const swipeRef = useRef(0);
+  const dragRef = useRef<{ x: number; y: number; active: boolean } | null>(null);
+
   if (message.authorKind === 'system') {
     return (
       <div className="flex justify-center py-1">
@@ -89,9 +104,67 @@ function ChatMessage({ message, selfId }: { message: PaddockMessage; selfId: str
       </div>
     );
   }
+
   const own = message.authorId === selfId;
+  const canReply = Boolean(onReply);
+
+  const startSwipe = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!canReply) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if ((event.target as HTMLElement).closest('button, a, input, textarea')) return;
+    if (event.pointerType === 'mouse') event.preventDefault();
+    dragRef.current = { x: event.clientX, y: event.clientY, active: true };
+    setDragging(true);
+  };
+
+  const moveSwipe = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag?.active) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+      drag.active = false;
+      swipeRef.current = 0;
+      setSwipeX(0);
+      setDragging(false);
+      return;
+    }
+    const next = Math.max(0, Math.min(64, dx));
+    swipeRef.current = next;
+    setSwipeX(next);
+  };
+
+  const endSwipe = () => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setDragging(false);
+    if (swipeRef.current > 44) onReply?.(message);
+    swipeRef.current = 0;
+    setSwipeX(0);
+  };
+
   return (
-    <div className={cx('flex items-start gap-2.5', own && 'flex-row-reverse')}>
+    <div
+      className={cx('group relative flex touch-pan-y items-start gap-2.5', own && 'flex-row-reverse')}
+      style={{
+        transform: swipeX ? `translateX(${swipeX}px)` : undefined,
+        transition: dragging ? 'none' : 'transform 160ms ease',
+      }}
+      onPointerDown={startSwipe}
+      onPointerMove={moveSwipe}
+      onPointerUp={endSwipe}
+      onPointerCancel={endSwipe}
+      title={canReply ? 'Glissez vers la droite pour répondre' : undefined}
+    >
+      {swipeX > 0 && (
+        <span
+          className="pointer-events-none absolute left-0 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[#8dbcff]/30 bg-[#8dbcff]/10 text-[#8dbcff]"
+          style={{ opacity: Math.min(1, swipeX / 44) }}
+          aria-hidden
+        >
+          <Reply className="h-3.5 w-3.5" />
+        </span>
+      )}
       <span
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold"
         style={{ background: `${message.authorColor}24`, border: `1px solid ${message.authorColor}55`, color: message.authorColor }}
@@ -104,17 +177,42 @@ function ChatMessage({ message, selfId }: { message: PaddockMessage; selfId: str
           <span className="text-[11.5px] font-medium text-white">{message.authorName}</span>
           {message.authorKind === 'bot' && <Badge tone="violet">BOT</Badge>}
           <span className="font-mono text-[8.5px] text-[#565e6b]">{clock(message.at)}</span>
+          {canReply && (
+            <button
+              type="button"
+              onClick={() => onReply?.(message)}
+              aria-label={`Répondre à ${message.authorName}`}
+              className="focus-ring rounded p-0.5 text-[#6f7887] opacity-60 transition hover:text-white sm:opacity-0 sm:group-hover:opacity-100"
+            >
+              <Reply className="h-3 w-3" />
+            </button>
+          )}
         </div>
-        <p
+        <div
           className={cx(
-            'inline-block rounded-xl border px-3 py-2 text-left text-[12px] leading-relaxed',
+            'inline-block max-w-full rounded-xl border px-3 py-2 text-left text-[12px] leading-relaxed',
             own
               ? 'border-racing/25 bg-racing/[0.08] text-[#ffd4d0]'
               : 'border-white/[0.07] bg-white/[0.035] text-[#c9d0db]',
           )}
         >
-          {message.text}
-        </p>
+          {message.replyTo && (
+            <div
+              className={cx(
+                'mb-1.5 rounded-md border-l-2 px-2 py-1',
+                own ? 'border-white/30 bg-white/[0.06]' : 'border-[#8dbcff]/50 bg-[#8dbcff]/[0.06]',
+              )}
+            >
+              <p className="font-mono text-[8px] uppercase tracking-[0.08em] text-[#8dbcff]">
+                {message.replyTo.authorName}
+              </p>
+              <p className="line-clamp-2-safe text-[10.5px] leading-snug text-[#9aa3b2]">
+                {message.replyTo.text}
+              </p>
+            </div>
+          )}
+          <p>{message.text}</p>
+        </div>
       </div>
     </div>
   );
@@ -358,12 +456,14 @@ export default function PaddockPage() {
   const { push } = useToast();
   const now = useNow(15_000);
   const [draft, setDraft] = useState('');
+  const [replyTo, setReplyTo] = useState<PaddockMessage | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [aiActive, setAiActive] = useState(() => isPaddockAIEnabled());
   const [tradeOpen, setTradeOpen] = useState(false);
   const [tradeSeed, setTradeSeed] = useState<PaddockTradeSeed | null>(null);
   const [chatTradeIds, setChatTradeIds] = useState<string[]>([]);
   const logRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const toggleAI = () => {
     const next = !isPaddockAIEnabled();
@@ -426,15 +526,24 @@ export default function PaddockPage() {
     return () => window.clearInterval(timer);
   }, [hasPendingChatTrade]);
 
+  const startReply = (message: PaddockMessage) => {
+    setReplyTo(message);
+    window.setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 0);
+  };
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    if (!sendMessage(text)) {
+    if (!sendMessage(text, replyTo?.id)) {
       push({ tone: 'error', title: 'Message non envoyé', description: 'La connexion au salon n’est pas encore prête.' });
       return;
     }
     setDraft('');
+    setReplyTo(null);
     setTyping(false);
   };
 
@@ -606,7 +715,7 @@ export default function PaddockPage() {
                 />
               )}
               {messages.map((message) => (
-                <ChatMessage key={message.id} message={message} selfId={selfId} />
+                <ChatMessage key={message.id} message={message} selfId={selfId} onReply={startReply} />
               ))}
               {chatTrades.map((trade) => (
                 <PaddockTradeCard key={trade.id} trade={trade} onCancel={() => cancelChatTrade(trade.id)} />
@@ -632,9 +741,32 @@ export default function PaddockPage() {
 
             <form onSubmit={submit} className="border-t border-white/[0.06] bg-black/20 px-3 py-3 sm:px-4">
               <label htmlFor="paddock-message" className="sr-only">Message pour le paddock</label>
+              {replyTo && (
+                <div className="mb-2 flex items-start gap-2 rounded-lg border border-[#8dbcff]/20 bg-[#8dbcff]/[0.05] px-2.5 py-2">
+                  <Reply className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8dbcff]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-mono text-[8px] uppercase tracking-[0.1em] text-[#8dbcff]">
+                      Réponse à {replyTo.authorName}
+                    </p>
+                    <p className="line-clamp-2-safe text-[10.5px] leading-snug text-[#9aa3b2]">{replyTo.text}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReplyTo(null);
+                      inputRef.current?.focus();
+                    }}
+                    aria-label="Annuler la réponse"
+                    className="focus-ring flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#6f7887] transition hover:bg-white/[0.06] hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 <input
                   id="paddock-message"
+                  ref={inputRef}
                   value={draft}
                   onChange={(event) => {
                     const next = event.target.value;
@@ -643,7 +775,13 @@ export default function PaddockPage() {
                   }}
                   onBlur={() => setTyping(false)}
                   maxLength={PADDOCK_MAX_TEXT}
-                  placeholder={status === 'local' ? 'Écrire dans le salon local…' : 'Écrire au paddock…'}
+                  placeholder={
+                    replyTo
+                      ? `Répondre à ${replyTo.authorName}…`
+                      : status === 'local'
+                        ? 'Écrire dans le salon local…'
+                        : 'Écrire au paddock…'
+                  }
                   className={cx(inputClass, 'h-10 min-w-0 flex-1')}
                   disabled={status === 'connecting'}
                   autoComplete="off"
@@ -653,7 +791,11 @@ export default function PaddockPage() {
                 </Button>
               </div>
               <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[8px] uppercase tracking-[0.1em] text-[#565e6b]">
-                <span>{status === 'local' ? 'Mode local : les bots seuls vous répondent' : 'Chat public · restez correct'}</span>
+                <span>
+                  {status === 'local'
+                    ? 'Mode local : les bots seuls vous répondent'
+                    : 'Chat public · glissez à droite pour répondre'}
+                </span>
                 <span>{draft.length}/{PADDOCK_MAX_TEXT}</span>
               </div>
             </form>

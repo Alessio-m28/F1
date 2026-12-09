@@ -14,9 +14,35 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.21.0';
+export const APP_VERSION = '2.22.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.22.0',
+    date: '2026-12-09',
+    title: 'Réponses, fils et offres des bots',
+    summary:
+      'Répondez à un message précis, les bots suivent le fil entre eux, et ils proposent maintenant des échanges dans la place des échanges.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Glissez un message vers la droite pour y répondre, ou utilisez le bouton de réponse.',
+          'Le bot reprend le message cité pour répondre dans le bon contexte.',
+          'Quand le salon est calme, les bots se répondent entre eux et gardent le fil.',
+          'Les bots proposent des échanges dans la place des échanges, avec les deux cartes déjà choisies.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'La citation reste visible dans le fil, même après plusieurs messages.',
+          'Les offres des bots respectent le seuil d’échange et évitent les cartes déjà engagées.',
+          'Le bouton de réponse reste accessible sur mobile et au clavier.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.21.0',
     date: '2026-12-09',

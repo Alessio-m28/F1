@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeftRight, Check, Plus, Search, Tag, Target, X } from 'lucide-react';
+import { ArrowLeftRight, Bot, Check, Plus, Search, Tag, Target, X } from 'lucide-react';
 import { CARD_BY_ID, CATALOG, cardSearchText } from '../data/catalog';
 import { RARITIES, byRarityDesc } from '../data/rarities';
 import type { CardDef } from '../data/types';
 import type { PaddockProfile } from '../services/paddock';
-import { paddockBotsWithCard } from '../services/paddockTrade';
-import { committedCardUids } from '../services/world';
+import { collectorForPaddockBot, paddockBotsWithCard } from '../services/paddockTrade';
+import { STANDARD_TRADE_RATIO } from '../services/friends';
+import { cardValue, committedCardUids } from '../services/world';
 import { useGame } from '../hooks/useGame';
 import { Badge, Button, Modal, Panel, inputClass, useToast, cx } from './ui';
 import { CardVisual } from './CardVisual';
@@ -18,6 +19,12 @@ export interface PaddockTradeSeed {
   partnerId?: string;
   giveUid?: string;
   receiveCardId?: string;
+}
+
+interface BotProposal {
+  bot: PaddockProfile;
+  receive: CardDef;
+  give: { uid: string; card: CardDef };
 }
 
 function readStoredIds(key: string): string[] {
@@ -236,6 +243,118 @@ function CardPickerModal({
   );
 }
 
+function BotProposals({
+  bots,
+  onPropose,
+}: {
+  bots: PaddockProfile[];
+  onPropose: (seed: PaddockTradeSeed) => void;
+}) {
+  const { state } = useGame();
+  const committed = useMemo(() => committedCardUids(state), [state]);
+  const proposals = useMemo(() => {
+    const ownedIds = new Set(state.collection.map((owned) => owned.cardId));
+    const available = state.collection
+      .filter((owned) => !committed.has(owned.uid))
+      .map((owned) => ({ uid: owned.uid, card: CARD_BY_ID.get(owned.cardId) }))
+      .filter((entry): entry is { uid: string; card: CardDef } => Boolean(entry.card));
+    const result: BotProposal[] = [];
+    for (const bot of bots) {
+      const collector = collectorForPaddockBot(bot, state);
+      if (!collector) continue;
+      const botCards = [...new Set(collector.inventory)]
+        .map((id) => CARD_BY_ID.get(id))
+        .filter((card): card is CardDef => Boolean(card))
+        .filter((card) => !ownedIds.has(card.id))
+        .sort((a, b) => cardValue(state, b.id) - cardValue(state, a.id));
+      for (const receive of botCards) {
+        const receiveValue = cardValue(state, receive.id);
+        const give = available
+          .filter((entry) => cardValue(state, entry.card.id) >= receiveValue * STANDARD_TRADE_RATIO)
+          .sort((a, b) => cardValue(state, a.card.id) - cardValue(state, b.card.id))[0];
+        if (!give) continue;
+        result.push({ bot, receive, give });
+        break;
+      }
+      if (result.length >= 3) break;
+    }
+    return result;
+  }, [bots, committed, state]);
+
+  return (
+    <section className="rounded-xl border border-[#b06bff]/20 bg-[#b06bff]/[0.04] p-2.5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-[12px] font-semibold text-white">
+            <Bot className="h-3.5 w-3.5 text-[#b99ae0]" />
+            Les bots proposent
+            <span className="num rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-[#8b93a1]">{proposals.length}</span>
+          </p>
+          <p className="mt-0.5 text-[10px] leading-relaxed text-[#6f7887]">
+            Ils ont repéré une carte dans votre collection. Ouvrez l’échange pour voir le détail.
+          </p>
+        </div>
+        <Badge tone="violet">Offres</Badge>
+      </div>
+      <div className="mt-2 space-y-1.5">
+        {proposals.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-white/10 px-2.5 py-3 text-[10.5px] leading-relaxed text-[#6f7887]">
+            {bots.length === 0
+              ? 'Aucun bot en ligne pour proposer un échange.'
+              : state.collection.length === 0
+                ? 'Ajoutez des cartes à votre collection pour recevoir des offres.'
+                : 'Les bots n’ont pas encore trouvé d’échange équilibré. Revenez après un tirage.'}
+          </p>
+        ) : (
+          proposals.map(({ bot, receive, give }) => (
+            <div
+              key={`${bot.id}:${receive.id}:${give.uid}`}
+              className="rounded-lg border border-white/[0.06] bg-black/20 p-2"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold"
+                  style={{ background: `${bot.color}24`, border: `1px solid ${bot.color}55`, color: bot.color }}
+                  aria-hidden
+                >
+                  {bot.name.slice(0, 1).toUpperCase()}
+                </span>
+                <p className="min-w-0 flex-1 truncate text-[11px] text-white">
+                  <span className="font-medium">{bot.name}</span> propose
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onPropose({ partnerId: bot.id, receiveCardId: receive.id, giveUid: give.uid })}
+                  aria-label={`Ouvrir l’échange proposé par ${bot.name}`}
+                  className="shrink-0"
+                >
+                  Ouvrir
+                </Button>
+              </div>
+              <div className="mt-1.5 flex items-center gap-1.5">
+                <span className="w-7 shrink-0">
+                  <CardVisual card={receive} size="xs" interactive={false} />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[10px] text-[#8dbcff]" title={receive.name}>
+                  {receive.name}
+                </span>
+                <ArrowLeftRight className="h-3 w-3 shrink-0 text-[#6f7887]" aria-hidden />
+                <span className="w-7 shrink-0">
+                  <CardVisual card={give.card} size="xs" interactive={false} />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[10px] text-[#c3c9d6]" title={give.card.name}>
+                  {give.card.name}
+                </span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function PaddockExchangeBoard({
   bots,
   onPropose,
@@ -321,7 +440,8 @@ export function PaddockExchangeBoard({
         subtitle="Je cherche · Je trade"
         action={<Badge tone="violet">{wanted.length + offered.length} annonces</Badge>}
       >
-        <div className="grid gap-3 md:grid-cols-2">
+        <BotProposals bots={bots} onPropose={onPropose} />
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
           <BoardSection
             title="Je cherche cette carte"
             subtitle="Cliquez sur une carte pour proposer un échange au bot qui l’a."

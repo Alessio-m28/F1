@@ -20,6 +20,7 @@ import {
   type PaddockEventKind,
   type PaddockMessage,
   type PaddockProfile,
+  type PaddockReplyRef,
   type PaddockSnapshot,
 } from './paddock';
 import { askPaddockAI, hasPaddockAI } from './paddockAI';
@@ -35,6 +36,7 @@ interface PendingBotLine {
   botId: string;
   text: string;
   dueAt: number;
+  replyTo?: PaddockReplyRef;
 }
 
 interface RoomEventInput {
@@ -108,6 +110,7 @@ export class PaddockRoom {
   private revision = 0;
   private lastBotSpokeAt = 0;
   private lastHumanMessageAt = 0;
+  private lastBotThreadAt = 0;
   private sequence = 0;
 
   constructor(hostProfile: PaddockProfile, onSnapshot: (snapshot: PaddockSnapshot) => void) {
@@ -255,7 +258,7 @@ export class PaddockRoom {
     }
   }
 
-  handleGuestChat(guestId: string, rawText: string, now = Date.now()): boolean {
+  handleGuestChat(guestId: string, rawText: string, replyToId?: string, now = Date.now()): boolean {
     const guest = this.guests.get(guestId);
     if (!guest) return false;
     guest.chatTimes = guest.chatTimes.filter((time) => now - time < CHAT_RATE_WINDOW);
@@ -267,21 +270,30 @@ export class PaddockRoom {
     guest.profile.lastSeen = now;
     guest.profile.typing = false;
     guest.typingUntil = 0;
-    this.addMessage(guest.profile, text, now);
+    const message = this.addMessage(guest.profile, text, now, this.replyRef(replyToId));
     this.lastHumanMessageAt = now;
-    this.queueReplies(text, guest.profile);
+    this.queueReplies(text, guest.profile, message);
     this.emit(now);
     return true;
   }
 
-  handleHostChat(rawText: string, now = Date.now()): boolean {
+  handleHostChat(rawText: string, replyToId?: string, now = Date.now()): boolean {
     const text = cleanPaddockText(rawText);
     if (!text) return false;
-    this.addMessage(this.hostProfile, text, now);
+    const message = this.addMessage(this.hostProfile, text, now, this.replyRef(replyToId));
     this.lastHumanMessageAt = now;
-    this.queueReplies(text, this.hostProfile);
+    this.queueReplies(text, this.hostProfile, message);
     this.emit(now);
     return true;
+  }
+
+  /** Resolve a client-supplied id against the room's own history. */
+  private replyRef(replyToId?: string): PaddockReplyRef | undefined {
+    const id = typeof replyToId === 'string' ? replyToId.slice(0, 64) : '';
+    if (!id) return undefined;
+    const target = this.messages.find((message) => message.id === id);
+    if (!target || target.authorKind === 'system') return undefined;
+    return { id: target.id, authorName: target.authorName, text: target.text.slice(0, 140) };
   }
 
   handleActivity(actorId: string, input: PaddockActivityInput, now = Date.now()): boolean {
@@ -339,13 +351,18 @@ export class PaddockRoom {
       if (bot.typingText) {
         if (now >= bot.typingUntil) {
           const text = bot.typingText;
+          const replyTo = bot.typingReplyTo;
+          const onDelivered = bot.typingOnDelivered;
           bot.typingText = null;
           bot.typingUntil = 0;
+          bot.typingReplyTo = undefined;
+          bot.typingOnDelivered = undefined;
           bot.profile.typing = false;
           bot.lastSpokeAt = now;
           this.lastBotSpokeAt = now;
           bot.nextActionAt = now + 16_000 + Math.floor(this.rng() * 34_000);
-          this.addMessage(bot.profile, text, now);
+          const message = this.addMessage(bot.profile, text, now, replyTo);
+          onDelivered?.(message);
           dirty = true;
         }
         continue;
@@ -367,14 +384,64 @@ export class PaddockRoom {
           const [next] = this.pending.splice(index, 1);
           const bot = this.bots.find((candidate) => candidate.profile.id === next.botId);
           if (bot) {
-            this.startBotTyping(bot, next.text, now);
+            this.startBotTyping(bot, next.text, now, next.replyTo);
             dirty = true;
           }
         }
       }
     }
 
+    if (this.maybeStartBotThread(now)) dirty = true;
     if (dirty) this.emit(now);
+  }
+
+  /**
+   * When the room has been quiet for a while, two bots start a short thread.
+   * The second line quotes the first one, so the conversation keeps a visible
+   * reply chain instead of looking like unrelated ambient lines.
+   */
+  private maybeStartBotThread(now: number): boolean {
+    const quietSince = Math.max(this.startedAt, this.lastHumanMessageAt);
+    if (now - quietSince < 18_000) return false;
+    if (now - this.lastBotThreadAt < 45_000) return false;
+    if (this.pending.length > 0 || this.bots.some((bot) => Boolean(bot.typingText))) return false;
+    if (this.rng() > 0.35) return false;
+    const online = this.onlineBots();
+    if (online.length < 2) return false;
+    const first = online[Math.floor(this.rng() * online.length)];
+    const others = online.filter((bot) => bot.profile.id !== first.profile.id);
+    const second = others[Math.floor(this.rng() * others.length)];
+    if (!second) return false;
+    const firstFavorite = first.profile.favoriteCardId ? CARD_BY_ID.get(first.profile.favoriteCardId) : undefined;
+    const secondFavorite = second.profile.favoriteCardId ? CARD_BY_ID.get(second.profile.favoriteCardId) : undefined;
+    const recent = [...this.messages.slice(-10).map((message) => message.text), ...this.pending.map((line) => line.text)];
+    const firstText = buildBotAmbient(first, { favoriteCard: firstFavorite, rng: this.rng, recent });
+    const secondText = buildBotReply(second.preset, firstText, {
+      playerName: first.profile.name,
+      favoriteCard: secondFavorite,
+      playerCard: firstFavorite,
+      collection: {
+        count: first.profile.collectionCount,
+        unique: first.profile.uniqueCount,
+        value: first.profile.collectionValue,
+      },
+      history: this.messages.slice(-10).map((message) => ({
+        author: message.authorName,
+        text: message.text,
+        bot: message.authorKind === 'bot',
+      })),
+      rng: this.rng,
+    });
+    this.lastBotThreadAt = now;
+    this.startBotTyping(first, firstText, now, undefined, (message) => {
+      this.pending.push({
+        botId: second.profile.id,
+        text: secondText,
+        dueAt: Date.now() + 1_200 + this.rng() * 2_500,
+        replyTo: { id: message.id, authorName: first.profile.name, text: firstText },
+      });
+    });
+    return true;
   }
 
   private onlineBots(): PaddockBot[] {
@@ -439,11 +506,19 @@ export class PaddockRoom {
     );
   }
 
-  private startBotTyping(bot: PaddockBot, text: string, now: number): void {
+  private startBotTyping(
+    bot: PaddockBot,
+    text: string,
+    now: number,
+    replyTo?: PaddockReplyRef,
+    onDelivered?: (message: PaddockMessage) => void,
+  ): void {
     if (bot.profile.status !== 'online' || bot.typingText) return;
     const clean = cleanPaddockText(text);
     if (!clean) return;
     bot.typingText = clean;
+    bot.typingReplyTo = replyTo;
+    bot.typingOnDelivered = onDelivered;
     bot.profile.typing = true;
     const base = 650 + clean.length * 34;
     const duration = Math.min(7_000, Math.max(1_100, base * bot.preset.pace));
@@ -461,7 +536,7 @@ export class PaddockRoom {
     });
   }
 
-  private queueReplies(text: string, author: PaddockProfile): void {
+  private queueReplies(text: string, author: PaddockProfile, source?: PaddockMessage): void {
     const normalized = text.toLowerCase();
     if (normalized.length < 2) return;
     const online = this.onlineBots();
@@ -481,6 +556,10 @@ export class PaddockRoom {
       bot: message.authorKind === 'bot',
     }));
     const playerCard = author.favoriteCardId ? CARD_BY_ID.get(author.favoriteCardId) : undefined;
+    const replyTo = source
+      ? { id: source.id, authorName: source.authorName, text: source.text }
+      : undefined;
+    const quoted = source?.replyTo;
     for (let i = 0; i < count; i++) {
       if (available.length === 0) break;
       if (this.pending.length >= 6) break;
@@ -497,6 +576,7 @@ export class PaddockRoom {
           value: author.collectionValue,
         },
         history,
+        replyTo: quoted,
         rng: this.rng,
       });
       const aiRequest = hasPaddockAI()
@@ -511,9 +591,11 @@ export class PaddockRoom {
             playerCard: playerCard?.name,
             history,
             message: text,
+            replyTo: quoted?.text,
+            replyToAuthor: quoted?.authorName,
           })
         : Promise.resolve(null);
-      void this.deliverReply(bot.profile.id, reply, aiRequest, i);
+      void this.deliverReply(bot.profile.id, reply, aiRequest, i, replyTo);
     }
   }
 
@@ -523,6 +605,7 @@ export class PaddockRoom {
     fallback: string,
     aiRequest: Promise<string | null>,
     slot: number,
+    replyTo?: PaddockReplyRef,
   ): Promise<void> {
     // Show the bot thinking while the model works, so the room never looks
     // empty right after the player sends a line.
@@ -570,6 +653,7 @@ export class PaddockRoom {
       botId: bot.profile.id,
       text,
       dueAt: Date.now() + 350 + this.rng() * 900 + slot * 500,
+      replyTo,
     });
     this.emit(Date.now());
   }
@@ -587,8 +671,13 @@ export class PaddockRoom {
     this.trimMessages();
   }
 
-  private addMessage(author: PaddockProfile, text: string, now: number): void {
-    this.messages.push({
+  private addMessage(
+    author: PaddockProfile,
+    text: string,
+    now: number,
+    replyTo?: PaddockReplyRef,
+  ): PaddockMessage {
+    const message: PaddockMessage = {
       id: uid('msg'),
       authorId: author.id,
       authorName: author.name,
@@ -596,8 +685,11 @@ export class PaddockRoom {
       authorKind: author.kind,
       text,
       at: now,
-    });
+      ...(replyTo ? { replyTo } : {}),
+    };
+    this.messages.push(message);
     this.trimMessages();
+    return message;
   }
 
   private trimMessages(): void {

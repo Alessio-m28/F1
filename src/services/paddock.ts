@@ -49,6 +49,12 @@ export interface PaddockProfile {
   isHost?: boolean;
 }
 
+export interface PaddockReplyRef {
+  id: string;
+  authorName: string;
+  text: string;
+}
+
 export interface PaddockMessage {
   id: string;
   authorId: string;
@@ -57,6 +63,8 @@ export interface PaddockMessage {
   authorKind: PaddockAuthorKind;
   text: string;
   at: number;
+  /** Snapshot of the message this one answers, so the quote survives trimming. */
+  replyTo?: PaddockReplyRef;
 }
 
 export interface PaddockEvent {
@@ -92,7 +100,7 @@ export interface PaddockActivityInput {
 export type PaddockClientMessage =
   | { type: 'hello'; profile: PaddockProfile }
   | { type: 'profile'; profile: PaddockProfile }
-  | { type: 'chat'; text: string }
+  | { type: 'chat'; text: string; replyToId?: string }
   | { type: 'typing'; typing: boolean }
   | { type: 'activity'; activity: PaddockActivityInput }
   | { type: 'ping' };
@@ -307,6 +315,10 @@ export interface PaddockBot {
   nextActionAt: number;
   awayUntil: number;
   lastSpokeAt: number;
+  /** Quote attached to the line currently being typed. */
+  typingReplyTo?: PaddockReplyRef;
+  /** Runs after the typed line is delivered, used to chain a bot-to-bot reply. */
+  typingOnDelivered?: (message: PaddockMessage) => void;
 }
 
 function pickCardForBot(preset: BotPreset, rng: () => number): CardDef {
@@ -489,6 +501,7 @@ const DRIVER_NAMES = [
   'senna', 'prost', 'lauda', 'schumacher', 'hamilton', 'verstappen', 'leclerc', 'alonso', 'vettel', 'raikkonen',
   'kimi', 'norris', 'piastri', 'sainz', 'russell', 'gasly', 'ocon', 'ricciardo', 'button', 'hakkinen', 'mansell',
   'villeneuve', 'montoya', 'fangio', 'clark', 'stewart', 'hunt', 'rosberg', 'barrichello', 'massa', 'webber', 'hill',
+  'bottas', 'perez', 'hulkenberg', 'grosjean', 'kubica', 'trulli', 'andretti', 'fittipaldi',
 ];
 const TEAM_NAMES = [
   'ferrari', 'mclaren', 'mercedes', 'red bull', 'williams', 'alpine', 'aston', 'sauber', 'haas', 'renault', 'benetton',
@@ -571,6 +584,8 @@ export interface BotReplyContext {
   collection?: { count: number; unique: number; value: number };
   /** Last messages of the room, oldest first, current message included. */
   history?: BotChatTurn[];
+  /** The message the player explicitly answered, when there is one. */
+  replyTo?: PaddockReplyRef;
   rng: () => number;
 }
 
@@ -592,6 +607,15 @@ const DRIVER_LINES: Record<string, string[]> = {
   sainz: ['Sainz est un vrai battant. tu le vois où la saison prochaine ?'],
   vettel: ['Vettel, quatre titres et des idées. tu as une course préférée de lui ?'],
   lauda: ['Lauda, c’est le courage et la tête froide. tu connais son retour ?'],
+  massa: ['Massa, c’est le cœur et la vitesse. tu le mets où dans ton top ?'],
+  bottas: ['Bottas a le rythme et la classe. tu le vois revenir devant ?'],
+  perez: ['Perez est un vrai survivant du paddock. tu aimes son style ?'],
+  hulkenberg: ['Hulkenberg mérite mieux que son palmarès. tu le suis ?'],
+  grosjean: ['Grosjean, c’est le speed et les émotions. tu t’en souviens ?'],
+  kubica: ['Kubica, quel retour. tu as suivi son histoire ?'],
+  trulli: ['Trulli, c’est la pole et le train de pneus. tu l’as vu courir ?'],
+  andretti: ['Andretti, c’est l’Amérique et la F1. tu aimes cette époque ?'],
+  fittipaldi: ['Fittipaldi, deux titres et beaucoup de classe. tu le connais ?'],
   hakkinen: ['Hakkinen et Spa 2000. tu t’en souviens ?'],
   button: ['Button champion avec Brawn, l’histoire est folle, non ?'],
   villeneuve: ['Villeneuve a fait mieux que son père. tu aimes cette époque ?'],
@@ -655,6 +679,7 @@ export function buildBotReply(bot: BotPreset, message: string, context: BotReply
   const rng = context.rng;
   const normalized = normalizeText(message);
   const intent = detectIntent(message);
+  const quotedIntent = context.replyTo ? detectIntent(context.replyTo.text) : null;
   const history = context.history ?? [];
   const previousUser = [...history]
     .reverse()
@@ -670,7 +695,14 @@ export function buildBotReply(bot: BotPreset, message: string, context: BotReply
     !['generic', 'greeting', 'thanks'].includes(previousIntent)
       ? previousIntent
       : null;
-  const topic: BotIntent = continued ?? intent;
+  // A short answer such as "oui" or "et toi ?" takes its topic from the
+  // message the player swiped to answer, not from the last line in the room.
+  const replyTopic =
+    quotedIntent &&
+    ['yes', 'no', 'why', 'laugh', 'generic'].includes(intent) &&
+    !['generic', 'greeting', 'thanks'].includes(quotedIntent)
+      ? quotedIntent
+      : null;
   const recent = new Set(
     history
       .filter((turn) => turn.bot)
@@ -683,7 +715,21 @@ export function buildBotReply(bot: BotPreset, message: string, context: BotReply
   };
   const subjectIn = (text: string) =>
     [...DRIVER_NAMES, ...TEAM_NAMES, ...CIRCUIT_NAMES].find((name) => hasWord(normalizeText(text), name));
-  const subject = subjectIn(message) ?? (previousUser ? subjectIn(previousUser.text) : undefined);
+  const subject =
+    subjectIn(message) ??
+    (context.replyTo ? subjectIn(context.replyTo.text) : undefined) ??
+    (previousUser ? subjectIn(previousUser.text) : undefined);
+  const subjectTopic = subject
+    ? DRIVER_NAMES.includes(subject)
+      ? 'driver'
+      : TEAM_NAMES.includes(subject)
+        ? 'team'
+        : 'circuit'
+    : null;
+  const topic: BotIntent =
+    subjectTopic && ['generic', 'yes', 'no', 'why', 'laugh'].includes(intent)
+      ? subjectTopic
+      : replyTopic ?? continued ?? intent;
   const known = subject
     ? DRIVER_LINES[subject] ?? TEAM_LINES[subject] ?? CIRCUIT_LINES[subject]
     : undefined;
@@ -758,6 +804,7 @@ export function buildBotReply(bot: BotPreset, message: string, context: BotReply
       line = pick(GENERIC_LINES);
   }
 
+  if (context.replyTo && rng() < 0.3) line = `${pick(['justement,', 'à propos,', 'sur ce point,'])} ${line}`;
   if (intent === 'yes' && continued) line = `je te suis. ${line}`;
   else if (intent === 'no' && continued) line = `pas d’accord, mais je respecte. ${line}`;
   else if (intent === 'why' && continued) line = `pourquoi ? parce que c’est mon avis, et je le garde. ${line}`;

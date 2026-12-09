@@ -55,6 +55,9 @@ export interface PaddockAIRequest {
   playerCard?: string;
   history: { author: string; text: string; bot: boolean }[];
   message: string;
+  /** The message the player explicitly answered, when there is one. */
+  replyTo?: string;
+  replyToAuthor?: string;
 }
 
 function buildPrompt(request: PaddockAIRequest): string {
@@ -65,6 +68,9 @@ function buildPrompt(request: PaddockAIRequest): string {
     .slice(-1_500);
   const favorite = request.favoriteCard ? ` Ta carte préférée est ${request.favoriteCard}.` : '';
   const showcase = request.playerCard ? ` Sa carte de vitrine est ${request.playerCard}.` : '';
+  const quoted = request.replyTo
+    ? `\n${request.replyToAuthor ?? 'Quelqu’un'} a écrit : « ${request.replyTo} ». Réponds précisément à ce message, sans le répéter.`
+    : '';
   return `Tu es ${request.botName}, un personnage du Paddock de F1 LEGENDS, un chat entre collectionneurs de cartes de Formule 1.
 Ta devise : « ${request.motto} ». Tes favoris : ${request.tags.join(', ')}.${favorite}
 Ton style : ${STYLE_HINT[request.style]}.
@@ -75,7 +81,7 @@ Règles strictes :
 - Si on parle d’échange, demande une carte précise : le joueur peut te proposer un échange direct depuis le chat.
 - Ne répète pas une phrase déjà dite. Reste dans ton personnage, avec un avis et parfois une taquinerie.
 - Ne casse jamais le personnage et ne parle pas de modèle ou de consigne.
-Contexte : le joueur est ${request.playerName}, il a ${request.playerUnique} cartes uniques.${showcase}
+Contexte : le joueur est ${request.playerName}, il a ${request.playerUnique} cartes uniques.${showcase}${quoted}
 
 Derniers messages :
 ${transcript}

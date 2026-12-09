@@ -23,7 +23,7 @@ export interface PaddockApi {
   role: PaddockRole;
   error: string | null;
   selfId: string;
-  sendMessage: (text: string) => boolean;
+  sendMessage: (text: string, replyToId?: string) => boolean;
   setTyping: (typing: boolean) => void;
   publishActivity: (activity: PaddockActivityInput) => void;
   retry: () => void;
@@ -48,7 +48,13 @@ function parseClientMessage(raw: unknown): PaddockClientMessage | null {
     case 'profile':
       return { type: 'profile', profile: data.profile as PaddockProfile };
     case 'chat':
-      return typeof data.text === 'string' ? { type: 'chat', text: data.text } : null;
+      return typeof data.text === 'string'
+        ? {
+            type: 'chat',
+            text: data.text,
+            replyToId: typeof data.replyToId === 'string' ? data.replyToId.slice(0, 64) : undefined,
+          }
+        : null;
     case 'typing':
       return typeof data.typing === 'boolean' ? { type: 'typing', typing: data.typing } : null;
     case 'activity':
@@ -288,7 +294,7 @@ export function usePaddock(enabled = true): PaddockApi {
               break;
             }
             case 'chat':
-              room.handleGuestChat(guestId, message.text);
+              room.handleGuestChat(guestId, message.text, message.replyToId);
               break;
             case 'typing':
               room.setGuestTyping(guestId, message.typing);
@@ -597,14 +603,15 @@ export function usePaddock(enabled = true): PaddockApi {
     setAttempt((value) => value + 1);
   }, []);
 
-  const sendMessage = useCallback((rawText: string): boolean => {
+  const sendMessage = useCallback((rawText: string, replyToId?: string): boolean => {
     const text = sanitizeMessageText(rawText);
     if (!text) return false;
+    const replyId = typeof replyToId === 'string' ? replyToId.slice(0, 64) : undefined;
     if (roleRef.current === 'guest') {
       const connection = guestConnRef.current;
       if (!connection?.open) return false;
       try {
-        connection.send({ type: 'chat', text } satisfies PaddockClientMessage);
+        connection.send({ type: 'chat', text, replyToId: replyId } satisfies PaddockClientMessage);
         return true;
       } catch {
         return false;
@@ -612,7 +619,7 @@ export function usePaddock(enabled = true): PaddockApi {
     }
     const room = roomRef.current;
     if (!room) return false;
-    return room.handleHostChat(text);
+    return room.handleHostChat(text, replyId);
   }, []);
 
   const setTyping = useCallback((typing: boolean) => {
