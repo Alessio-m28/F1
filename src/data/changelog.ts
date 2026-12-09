@@ -14,9 +14,31 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.11.1';
+export const APP_VERSION = '2.12.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.12.0',
+    date: '2026-12-09',
+    title: 'Un bouton pour l’IA',
+    summary:
+      'Un seul bouton active une vraie IA dans le paddock. Aucun compte et aucune clé.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Bouton « Activer l’IA » dans le paddock : un appui suffit.',
+          'Les bots répondent avec une vraie IA quand elle est disponible, sinon avec leurs réponses locales.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le compte Puter, la clé et le panneau de réglage sont retirés.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.11.1',
     date: '2026-12-09',

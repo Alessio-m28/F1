@@ -515,7 +515,7 @@ export class PaddockRoom {
     if (hasPaddockAI()) {
       const ai = await Promise.race([
         aiRequest,
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 5_000)),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 9_000)),
       ]);
       if (ai) text = ai;
     }

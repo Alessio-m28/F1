@@ -1,36 +1,16 @@
 import type { BotStyle } from './paddock';
 
 /**
- * Real AI for the paddock bots, with no key to copy.
- *
- * Puter.js uses a user-pays model: the player signs in once with a Puter
- * account, then the bots call the model from the browser. The script loads
- * only when the player enables the mode. Without it, the room keeps the local
- * reply writer.
+ * One-button AI for the paddock bots. No account and no key: the browser calls
+ * a free public endpoint. The anonymous lane allows one reply at a time and
+ * spaces requests out, so the local writer answers when the AI cannot.
  */
 const ENABLED_STORAGE = 'f1l:paddock-ai';
-const MIN_GAP_MS = 2_500;
-const SCRIPT_URL = 'https://js.puter.com/v2/';
+const ENDPOINT = 'https://text.pollinations.ai/openai';
+const MIN_GAP_MS = 30_000;
 
-interface PuterResponse {
-  message?: { content?: unknown };
-}
-interface PuterGlobal {
-  ai: { chat: (prompt: string) => Promise<PuterResponse | string> };
-  auth: {
-    isSignedIn: () => Promise<boolean>;
-    signIn: () => Promise<unknown>;
-  };
-}
-declare global {
-  interface Window {
-    puter?: PuterGlobal;
-  }
-}
-
-export function hasPaddockAI(): boolean {
-  return isPaddockAIEnabled();
-}
+let inFlight = false;
+let lastRequestAt = 0;
 
 export function isPaddockAIEnabled(): boolean {
   try {
@@ -40,59 +20,16 @@ export function isPaddockAIEnabled(): boolean {
   }
 }
 
-function setEnabled(enabled: boolean): void {
+export function hasPaddockAI(): boolean {
+  return isPaddockAIEnabled();
+}
+
+export function setPaddockAIEnabled(enabled: boolean): void {
   try {
     if (enabled) localStorage.setItem(ENABLED_STORAGE, '1');
     else localStorage.removeItem(ENABLED_STORAGE);
   } catch {
-    // Private windows can refuse storage: the mode then lasts for this tab.
-  }
-}
-
-let scriptPromise: Promise<PuterGlobal | null> | null = null;
-let inFlight = false;
-let lastRequestAt = 0;
-
-function loadPuter(): Promise<PuterGlobal | null> {
-  if (window.puter) return Promise.resolve(window.puter);
-  if (scriptPromise) return scriptPromise;
-  scriptPromise = new Promise((resolve) => {
-    const script = document.createElement('script');
-    script.src = SCRIPT_URL;
-    script.async = true;
-    script.onload = () => resolve(window.puter ?? null);
-    script.onerror = () => resolve(null);
-    document.head.appendChild(script);
-  });
-  return scriptPromise;
-}
-
-/** Must be called from a click: Puter opens its sign-in window here. */
-export async function connectPaddockAI(): Promise<boolean> {
-  const puter = await loadPuter();
-  if (!puter) return false;
-  try {
-    if (!(await puter.auth.isSignedIn())) await puter.auth.signIn();
-    if (!(await puter.auth.isSignedIn())) return false;
-    setEnabled(true);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function disconnectPaddockAI(): void {
-  setEnabled(false);
-}
-
-export async function testPaddockAI(): Promise<boolean> {
-  const puter = await loadPuter();
-  if (!puter) return false;
-  try {
-    if (!(await puter.auth.isSignedIn())) return false;
-    return extractText(await puter.ai.chat('Réponds exactement : OK')).length > 0;
-  } catch {
-    return false;
+    // A private window can refuse storage: the mode then lasts for this tab.
   }
 }
 
@@ -145,17 +82,6 @@ ${transcript}
 Réponds maintenant à ${request.playerName}, en une ou deux phrases.`;
 }
 
-function extractText(result: PuterResponse | string | null | undefined): string {
-  if (!result) return '';
-  if (typeof result === 'string') return result;
-  const content = result.message?.content;
-  if (typeof content === 'string') return content;
-  if (Array.isArray(content)) {
-    return content.map((part: { text?: string }) => part?.text ?? '').join(' ');
-  }
-  return '';
-}
-
 function cleanReply(raw: string): string | null {
   let text = raw
     .replace(/\s+/g, ' ')
@@ -178,15 +104,28 @@ export async function askPaddockAI(request: PaddockAIRequest): Promise<string | 
   if (inFlight || now - lastRequestAt < MIN_GAP_MS) return null;
   inFlight = true;
   lastRequestAt = now;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9_000);
   try {
-    const puter = await loadPuter();
-    if (!puter) return null;
-    if (!(await puter.auth.isSignedIn())) return null;
-    const answer = extractText(await puter.ai.chat(buildPrompt(request)));
-    return answer ? cleanReply(answer) : null;
+    const response = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: 'openai',
+        messages: [{ role: 'user', content: buildPrompt(request) }],
+        max_tokens: 120,
+        temperature: 1,
+      }),
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    const raw = data?.choices?.[0]?.message?.content;
+    return typeof raw === 'string' ? cleanReply(raw) : null;
   } catch {
     return null;
   } finally {
+    clearTimeout(timer);
     inFlight = false;
   }
 }

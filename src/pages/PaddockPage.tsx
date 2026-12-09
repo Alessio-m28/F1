@@ -30,7 +30,7 @@ import { usePaddockContext } from '../hooks/paddockContext';
 import { paddockStatusLabel } from '../hooks/usePaddock';
 import { PADDOCK_MAX_TEXT, type PaddockEvent, type PaddockEventKind, type PaddockMessage, type PaddockProfile } from '../services/paddock';
 import { gameStore } from '../services/game';
-import { connectPaddockAI, disconnectPaddockAI, isPaddockAIEnabled, testPaddockAI } from '../services/paddockAI';
+import { isPaddockAIEnabled, setPaddockAIEnabled } from '../services/paddockAI';
 import { formatCredits, formatNumber, timeAgo } from '../utils/format';
 
 function clock(at: number): string {
@@ -355,39 +355,20 @@ export default function PaddockPage() {
   const now = useNow(15_000);
   const [draft, setDraft] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [aiOpen, setAiOpen] = useState(false);
   const [aiActive, setAiActive] = useState(() => isPaddockAIEnabled());
-  const [aiBusy, setAiBusy] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
 
-  const connectAI = async () => {
-    setAiBusy(true);
-    const ok = await connectPaddockAI();
-    setAiBusy(false);
-    if (!ok) {
-      push({ tone: 'info', title: 'Connexion Puter requise', description: 'Connectez-vous dans la fenêtre Puter, puis réessayez.' });
-      return;
-    }
-    setAiActive(true);
-    setAiOpen(false);
-    push({ tone: 'success', title: 'IA activée', description: 'Les bots utilisent une vraie IA dans ce salon.' });
-  };
-
-  const testAI = async () => {
-    setAiBusy(true);
-    const ok = await testPaddockAI();
-    setAiBusy(false);
-    push(
-      ok
-        ? { tone: 'success', title: 'IA prête', description: 'Une réponse de test est arrivée.' }
-        : { tone: 'info', title: 'IA indisponible', description: 'Reconnectez-vous à Puter, puis réessayez.' },
-    );
-  };
-
-  const disableAI = () => {
-    disconnectPaddockAI();
-    setAiActive(false);
-    push({ tone: 'info', title: 'IA désactivée', description: 'Les bots reprennent leurs réponses locales.' });
+  const toggleAI = () => {
+    const next = !isPaddockAIEnabled();
+    setPaddockAIEnabled(next);
+    setAiActive(next);
+    push({
+      tone: 'info',
+      title: next ? 'IA activée' : 'IA désactivée',
+      description: next
+        ? 'Les bots essaient une vraie IA. Sans réponse, ils répondent comme avant.'
+        : 'Les bots reprennent leurs réponses locales.',
+    });
   };
 
   useEffect(() => {
@@ -459,8 +440,8 @@ export default function PaddockPage() {
         actions={
           <>
             {statusBadge}
-            <Button variant="ghost" onClick={() => setAiOpen((open) => !open)}>
-              <Sparkles className={cx('h-4 w-4', aiActive && 'text-[#47d16c]')} /> {aiActive ? 'IA active' : 'Activer l’IA'}
+            <Button variant="ghost" onClick={toggleAI}>
+              <Sparkles className={cx('h-4 w-4', aiActive && 'text-[#47d16c]')} /> {aiActive ? 'Désactiver l’IA' : 'Activer l’IA'}
             </Button>
             <Button variant="secondary" onClick={copyInvite}>
               <Copy className="h-4 w-4" /> Copier le lien
@@ -473,45 +454,6 @@ export default function PaddockPage() {
           </>
         }
       />
-
-      {aiOpen && (
-        <div className="mb-4 rounded-xl border border-[#7c5cff]/25 bg-[#7c5cff]/[0.05] px-4 py-3">
-          <p className="flex items-center gap-2 text-[12px] font-medium text-[#dcd5ff]">
-            <Sparkles className="h-4 w-4" /> Conversations IA
-          </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-[#9c96b8]">
-            Les bots répondent avec une vraie IA via Puter. Pas de clé : connectez-vous une fois avec votre compte Puter. Chaque joueur utilise son propre compte.
-          </p>
-          {aiActive ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Badge tone="green">
-                <Sparkles className="h-3 w-3" /> IA active
-              </Badge>
-              <Button variant="secondary" size="sm" disabled={aiBusy} onClick={testAI}>
-                {aiBusy ? 'Test…' : 'Tester l’IA'}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={disableAI}>
-                Désactiver
-              </Button>
-            </div>
-          ) : (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button variant="primary" size="sm" disabled={aiBusy} onClick={connectAI}>
-                <Sparkles className="h-4 w-4" /> {aiBusy ? 'Connexion…' : 'Se connecter avec Puter'}
-              </Button>
-              <span className="text-[10.5px] text-[#9c96b8]">Compte gratuit, sans clé à copier.</span>
-            </div>
-          )}
-          <a
-            href="https://puter.com"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 inline-block text-[10.5px] text-[#8fb4ff] underline"
-          >
-            Découvrir Puter
-          </a>
-        </div>
-      )}
 
       {status === 'local' && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#ffcc4d]/20 bg-[#ffcc4d]/[0.05] px-4 py-3">
