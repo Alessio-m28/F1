@@ -14,9 +14,35 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.20.0';
+export const APP_VERSION = '2.21.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.21.0',
+    date: '2026-12-09',
+    title: 'Identité racing et place des échanges',
+    summary:
+      'Le jeu change d’icône, les crédits F1C ont leur jeton, et le paddock affiche les cartes que vous cherchez ou que vous tradez.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Nouvelle icône de jeu : casque de course et drapeau à damier.',
+          'Nouveau jeton F1C doré et rouge pour le portefeuille et les prix.',
+          'Place des échanges dans le paddock : je cherche cette carte, je trade cette carte.',
+          'Un clic sur une carte cherchée ouvre un échange avec le bot qui la possède.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Les listes du paddock restent enregistrées sur l’appareil.',
+          'La recherche de cartes filtre tout le catalogue ou votre collection.',
+          'Les cartes choisies arrivent déjà sélectionnées dans le panneau d’échange.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.20.0',
     date: '2026-12-09',

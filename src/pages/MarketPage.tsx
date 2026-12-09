@@ -1,12 +1,13 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BadgeCheck, Coins, Search, ShoppingBag, Tag, Timer, X } from 'lucide-react';
+import { BadgeCheck, Search, ShoppingBag, Tag, Timer, X } from 'lucide-react';
 import { CARD_BY_ID, CATEGORY_ORDER, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { CategoryKey, RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { CreditIcon } from '../components/CreditIcon';
 import { MomentOverlay, type Moment } from '../components/Cinematic';
 import { SellCardModal } from '../components/SellCardModal';
 import { Badge, Button, EmptyState, Field, Modal, Panel, inputClass, selectClass, useToast, cx } from '../components/ui';
@@ -157,7 +158,7 @@ export default function MarketPage() {
         actions={
           <>
             <div className="relative flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
-              <Coins className="h-4 w-4 text-[#ffcc4d]" />
+              <CreditIcon className="h-4 w-4" />
               <AnimatedNumber
                 value={state.credits}
                 format={(next) => formatCredits(next)}

@@ -1,12 +1,13 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Coins, Filter, Layers, Search, Star, Target } from 'lucide-react';
+import { Filter, Layers, Search, Star, Target } from 'lucide-react';
 import { CATALOG, CARD_BY_ID, CATEGORY_ORDER, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
 import { RARITIES, RARITY_ORDER, byRarityDesc } from '../data/rarities';
 import type { CategoryKey, RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { CreditIcon } from '../components/CreditIcon';
 import { SellDuplicatesModal } from '../components/SellDuplicatesModal';
 import { AnimatedNumber, EASE } from '../components/motion';
 import { Button, EmptyState, Panel, ProgressBar, Segmented, inputClass, selectClass, cx } from '../components/ui';
@@ -307,7 +308,7 @@ export default function CollectionPage() {
                   : 'Aucun doublon vendable pour le moment'
               }
             >
-              <Coins className="h-3.5 w-3.5 text-[#86e79e]" />
+              <CreditIcon className="h-3.5 w-3.5" />
               Vendre les doublons
               <span className="num rounded bg-[#47d16c]/15 px-1.5 py-0.5 text-[9px] text-[#86e79e]">
                 {formatNumber(duplicateSaleCount)}

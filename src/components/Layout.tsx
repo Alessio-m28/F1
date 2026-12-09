@@ -4,7 +4,6 @@ import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router
 import {
   ArrowLeftRight,
   Award,
-  Coins,
   Gavel,
   History,
   Home,
@@ -33,6 +32,8 @@ import { useAchievementWatch } from '../hooks/useAchievements';
 import { formatCredits, formatDuration } from '../utils/format';
 import { AnimatedNumber, DUR, EASE, SPRING, routeVariants } from './motion';
 import { NotificationCenter } from './NotificationCenter';
+import { GameMark } from './GameMark';
+import { CreditIcon } from './CreditIcon';
 import { ProgressBar, cx } from './ui';
 
 const ROUTE_ACCENT: Record<string, string> = {
@@ -108,9 +109,7 @@ function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="focus-ring group flex items-center gap-2.5 rounded-lg" aria-label="F1 LEGENDS — accueil">
       <span className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-racing shadow-[0_4px_14px_-8px_rgba(225,6,0,0.8)]">
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="currentColor" aria-hidden>
-          <path d="M2.2 17.4h19.6l-2.3-4.4h-7.6l-2-2.9H4.6L2.2 17.4zm4.4 2.2a1.9 1.9 0 1 0 3.8 0 1.9 1.9 0 0 0-3.8 0zm9.9 0a1.9 1.9 0 1 0 3.8 0 1.9 1.9 0 0 0-3.8 0z" />
-        </svg>
+        <GameMark className="h-5 w-5 text-white" />
         <span className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/25 to-transparent opacity-0 transition group-hover:opacity-100" />
       </span>
       {!compact && (
@@ -163,7 +162,7 @@ function WalletPill() {
       className="flex h-9 items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 sm:h-8"
       title="Votre portefeuille F1 Credits"
     >
-      <Coins className="h-4 w-4 text-[#ffcc4d]" />
+      <CreditIcon className="h-4 w-4" />
       <AnimatedNumber
         value={state.credits}
         format={(next) => formatCredits(next)}

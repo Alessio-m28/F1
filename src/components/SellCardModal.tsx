@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Coins, Search, Tag } from 'lucide-react';
+import { Search, Tag } from 'lucide-react';
 import { CARD_BY_ID, cardSearchText } from '../data/catalog';
 import { RARITIES } from '../data/rarities';
 import { useGame } from '../hooks/useGame';
+import { CreditIcon } from './CreditIcon';
 import { SALE_FEE_PERCENT, buildMarketContext, feeFor, netProceeds, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { committedCardUids } from '../services/world';
@@ -182,7 +183,7 @@ export function SellCardModal({
                 </div>
               </div>
               <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-[#5f6774]">
-                <Coins className="mt-0.5 h-3 w-3 shrink-0" /> L'annonce reste active 7 jours. Vous pouvez l'annuler tant
+                <CreditIcon className="mt-0.5 h-3 w-3 shrink-0" /> L'annonce reste active 7 jours. Vous pouvez l'annuler tant
                 qu'elle n'est pas vendue.
               </p>
             </>

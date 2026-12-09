@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeftRight, Check, Coins, Handshake, Inbox, Search, Send, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Handshake, Inbox, Search, Send, ShieldCheck, X } from 'lucide-react';
 import { CARD_BY_ID } from '../data/catalog';
 import type { TradeOffer, TradeStatus } from '../services/gameTypes';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { CreditIcon } from '../components/CreditIcon';
 import { MomentOverlay, type Moment } from '../components/Cinematic';
 import { Badge, Button, EmptyState, Field, Modal, Panel, Segmented, inputClass, useToast, cx } from '../components/ui';
 import { DUR, EASE, SPRING, useStill } from '../components/motion';
@@ -177,7 +178,7 @@ export default function TradingPage() {
             verrouille les cartes concernées.
           </div>
           <div>
-            <p className="mb-1 flex items-center gap-1.5 font-medium text-white"><Coins className="h-3.5 w-3.5 text-[#ffcc4d]" /> Collectionneurs</p>
+            <p className="mb-1 flex items-center gap-1.5 font-medium text-white"><CreditIcon className="h-3.5 w-3.5" /> Collectionneurs</p>
             Les partenaires de cette page sont simulés localement par le jeu. Pour envoyer des cartes à un ami réel,
             utilisez Amis → Échange par code : le code contient les cartes et les crédits.
           </div>
@@ -263,7 +264,7 @@ function TradeRow({
                   </div>
                 ) : null;
               })}
-              {trade.giveCredits > 0 && <Chip icon={<Coins className="h-3 w-3" />} label={formatCredits(trade.giveCredits)} />}
+              {trade.giveCredits > 0 && <Chip icon={<CreditIcon className="h-3 w-3" />} label={formatCredits(trade.giveCredits)} />}
             </div>
           )}
         </div>
@@ -286,7 +287,7 @@ function TradeRow({
                   </div>
                 ) : null;
               })}
-              {trade.receiveCredits > 0 && <Chip icon={<Coins className="h-3 w-3" />} label={formatCredits(trade.receiveCredits)} />}
+              {trade.receiveCredits > 0 && <Chip icon={<CreditIcon className="h-3 w-3" />} label={formatCredits(trade.receiveCredits)} />}
             </div>
           )}
         </div>
@@ -437,7 +438,7 @@ function ReviewTradeModal({
                   </motion.div>
                 ))}
                 {given.length === 0 && trade.giveCredits > 0 && (
-                  <Chip icon={<Coins className="h-3 w-3" />} label={formatCredits(trade.giveCredits)} />
+                  <Chip icon={<CreditIcon className="h-3 w-3" />} label={formatCredits(trade.giveCredits)} />
                 )}
               </div>
               <span className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#080b11]">
@@ -502,7 +503,7 @@ function ReviewTradeModal({
                 const card = CARD_BY_ID.get(ref.cardId);
                 return card ? <div key={i} className="w-[66px]"><CardVisual card={card} size="xs" interactive={false} /></div> : null;
               })}
-              {trade.giveCredits > 0 && <Chip icon={<Coins className="h-3 w-3" />} label={formatCredits(trade.giveCredits)} />}
+              {trade.giveCredits > 0 && <Chip icon={<CreditIcon className="h-3 w-3" />} label={formatCredits(trade.giveCredits)} />}
             </div>
             <p className="num mt-2 text-[12px] text-white">{formatCredits(totals.give)}</p>
           </div>
@@ -513,7 +514,7 @@ function ReviewTradeModal({
                 const card = CARD_BY_ID.get(ref.cardId);
                 return card ? <div key={i} className="w-[66px]"><CardVisual card={card} size="xs" interactive={false} /></div> : null;
               })}
-              {trade.receiveCredits > 0 && <Chip icon={<Coins className="h-3 w-3" />} label={formatCredits(trade.receiveCredits)} />}
+              {trade.receiveCredits > 0 && <Chip icon={<CreditIcon className="h-3 w-3" />} label={formatCredits(trade.receiveCredits)} />}
             </div>
             <p className="num mt-2 text-[12px] text-white">{formatCredits(totals.receive)}</p>
           </div>
@@ -752,7 +753,7 @@ function TradeBuilder({
                   const card = owned ? CARD_BY_ID.get(owned.cardId) : undefined;
                   return card ? <div key={uid} className="w-[66px]"><CardVisual card={card} size="xs" interactive={false} /></div> : null;
                 })}
-                {credits > 0 && <Chip icon={<Coins className="h-3 w-3" />} label={formatCredits(credits)} />}
+                {credits > 0 && <Chip icon={<CreditIcon className="h-3 w-3" />} label={formatCredits(credits)} />}
               </div>
               <p className="num mt-2 text-[12px] text-white">{formatCredits(giveValue)}</p>
             </div>

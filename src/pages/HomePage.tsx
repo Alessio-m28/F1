@@ -4,7 +4,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowUpRight,
   ArrowLeftRight,
-  Coins,
   Gavel,
   Layers,
   LineChart,
@@ -23,6 +22,7 @@ import { useGame } from '../hooks/useGame';
 import { PageHeader } from '../components/Layout';
 import { PackTimerCard } from '../components/PackTimer';
 import { CardVisual } from '../components/CardVisual';
+import { CreditIcon } from '../components/CreditIcon';
 import { Badge, Panel, ProgressBar, btnClass, cx } from '../components/ui';
 import { AnimatedNumber, StaggerGroup, StaggerItem } from '../components/motion';
 import { formatCredits, formatNumber, formatPct, timeAgo } from '../utils/format';
@@ -130,7 +130,7 @@ export default function HomePage() {
             <StaggerGroup className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" delay={0.1} stagger={0.05}>
               <StaggerItem>
                 <MiniStat
-                  icon={<Coins className="h-3.5 w-3.5" />}
+                  icon={<CreditIcon className="h-3.5 w-3.5" />}
                   label="Portefeuille"
                   value={state.credits}
                   format={(next) => formatCredits(next)}

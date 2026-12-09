@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   BellRing,
-  Coins,
   Crosshair,
   Info,
   Layers,
@@ -19,6 +18,7 @@ import { memes } from '../data/memes';
 import { photoForCard } from '../data/photos';
 import { TEAM_LOGOS } from '../data/teamLogos';
 import { CardVisual } from '../components/CardVisual';
+import { CreditIcon } from '../components/CreditIcon';
 import { MomentOverlay, type Moment } from '../components/Cinematic';
 /* recharts is ~400 kB: the card must paint before the chart chunk arrives. */
 const PriceChart = lazy(() =>
@@ -473,7 +473,7 @@ export default function CardPage() {
               </span>
             </div>
             <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-[#5f6774]">
-              <Coins className="mt-0.5 h-3 w-3 shrink-0" /> Le vendeur reçoit le montant moins une commission de {SALE_FEE_PERCENT} %.
+              <CreditIcon className="mt-0.5 h-3 w-3 shrink-0" /> Le vendeur reçoit le montant moins une commission de {SALE_FEE_PERCENT} %.
             </p>
           </div>
         )}

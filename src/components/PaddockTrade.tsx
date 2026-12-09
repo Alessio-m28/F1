@@ -5,6 +5,7 @@ import { RARITIES } from '../data/rarities';
 import type { CardDef } from '../data/types';
 import type { TradeOffer } from '../services/gameTypes';
 import type { PaddockProfile } from '../services/paddock';
+import { collectorForPaddockBot, normalizePaddockName } from '../services/paddockTrade';
 import { FRIEND_TRADE_RATIO, STANDARD_TRADE_RATIO, isFriend } from '../services/friends';
 import { cardValue, committedCardUids } from '../services/world';
 import { gameStore } from '../services/game';
@@ -12,20 +13,6 @@ import { formatCredits } from '../utils/format';
 import { useGame } from '../hooks/useGame';
 import { Badge, Button, useToast, cx } from './ui';
 import { CardVisual } from './CardVisual';
-
-function normalizedName(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '');
-}
-
-function collectorForBot(profile: PaddockProfile | undefined, state: ReturnType<typeof useGame>['state']) {
-  if (!profile) return undefined;
-  const target = normalizedName(profile.name);
-  return state.collectors.find((collector) => normalizedName(collector.name) === target);
-}
 
 function TradeAvatar({ name, color }: { name: string; color: string }) {
   return (
@@ -54,6 +41,7 @@ function PickCard({
     <button
       type="button"
       onClick={onClick}
+      data-card-id={card.id}
       aria-pressed={selected}
       aria-label={`${selected ? 'Retirer' : 'Choisir'} ${card.name}`}
       className={cx(
@@ -111,11 +99,15 @@ function PickRail({
 export function PaddockTradeDock({
   bots,
   initialPartnerId,
+  initialGiveUid,
+  initialReceiveCardId,
   onClose,
   onSent,
 }: {
   bots: PaddockProfile[];
   initialPartnerId?: string | null;
+  initialGiveUid?: string | null;
+  initialReceiveCardId?: string | null;
   onClose: () => void;
   onSent: (tradeId: string) => void;
 }) {
@@ -124,11 +116,12 @@ export function PaddockTradeDock({
   const [partnerId, setPartnerId] = useState<string | null>(() =>
     initialPartnerId && bots.some((bot) => bot.id === initialPartnerId) ? initialPartnerId : bots[0]?.id ?? null,
   );
-  const [give, setGive] = useState<string[]>([]);
-  const [receive, setReceive] = useState<string[]>([]);
+  const [give, setGive] = useState<string[]>(() => (initialGiveUid ? [initialGiveUid] : []));
+  const [receive, setReceive] = useState<string[]>(() => (initialReceiveCardId ? [initialReceiveCardId] : []));
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const previousPartnerRef = useRef(partnerId);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -148,10 +141,12 @@ export function PaddockTradeDock({
   }, [onClose]);
 
   const partner = bots.find((bot) => bot.id === partnerId) ?? null;
-  const collector = collectorForBot(partner ?? undefined, state);
-  const normalizedQuery = normalizedName(query);
+  const collector = collectorForPaddockBot(partner ?? undefined, state);
+  const normalizedQuery = normalizePaddockName(query);
 
   useEffect(() => {
+    if (previousPartnerRef.current === partnerId) return;
+    previousPartnerRef.current = partnerId;
     setGive([]);
     setReceive([]);
   }, [partnerId]);
@@ -175,32 +170,35 @@ export function PaddockTradeDock({
       if (committed.has(owned.uid)) continue;
       const card = CARD_BY_ID.get(owned.cardId);
       if (!card) continue;
-      if (normalizedQuery && !normalizedName(card.name).includes(normalizedQuery)) continue;
+      if (normalizedQuery && !normalizePaddockName(card.name).includes(normalizedQuery)) continue;
       const existing = byCard.get(card.id);
       if (existing) existing.count += 1;
       else byCard.set(card.id, { uid: owned.uid, card, count: 1 });
     }
-    return [...byCard.values()]
-      .sort(
-        (a, b) =>
-          RARITIES[b.card.rarity].order - RARITIES[a.card.rarity].order ||
-          cardValue(state, b.card.id) - cardValue(state, a.card.id),
-      )
-      .slice(0, 24);
-  }, [committed, normalizedQuery, state]);
+    const sorted = [...byCard.values()].sort(
+      (a, b) =>
+        RARITIES[b.card.rarity].order - RARITIES[a.card.rarity].order ||
+        cardValue(state, b.card.id) - cardValue(state, a.card.id),
+    );
+    const selected = sorted.filter((option) => give.includes(option.uid));
+    const rest = sorted.filter((option) => !give.includes(option.uid));
+    return [...selected, ...rest].slice(0, 24);
+  }, [committed, give, normalizedQuery, state]);
 
   const receiveOptions = useMemo(() => {
     const ids = Array.from(new Set(collector?.inventory ?? []));
-    return ids
+    const sorted = ids
       .map((id) => CARD_BY_ID.get(id))
       .filter((card): card is CardDef => Boolean(card))
-      .filter((card) => !normalizedQuery || normalizedName(card.name).includes(normalizedQuery))
+      .filter((card) => !normalizedQuery || normalizePaddockName(card.name).includes(normalizedQuery))
       .sort(
         (a, b) =>
           RARITIES[b.rarity].order - RARITIES[a.rarity].order || cardValue(state, b.id) - cardValue(state, a.id),
-      )
-      .slice(0, 24);
-  }, [collector?.inventory, normalizedQuery, state]);
+      );
+    const selected = sorted.filter((card) => receive.includes(card.id));
+    const rest = sorted.filter((card) => !receive.includes(card.id));
+    return [...selected, ...rest].slice(0, 24);
+  }, [collector?.inventory, normalizedQuery, receive, state]);
 
   const giveValue = give.reduce((sum, uid) => {
     const owned = state.collection.find((card) => card.uid === uid);

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Coins, ShieldCheck } from 'lucide-react';
+import { Check, ShieldCheck } from 'lucide-react';
 import { RARITIES } from '../data/rarities';
 import { useGame } from '../hooks/useGame';
+import { CreditIcon } from './CreditIcon';
 import { duplicateSaleGroups } from '../services/collection';
 import { buildMarketContext, DUPLICATE_BUYBACK_RATE } from '../services/economy';
 import { gameStore } from '../services/game';
@@ -58,7 +59,7 @@ export function SellDuplicatesModal({ open, onClose }: { open: boolean; onClose:
       onClose={onClose}
       title={
         <span className="flex items-center gap-2">
-          <Coins className="h-4 w-4 text-[#86e79e]" />
+          <CreditIcon className="h-4 w-4" />
           Vendre les doublons
         </span>
       }
@@ -77,7 +78,7 @@ export function SellDuplicatesModal({ open, onClose }: { open: boolean; onClose:
               Annuler
             </Button>
             <Button variant="primary" onClick={sell} disabled={chosenCount === 0} className="flex-1 sm:flex-none">
-              <Coins className="h-4 w-4" />
+              <CreditIcon className="h-4 w-4" />
               <span className="sm:hidden">Vendre</span>
               <span className="hidden whitespace-nowrap sm:inline">Vendre · {formatCredits(chosenCredits)}</span>
             </Button>
@@ -116,7 +117,7 @@ export function SellDuplicatesModal({ open, onClose }: { open: boolean; onClose:
 
         {groups.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/[0.09] p-6 text-center">
-            <Coins className="mx-auto h-5 w-5 text-white/25" />
+            <CreditIcon className="mx-auto h-5 w-5 opacity-25" />
             <p className="mt-2 text-[12.5px] font-medium text-white">Aucun doublon vendable</p>
             <p className="mx-auto mt-1 max-w-sm text-[11px] leading-relaxed text-[#6f7887]">
               Ouvrez d’autres boosters pour obtenir des exemplaires supplémentaires. Les favoris et les cartes engagées

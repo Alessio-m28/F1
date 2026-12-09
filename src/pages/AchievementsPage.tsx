@@ -3,7 +3,6 @@ import {
   ArrowLeftRight,
   Award,
   Check,
-  Coins,
   Compass,
   Gavel,
   Gift,
@@ -15,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { PageHeader } from '../components/Layout';
+import { CreditIcon } from '../components/CreditIcon';
 import { Button, EmptyState, ProgressBar, inputClass, useToast, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
 import { gameStore } from '../services/game';
@@ -39,7 +39,7 @@ const CATEGORY_ICONS: Record<AchievementCategory, React.ComponentType<{ classNam
   auctions: Gavel,
   trading: ArrowLeftRight,
   social: Users,
-  wallet: Coins,
+  wallet: CreditIcon,
   explorer: Compass,
 };
 
@@ -173,7 +173,7 @@ export default function AchievementsPage() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ffcc4d]/20 bg-[#ffcc4d]/[0.05] px-3.5 py-3">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#ffcc4d]/30 bg-[#ffcc4d]/12 text-[#ffcc4d]">
-              <Coins className="h-4 w-4" />
+              <CreditIcon className="h-4 w-4" />
             </span>
             <div>
               <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-[#ffcc4d]/80">
@@ -356,7 +356,7 @@ function AchievementCard({
                 claimed ? 'text-[#86e79e]' : done ? 'text-[#ffcc4d]' : 'text-[#6f7887]',
               )}
             >
-              <Coins className="h-3 w-3" /> {formatCredits(reward)}
+              <CreditIcon className="h-3 w-3" /> {formatCredits(reward)}
             </span>
             {claimed ? (
               <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#47d16c]/75">Prime reçue</span>

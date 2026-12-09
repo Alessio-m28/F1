@@ -25,6 +25,7 @@ import { RARITIES } from '../data/rarities';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
 import { PaddockTradeCard, PaddockTradeDock } from '../components/PaddockTrade';
+import { PaddockExchangeBoard, type PaddockTradeSeed } from '../components/PaddockExchangeBoard';
 import type { TradeOffer } from '../services/gameTypes';
 import { Badge, Button, EmptyState, Modal, Panel, cx, inputClass, useToast } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
@@ -360,6 +361,7 @@ export default function PaddockPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [aiActive, setAiActive] = useState(() => isPaddockAIEnabled());
   const [tradeOpen, setTradeOpen] = useState(false);
+  const [tradeSeed, setTradeSeed] = useState<PaddockTradeSeed | null>(null);
   const [chatTradeIds, setChatTradeIds] = useState<string[]>([]);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -446,17 +448,28 @@ export default function PaddockPage() {
     }
   };
 
-  const openTrade = () => {
+  const openTrade = (seed: PaddockTradeSeed | null = null) => {
     if (onlineBots.length === 0) {
       push({ tone: 'info', title: 'Aucun bot disponible', description: 'Attendez qu’un bot revienne en ligne.' });
       return;
     }
+    setTradeSeed(seed);
     setTradeOpen(true);
+  };
+
+  const closeTrade = () => {
+    setTradeOpen(false);
+    setTradeSeed(null);
+  };
+
+  const proposeFromBoard = (seed: PaddockTradeSeed) => {
+    openTrade(seed);
   };
 
   const onTradeSent = (tradeId: string) => {
     setChatTradeIds((current) => (current.includes(tradeId) ? current : [...current, tradeId]));
     setTradeOpen(false);
+    setTradeSeed(null);
     push({
       tone: 'success',
       title: 'Proposition envoyée',
@@ -487,7 +500,7 @@ export default function PaddockPage() {
       <PageHeader
         eyebrow="Paddock"
         title="Le paddock en direct"
-        description="Un salon pair-à-pair pour parler cartes, tirages et stratégies douteuses. Les bots sont identifiés : ils remplissent le paddock quand il n’y a pas assez de monde."
+        description="Un salon pair-à-pair pour parler cartes, tirages et stratégies douteuses. Les bots sont identifiés : ils remplissent le paddock quand il n’y a pas assez de monde. La place des échanges garde vos cartes cherchées et vos cartes à trader."
         actions={
           <>
             {statusBadge}
@@ -558,7 +571,7 @@ export default function PaddockPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={openTrade}
+                  onClick={() => openTrade()}
                   disabled={onlineBots.length === 0}
                   aria-expanded={tradeOpen}
                   aria-controls="paddock-trade-dock"
@@ -603,9 +616,16 @@ export default function PaddockPage() {
 
             {tradeOpen && (
               <PaddockTradeDock
+                key={
+                  tradeSeed
+                    ? `${tradeSeed.partnerId ?? 'auto'}:${tradeSeed.giveUid ?? ''}:${tradeSeed.receiveCardId ?? ''}`
+                    : 'manual'
+                }
                 bots={onlineBots}
-                initialPartnerId={selected?.kind === 'bot' ? selected.id : null}
-                onClose={() => setTradeOpen(false)}
+                initialPartnerId={tradeSeed?.partnerId ?? (selected?.kind === 'bot' ? selected.id : null)}
+                initialGiveUid={tradeSeed?.giveUid}
+                initialReceiveCardId={tradeSeed?.receiveCardId}
+                onClose={closeTrade}
                 onSent={onTradeSent}
               />
             )}
@@ -638,6 +658,8 @@ export default function PaddockPage() {
               </div>
             </form>
           </Panel>
+
+          <PaddockExchangeBoard bots={onlineBots} onPropose={proposeFromBoard} />
 
           <Panel
             title="Activité du paddock"
