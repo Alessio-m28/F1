@@ -14,9 +14,33 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.9.1';
+export const APP_VERSION = '2.10.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.10.0',
+    date: '2026-12-09',
+    title: 'Une vraie IA dans le paddock',
+    summary:
+      'Les bots peuvent maintenant tenir une discussion avec Gemini. La clé reste sur votre appareil, et les réponses locales restent le filet de sécurité.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Bouton « Activer l’IA » dans le paddock : collez une clé Google AI Studio gratuite.',
+          'Chaque bot garde sa personnalité, ses favoris et son ton, et suit les derniers messages.',
+          'La clé est vérifiée avant d’être enregistrée, et ne quitte pas ce navigateur.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Sans clé, avec une clé refusée ou un quota plein, les bots répondent comme avant.',
+          'Dans un salon partagé, la clé de l’hôte sert au salon.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.9.1',
     date: '2026-12-09',

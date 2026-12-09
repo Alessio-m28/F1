@@ -30,6 +30,7 @@ import { usePaddockContext } from '../hooks/paddockContext';
 import { paddockStatusLabel } from '../hooks/usePaddock';
 import { PADDOCK_MAX_TEXT, type PaddockEvent, type PaddockEventKind, type PaddockMessage, type PaddockProfile } from '../services/paddock';
 import { gameStore } from '../services/game';
+import { clearPaddockAIKey, getPaddockAIKey, setPaddockAIKey, testPaddockAIKey } from '../services/paddockAI';
 import { formatCredits, formatNumber, timeAgo } from '../utils/format';
 
 function clock(at: number): string {
@@ -354,7 +355,44 @@ export default function PaddockPage() {
   const now = useNow(15_000);
   const [draft, setDraft] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [aiKey, setAiKey] = useState(() => getPaddockAIKey());
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiDraft, setAiDraft] = useState('');
+  const [aiTesting, setAiTesting] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
+
+  const saveAIKey = async () => {
+    const key = aiDraft.trim();
+    if (key.length < 20) return;
+    setAiTesting(true);
+    const ok = await testPaddockAIKey(key);
+    setAiTesting(false);
+    if (!ok) {
+      push({ tone: 'info', title: 'Clé refusée', description: 'Google n’a pas accepté cette clé. Vérifiez-la et réessayez.' });
+      return;
+    }
+    setPaddockAIKey(key);
+    setAiKey(key);
+    setAiDraft('');
+    push({ tone: 'success', title: 'IA activée', description: 'Les bots utilisent Gemini dans ce salon.' });
+  };
+
+  const testAIKey = async () => {
+    setAiTesting(true);
+    const ok = await testPaddockAIKey(aiKey);
+    setAiTesting(false);
+    push(
+      ok
+        ? { tone: 'success', title: 'Clé valide', description: 'Les bots peuvent répondre avec Gemini.' }
+        : { tone: 'info', title: 'Clé refusée', description: 'Vérifiez la clé et son quota, puis réessayez.' },
+    );
+  };
+
+  const disableAI = () => {
+    clearPaddockAIKey();
+    setAiKey('');
+    push({ tone: 'info', title: 'IA désactivée', description: 'Les bots reprennent leurs réponses locales.' });
+  };
 
   useEffect(() => {
     activate();
@@ -425,6 +463,9 @@ export default function PaddockPage() {
         actions={
           <>
             {statusBadge}
+            <Button variant="ghost" onClick={() => setAiOpen((open) => !open)}>
+              <Sparkles className={cx('h-4 w-4', aiKey && 'text-[#47d16c]')} /> {aiKey ? 'IA active' : 'Activer l’IA'}
+            </Button>
             <Button variant="secondary" onClick={copyInvite}>
               <Copy className="h-4 w-4" /> Copier le lien
             </Button>
@@ -436,6 +477,59 @@ export default function PaddockPage() {
           </>
         }
       />
+
+      {aiOpen && (
+        <div className="mb-4 rounded-xl border border-[#7c5cff]/25 bg-[#7c5cff]/[0.05] px-4 py-3">
+          <p className="flex items-center gap-2 text-[12px] font-medium text-[#dcd5ff]">
+            <Sparkles className="h-4 w-4" /> Conversations IA
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-[#9c96b8]">
+            Les bots répondent avec Gemini. La clé reste dans ce navigateur. Dans un salon partagé, la clé de l’hôte sert au salon.
+          </p>
+          {aiKey ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Badge tone="green">
+                <Sparkles className="h-3 w-3" /> IA active
+              </Badge>
+              <Button variant="secondary" size="sm" disabled={aiTesting} onClick={testAIKey}>
+                {aiTesting ? 'Test…' : 'Tester la clé'}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={disableAI}>
+                Désactiver
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input
+                type="password"
+                value={aiDraft}
+                onChange={(event) => setAiDraft(event.target.value)}
+                placeholder="Clé Gemini (AIza…)"
+                autoComplete="off"
+                aria-label="Clé Gemini"
+                className={cx(inputClass, 'h-10 min-w-0 flex-1')}
+              />
+              <Button
+                variant="primary"
+                size="sm"
+                className="h-10"
+                disabled={aiTesting || aiDraft.trim().length < 20}
+                onClick={saveAIKey}
+              >
+                {aiTesting ? 'Vérification…' : 'Activer'}
+              </Button>
+            </div>
+          )}
+          <a
+            href="https://aistudio.google.com/apikey"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-block text-[10.5px] text-[#8fb4ff] underline"
+          >
+            Créer une clé gratuite sur Google AI Studio
+          </a>
+        </div>
+      )}
 
       {status === 'local' && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#ffcc4d]/20 bg-[#ffcc4d]/[0.05] px-4 py-3">

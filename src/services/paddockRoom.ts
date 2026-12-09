@@ -22,6 +22,7 @@ import {
   type PaddockProfile,
   type PaddockSnapshot,
 } from './paddock';
+import { askPaddockAI, hasPaddockAI } from './paddockAI';
 
 interface GuestRecord {
   profile: PaddockProfile;
@@ -266,7 +267,7 @@ export class PaddockRoom {
     guest.profile.typing = false;
     guest.typingUntil = 0;
     this.addMessage(guest.profile, text, now);
-    this.queueReplies(text, guest.profile, now);
+    this.queueReplies(text, guest.profile);
     this.emit(now);
     return true;
   }
@@ -275,7 +276,7 @@ export class PaddockRoom {
     const text = cleanPaddockText(rawText);
     if (!text) return false;
     this.addMessage(this.hostProfile, text, now);
-    this.queueReplies(text, this.hostProfile, now);
+    this.queueReplies(text, this.hostProfile);
     this.emit(now);
     return true;
   }
@@ -448,7 +449,7 @@ export class PaddockRoom {
     });
   }
 
-  private queueReplies(text: string, author: PaddockProfile, now: number): void {
+  private queueReplies(text: string, author: PaddockProfile): void {
     const normalized = text.toLowerCase();
     if (normalized.length < 2) return;
     const online = this.onlineBots();
@@ -485,12 +486,48 @@ export class PaddockRoom {
         history,
         rng: this.rng,
       });
-      this.pending.push({
-        botId: bot.profile.id,
-        text: reply,
-        dueAt: now + 700 + this.rng() * 2_800 + i * 900,
-      });
+      const aiRequest = hasPaddockAI()
+        ? askPaddockAI({
+            botName: bot.profile.name,
+            motto: bot.preset.motto,
+            style: bot.preset.style,
+            tags: bot.preset.tags,
+            favoriteCard: favorite?.name,
+            playerName: author.name,
+            playerUnique: author.uniqueCount,
+            playerCard: playerCard?.name,
+            history,
+            message: text,
+          })
+        : Promise.resolve(null);
+      void this.deliverReply(bot.profile.id, reply, aiRequest, i);
     }
+  }
+
+  /** Waits briefly for the real model, then lets the local line speak instead. */
+  private async deliverReply(
+    botId: string,
+    fallback: string,
+    aiRequest: Promise<string | null>,
+    slot: number,
+  ): Promise<void> {
+    let text = fallback;
+    if (hasPaddockAI()) {
+      const ai = await Promise.race([
+        aiRequest,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 5_000)),
+      ]);
+      if (ai) text = ai;
+    }
+    if (this.pending.length >= 6) return;
+    const bot = this.bots.find((candidate) => candidate.profile.id === botId);
+    if (!bot || bot.profile.status !== 'online') return;
+    this.pending.push({
+      botId,
+      text,
+      dueAt: Date.now() + 350 + this.rng() * 900 + slot * 500,
+    });
+    this.emit(Date.now());
   }
 
   private pushSystemMessage(text: string, now: number): void {
