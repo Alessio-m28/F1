@@ -200,10 +200,10 @@ export function PackOpening({
   const pack = PACKS[packId];
   const price = pack.price;
   const metalStops =
-    pack.id === 'ultra' ? ['#3d3018', '#1e170a', '#4d3b15'] : ['#f4f7fb', '#cfd6e0', '#8d95a2'];
+    pack.id === 'ultra' ? ['#4a3a1c', '#241a0b', '#5b4620'] : ['#eef3fa', '#b3becd', '#6f7b8c'];
   const stripUid = useId().replace(/:/g, '');
-  const stripInk = pack.id === 'ultra' ? 'rgba(255,241,198,0.82)' : 'rgba(23,20,15,0.45)';
-  const stripDot = pack.id === 'ultra' ? 'rgba(255,241,198,0.5)' : 'rgba(23,20,15,0.3)';
+  const stripInk = pack.id === 'ultra' ? 'rgba(255,241,198,0.9)' : 'rgba(12,15,20,0.8)';
+  const stripDot = pack.id === 'ultra' ? 'rgba(255,241,198,0.55)' : 'rgba(12,15,20,0.42)';
   const { state } = useGame();
   const { push } = useToast();
   const [batchSize, setBatchSize] = useState(() => Math.max(1, Math.floor(initialCount)));
@@ -266,7 +266,6 @@ export function PackOpening({
   const packSquash = useTransform(tearProgress, [0, 0.6, 1], [1, 1.03, 0.985]);
   const stripLift = useTransform(tearProgress, [0, 1], [0, -3]);
   const slitGrow = useTransform(tearProgress, [0, 1], [0.7, 1.15]);
-  const gripRing = useTransform(tearProgress, [0, 1], [1, 0]);
   const gaugeWidth = useTransform(tearProgress, [0, 1], ['0%', '100%']);
   const hintFade = useTransform(tearProgress, [0, 0.08], [1, 0]);
   // The printed words ride on the bent strip: they drop and tilt with it.
@@ -1143,8 +1142,8 @@ export function PackOpening({
                               <stop offset="52%" stopColor={metalStops[1]} />
                               <stop offset="100%" stopColor={metalStops[2]} />
                             </linearGradient>
-                            <pattern id={`${stripUid}-lines`} width="3" height={STRIP_H} patternUnits="userSpaceOnUse">
-                              <rect width="0.9" height={STRIP_H} fill="#ffffff" fillOpacity="0.72" />
+                            <pattern id={`${stripUid}-lines`} width="7" height={STRIP_H} patternUnits="userSpaceOnUse">
+                              <rect width="0.7" height={STRIP_H} fill="#ffffff" fillOpacity="0.2" />
                             </pattern>
                             <pattern
                               id={`${stripUid}-grain`}
@@ -1174,8 +1173,8 @@ export function PackOpening({
                           />
                           <path ref={stripBandRef} d={stripBand(0)} fill={`url(#${stripUid}-metal)`} />
                           <g clipPath={`url(#${stripUid}-clip)`}>
-                            <rect width={STRIP_W} height={STRIP_H} fill={`url(#${stripUid}-lines)`} opacity="0.4" />
-                            <rect width={STRIP_W} height={STRIP_H} fill={`url(#${stripUid}-grain)`} opacity="0.14" />
+                            <rect width={STRIP_W} height={STRIP_H} fill={`url(#${stripUid}-lines)`} opacity="0.5" />
+                            <rect width={STRIP_W} height={STRIP_H} fill={`url(#${stripUid}-grain)`} opacity="0.05" />
                             <path ref={stripTopRef} fill="none" stroke="#e10600" strokeOpacity="0.8" strokeWidth="1" />
                             <path
                               ref={stripCenterRef}
@@ -1193,7 +1192,21 @@ export function PackOpening({
                               strokeDasharray="3 3"
                             />
                             {/* red pull tab on the free end */}
-                            <path ref={stripTabRef} fill="#e10600" d={stripSegment(0, -4, STRIP_W * 0.13)} />
+                            <path ref={stripTabRef} fill="#c8070c" d={stripSegment(0, -4, STRIP_W * 0.13)} />
+                            <path
+                              d={`M ${STRIP_W * 0.032} ${STRIP_H / 2} l 4 -4 M ${STRIP_W * 0.032} ${STRIP_H / 2} l 4 4`}
+                              fill="none"
+                              stroke="#ffffff"
+                              strokeOpacity="0.9"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d={`M ${STRIP_W * 0.13} 4 L ${STRIP_W * 0.13} ${STRIP_H - 4}`}
+                              stroke="#ffffff"
+                              strokeOpacity="0.35"
+                              strokeWidth="0.8"
+                            />
                             {TAB_BARS.map((x, i) => (
                               <g
                                 key={`bar-${i}`}
@@ -1255,13 +1268,13 @@ export function PackOpening({
                         </svg>
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-between pl-[16%] pr-3">
                           <motion.span
-                            className="font-mono text-[8px] font-semibold uppercase tracking-[0.28em]"
+                            className="font-mono text-[9px] font-bold uppercase tracking-[0.3em]"
                             style={{ color: stripInk, y: stripTextY, rotate: stripTextTilt }}
                           >
                             Tirer
                           </motion.span>
                           <motion.span
-                            className="font-mono text-[7px] uppercase tracking-[0.18em]"
+                            className="font-mono text-[10px] font-bold uppercase tracking-[0.12em]"
                             style={{ color: stripInk, y: stripArrowY, rotate: stripArrowTilt }}
                           >
                             →
@@ -1269,36 +1282,6 @@ export function PackOpening({
                         </div>
                       </motion.div>
 
-                      {/* fingertip grip with a progress ring */}
-                      <motion.span
-                        className="pointer-events-none absolute left-[5%] top-1/2 z-[2] -ml-4 -mt-4 flex h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-black/55 text-white/85 shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
-                        animate={
-                          sealBroken || tearing || !canOpen
-                            ? { opacity: 0, scale: 0.5 }
-                            : { opacity: [0.6, 1, 0.6], scale: [0.94, 1.06, 0.94] }
-                        }
-                        transition={
-                          sealBroken || tearing || !canOpen
-                            ? { duration: 0.18 }
-                            : { duration: 1.7, repeat: Infinity, ease: 'easeInOut' }
-                        }
-                      >
-                        <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 36 36" aria-hidden>
-                          <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2.4" />
-                          <motion.circle
-                            cx="18"
-                            cy="18"
-                            r="15"
-                            fill="none"
-                            stroke={pack.accent}
-                            strokeWidth="2.8"
-                            strokeLinecap="round"
-                            pathLength={1}
-                            style={{ strokeDasharray: '1 1', strokeDashoffset: gripRing }}
-                          />
-                        </svg>
-                        <ChevronsRight className="h-4 w-4" />
-                      </motion.span>
                     </div>
                   </div>
                     <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-white/10" />

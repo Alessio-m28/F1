@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.12.0';
+export const APP_VERSION = '2.13.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.13.0',
+    date: '2026-12-09',
+    title: 'Le paddock répond, le zip brille',
+    summary:
+      'Chaque message reçoit une réponse, et la bande du booster devient une vraie bande de tirage.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Chaque message écrit dans le paddock reçoit au moins une réponse.',
+          'Le bot montre qu’il écrit pendant que l’IA réfléchit.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Bande du booster : métal satiné, onglet rouge net, texte lisible et rayures discrètes.',
+          'Les bots arrêtent le bavardage automatique 12 s après votre message.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.12.0',
     date: '2026-12-09',

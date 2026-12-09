@@ -107,6 +107,7 @@ export class PaddockRoom {
   private pending: PendingBotLine[] = [];
   private revision = 0;
   private lastBotSpokeAt = 0;
+  private lastHumanMessageAt = 0;
   private sequence = 0;
 
   constructor(hostProfile: PaddockProfile, onSnapshot: (snapshot: PaddockSnapshot) => void) {
@@ -267,6 +268,7 @@ export class PaddockRoom {
     guest.profile.typing = false;
     guest.typingUntil = 0;
     this.addMessage(guest.profile, text, now);
+    this.lastHumanMessageAt = now;
     this.queueReplies(text, guest.profile);
     this.emit(now);
     return true;
@@ -276,6 +278,7 @@ export class PaddockRoom {
     const text = cleanPaddockText(rawText);
     if (!text) return false;
     this.addMessage(this.hostProfile, text, now);
+    this.lastHumanMessageAt = now;
     this.queueReplies(text, this.hostProfile);
     this.emit(now);
     return true;
@@ -379,6 +382,11 @@ export class PaddockRoom {
   }
 
   private chooseBotAction(bot: PaddockBot, now: number): void {
+    // A player is waiting for an answer: silence the ambient chatter first.
+    if (now - this.lastHumanMessageAt < 12_000) {
+      bot.nextActionAt = now + 5_000;
+      return;
+    }
     const roll = this.rng();
     if (roll < 0.54) {
       const favorite = bot.profile.favoriteCardId ? CARD_BY_ID.get(bot.profile.favoriteCardId) : undefined;
@@ -457,8 +465,9 @@ export class PaddockRoom {
 
     const mentioned = online.filter((bot) => normalized.includes(bot.profile.name.toLowerCase()) || /\bbot\b/.test(normalized));
     const wantsAnswer = mentioned.length > 0 || text.includes('?');
-    const count = mentioned.length > 0 ? 1 : wantsAnswer ? (this.rng() < 0.15 ? 2 : 1) : this.rng() < 0.45 ? 1 : 0;
-    if (count === 0) return;
+    // Someone typed in the room: at least one bot always answers. A question
+    // can wake a second voice, but never silence.
+    const count = mentioned.length > 0 ? 1 : wantsAnswer && this.rng() < 0.3 ? 2 : 1;
 
     // When you call a bot by name, that bot answers. Otherwise any online bot can join.
     const available = (mentioned.length > 0 ? mentioned : online).slice();
@@ -511,6 +520,14 @@ export class PaddockRoom {
     aiRequest: Promise<string | null>,
     slot: number,
   ): Promise<void> {
+    // Show the bot thinking while the model works, so the room never looks
+    // empty right after the player sends a line.
+    const early = this.bots.find((candidate) => candidate.profile.id === botId);
+    if (early && early.profile.status === 'online') {
+      early.profile.typing = true;
+      early.typingUntil = Date.now() + 11_000;
+      this.emit(Date.now());
+    }
     let text = fallback;
     if (hasPaddockAI()) {
       const ai = await Promise.race([
@@ -519,9 +536,15 @@ export class PaddockRoom {
       ]);
       if (ai) text = ai;
     }
-    if (this.pending.length >= 6) return;
-    const bot = this.bots.find((candidate) => candidate.profile.id === botId);
-    if (!bot || bot.profile.status !== 'online') return;
+    // The chosen bot may have stepped away during the model call. Any online
+    // bot can carry the answer rather than let the room fall silent.
+    let bot = this.bots.find((candidate) => candidate.profile.id === botId);
+    if (!bot || bot.profile.status !== 'online') {
+      const online = this.onlineBots();
+      if (online.length === 0) return;
+      bot = online[Math.floor(this.rng() * online.length)];
+    }
+    if (this.pending.length >= 8) return;
     this.pending.push({
       botId,
       text,
