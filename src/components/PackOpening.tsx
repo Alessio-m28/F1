@@ -56,6 +56,7 @@ import {
   setBoosterVolume,
 } from '../utils/audio';
 import { CardArt, preloadCardArt } from './CardArt';
+import { CardBack } from './CardBack';
 import { CardVisual } from './CardVisual';
 import { PackArt } from './PackArt';
 import { SealTape } from './SealTape';
@@ -1207,7 +1208,7 @@ export function PackOpening({
                             }
                             aria-hidden={faceUp}
                           >
-                            <CardBack accent={pack.accent} />
+                            <CardBack accent={pack.accent} series={pack.series} />
                             <span className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-white/10" />
                           </div>
                           <div
@@ -1688,61 +1689,6 @@ function RevealProgress({ index, total }: { index: number; total: number }) {
           )}
         />
       ))}
-    </div>
-  );
-}
-
-function CardBack({ accent }: { accent: string }) {
-  return (
-    <div
-      className="relative aspect-[300/415] w-full overflow-hidden rounded-[14px] border border-white/10 bg-[#07090e]"
-      style={{
-        boxShadow: `0 26px 70px -30px ${accent}66, inset 0 2px 0 rgba(255,255,255,0.06)`,
-      }}
-    >
-      <div className="carbon absolute inset-0 opacity-60" />
-      <div
-        className="absolute inset-0"
-        style={{ background: `radial-gradient(120% 78% at 50% 0%, ${accent}2e, transparent 64%)` }}
-      />
-      <div
-        className="absolute inset-x-0 top-0 h-[3px]"
-        style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
-      />
-      <div className="absolute inset-2.5 rounded-[9px] border border-white/[0.08]" />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
-        style={{ backgroundImage: 'repeating-linear-gradient(135deg, #fff 0 1px, transparent 1px 10px)' }}
-      />
-      <div className="absolute -left-1/4 top-[44%] h-12 w-[150%] -rotate-[22deg] bg-racing/15" />
-
-      <div className="relative flex h-full flex-col items-center justify-between px-5 py-6 text-center">
-        <p className="font-mono text-[8px] uppercase tracking-[0.34em] text-white/35">F1 Legends · Collector</p>
-        <div className="flex flex-col items-center">
-          <div
-            className="relative flex h-[74px] w-[74px] items-center justify-center rounded-full border border-white/15"
-            style={{
-              background: `radial-gradient(circle at 35% 30%, ${accent}33, rgba(255,255,255,0.02))`,
-              boxShadow: `0 0 30px -10px ${accent}`,
-            }}
-          >
-            <svg viewBox="0 0 24 24" fill="#fff" className="h-9 w-9 opacity-90" aria-hidden>
-              <path d="M2.2 16.1c.2-.7.9-1.2 1.7-1.2h2.4c.6 0 1.2.2 1.7.5l2.3 1.5c.4.3.9.4 1.4.4h4.6c1.8 0 3.4.9 4.4 2.3l.6.9h-4.3c-1.1 0-2.2-.4-3-1.2l-1.3-1.3c-.5-.5-1.1-.8-1.8-.8H9.2c-.9 0-1.7-.4-2.3-1L4.6 15H3.4l-1.2 1.1zM13.4 8.5l2.2 2.9h6.1l-1.5-2.9h-6.8z" />
-            </svg>
-            <span className="absolute inset-1 rounded-full border border-white/10" />
-          </div>
-          <p className="display mt-4 text-[21px] uppercase leading-none text-white">Legends</p>
-          <p className="mt-1 font-mono text-[7.5px] uppercase tracking-[0.28em] text-white/40">Édition scellée</p>
-        </div>
-        <div className="w-full">
-          <div className="mx-auto h-[3px] w-12 rounded-full" style={{ background: accent }} />
-          <p className="mt-2 font-mono text-[7px] uppercase tracking-[0.24em] text-white/30">Série collector</p>
-        </div>
-      </div>
-
-      <div className="pack-holo pointer-events-none absolute inset-0 opacity-25" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
-      <div className="pointer-events-none absolute inset-0 rounded-[14px] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" />
     </div>
   );
 }

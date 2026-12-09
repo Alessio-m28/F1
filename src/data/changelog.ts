@@ -14,9 +14,25 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.19.3';
+export const APP_VERSION = '2.19.4';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.19.4',
+    date: '2026-12-09',
+    title: 'Dos de carte raccordé au style du jeu',
+    summary: 'Le dos reprend le bloc F1 LEGENDS, les damiers et les éclairs rouges du booster.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Le logo F1 LEGENDS du booster remplace le pictogramme de voiture.',
+          'Les damiers et les éclairs rouges du booster habillent le dos.',
+          'Le cadre métallique et la série du booster rapprochent le dos des cartes.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.19.3',
     date: '2026-12-09',
