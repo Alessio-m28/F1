@@ -10,7 +10,7 @@ import { MemeArt } from './MemeArt';
  * A verified photo (or a clearly flagged illustrative photo) is used first;
  * the hand-drawn vector art remains the fallback for memes and failed loads.
  */
-export function CardArt({ card }: { card: CardDef }) {
+export function CardArt({ card, eager = false }: { card: CardDef; eager?: boolean }) {
   const id = useId().replace(/[:]/g, '');
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const candidate = photoForCard(card);
@@ -40,8 +40,8 @@ export function CardArt({ card }: { card: CardDef }) {
         <img
           src={photo.src}
           alt={photo.alt}
-          loading="lazy"
-          decoding="async"
+          loading={eager ? 'eager' : 'lazy'}
+          decoding={eager ? 'sync' : 'async'}
           draggable={false}
           onError={() => setFailedSrc(candidate?.src ?? null)}
           className={`h-full w-full ${contain ? 'object-contain p-1.5' : 'object-cover'}`}
@@ -65,6 +65,20 @@ export function CardArt({ card }: { card: CardDef }) {
     return <CarArt colors={[card.art.colors[0], card.art.colors[1], c]} id={id} label={card.name} />;
   }
   return <CarArt colors={[card.art.colors[0], card.art.colors[1], card.art.colors[2]]} id={id} label={card.name} sponsors={card.art.sponsors} />;
+}
+
+/** Warms the photo of every card before the player turns it over. */
+export function preloadCardArt(cards: CardDef[]): void {
+  for (const card of cards) {
+    const photo = photoForCard(card);
+    if (!photo) continue;
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = photo.src;
+    // Fetch is not enough: a phone can still paint a blank frame while it
+    // decodes. Start that work now, not on the turn.
+    void image.decode?.().catch(() => undefined);
+  }
 }
 
 /* --------------------------------------------------------------- team logo */

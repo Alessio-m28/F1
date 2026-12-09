@@ -30,6 +30,8 @@ export interface CardVisualProps {
   favorite?: boolean;
   quantity?: number;
   className?: string;
+  /** Load the artwork now, without the lazy delay. Used during a reveal. */
+  eager?: boolean;
   /** Small ribbon in the top-left, e.g. "NEW" or "VENDU". */
   ribbon?: string;
   dimmed?: boolean;
@@ -88,6 +90,7 @@ function CardVisualBase({
   card,
   price,
   size = 'sm',
+  eager = false,
   interactive = true,
   tilt = false,
   onClick,
@@ -231,7 +234,7 @@ function CardVisualBase({
           className="card-artwork absolute inset-[-2.5%]"
           style={cameraOff ? undefined : { x: artX, y: artY, scale: 1.07 }}
         >
-          <CardArt card={card} />
+          <CardArt card={card} eager={eager} />
         </motion.div>
 
         {/* carbon fibre grain, artwork shading and speed texture */}

@@ -55,7 +55,7 @@ import {
   setBoosterSoundOn,
   setBoosterVolume,
 } from '../utils/audio';
-import { CardArt } from './CardArt';
+import { CardArt, preloadCardArt } from './CardArt';
 import { CardVisual } from './CardVisual';
 import { PackArt } from './PackArt';
 import { Button, useToast, cx } from './ui';
@@ -520,6 +520,9 @@ export function PackOpening({
       (a, b) => byRarityAsc(a, b) || a.baseValue - b.baseValue || a.name.localeCompare(b.name, 'fr'),
     );
     setCards(drawn);
+    // A five-card pack shows one face at a time: warm every photo now so a
+    // later turn never waits on the network or on a decode.
+    preloadCardArt(drawn);
     setPacksOpened(result.data.packsOpened);
     setBatchSize(result.data.packsOpened);
     setIndex(0);
@@ -1637,7 +1640,9 @@ export function PackOpening({
                                 backfaceVisibility: 'hidden',
                                 WebkitBackfaceVisibility: 'hidden',
                                 willChange: 'transform, opacity',
-                                opacity: faceUp ? 0 : 1,
+                                // Never fully transparent: the idle face stays
+                                // painted, so the swap has no blank frame.
+                                opacity: faceUp ? 0.01 : 1,
                               } as React.CSSProperties
                             }
                             aria-hidden={faceUp}
@@ -1655,12 +1660,12 @@ export function PackOpening({
                                 // coplanar faces z-fight and flash black.
                                 transform: 'rotateY(180deg) translateZ(0.2px)',
                                 willChange: 'transform, opacity',
-                                opacity: faceUp ? 1 : 0,
+                                opacity: faceUp ? 1 : 0.01,
                               } as React.CSSProperties
                             }
                             aria-hidden={!faceUp}
                           >
-                            <CardVisual card={active} size="md" price={priceOf(active, ctx)} interactive={false} />
+                            <CardVisual card={active} size="md" price={priceOf(active, ctx)} interactive={false} eager />
                             {/* Both light layers stay mounted and invisible: mounting
                                 them at the flip added new layers to the face while
                                 it was turning, which flashed black on slow GPUs. */}

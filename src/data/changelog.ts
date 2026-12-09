@@ -14,9 +14,25 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.10.0';
+export const APP_VERSION = '2.10.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.10.1',
+    date: '2026-12-09',
+    title: 'Les photos arrivent avant le retournement',
+    summary:
+      'Les photos des cinq cartes sont chargées et décodées dès l’ouverture du booster.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'Plus d’image vide sur les cartes après la première : toutes les photos sont prêtes avant le premier retournement.',
+          'La face de la carte reste peinte pendant la première moitié du retournement, même sur un téléphone lent.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.10.0',
     date: '2026-12-09',
