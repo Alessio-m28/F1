@@ -43,7 +43,6 @@ import {
   getBoosterVolume,
   isBoosterSoundOn,
   playCharge,
-  playCoin,
   playDeal,
   playFlip,
   playPop,
@@ -89,8 +88,8 @@ const RARITY_HAPTICS: Record<string, number | number[]> = {
 
 /** How many cards are physically dealt out of the pack, and the deal rhythm. */
 const DEAL_MAX = 5;
-const DEAL_CADENCE = 135;
-const DEAL_FLIGHT = 0.5;
+const DEAL_CADENCE = 95;
+const DEAL_FLIGHT = 0.36;
 
 /** Drag fraction that snaps the seal and lets the wrapper open on its own. */
 const SEAL_THRESHOLD = 0.52;
@@ -529,7 +528,7 @@ export function PackOpening({
     const dealt = Math.min(drawn.length, DEAL_MAX);
     // Leave the finished fan face down on screen long enough to read before
     // the first card is brought forward.
-    const duration = still ? 240 : (dealt - 1) * DEAL_CADENCE + DEAL_FLIGHT * 1000 + 780;
+    const duration = still ? 240 : (dealt - 1) * DEAL_CADENCE + DEAL_FLIGHT * 1000 + 300;
     timers.current.push(window.setTimeout(() => setPhase('reveal'), duration));
   };
 
@@ -556,7 +555,7 @@ export function PackOpening({
       });
     }
     animate(tearProgress, 1, {
-      duration: still ? 0.05 : 0.42,
+      duration: still ? 0.05 : 0.3,
       ease: [0.3, 0.02, 0.16, 1],
     });
     timers.current.push(
@@ -566,7 +565,7 @@ export function PackOpening({
           playPop();
           start();
         },
-        still ? 70 : 640,
+        still ? 70 : 480,
       ),
     );
   };
@@ -674,9 +673,8 @@ export function PackOpening({
     const big = isBigPull(card);
     timers.current.push(window.setTimeout(() => playReveal(order), big ? 420 : 120));
     timers.current.push(window.setTimeout(() => playRaritySignature(order), big ? 520 : 400));
-    timers.current.push(window.setTimeout(() => playCoin(order), big ? 900 : 520));
-    if (order >= 3 && !still) {
-      const mag = order >= 4 ? 1 : 0.45;
+    if (order >= 5 && !still) {
+      const mag = 0.6;
       timers.current.push(
         window.setTimeout(() => {
           // Wait for the card to land: shaking the stage while the 3D face is
@@ -2464,15 +2462,12 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
     >
-      {/* light escaping the opened wrapper */}
-      {!still && (
-        <motion.div
-          className="pointer-events-none absolute bottom-[15%] left-1/2 h-[260px] w-[300px] -translate-x-1/2 rounded-full"
-          style={{ background: `radial-gradient(circle, ${pack.accent}3d, transparent 70%)` }}
-          animate={{ opacity: [0.5, 0.9, 0.55] }}
-          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-        />
-      )}
+      {/* A fixed glow from the opened wrapper. It does not pulse: a real pack
+          does not breathe light on its own. */}
+      <div
+        className="pointer-events-none absolute bottom-[15%] left-1/2 h-[260px] w-[300px] -translate-x-1/2 rounded-full opacity-55"
+        style={{ background: `radial-gradient(circle, ${pack.accent}3d, transparent 70%)` }}
+      />
 
       {/* the pack waits at the bottom and hands its cards upwards */}
       <div className="absolute bottom-9 left-1/2 w-[150px] -translate-x-1/2">

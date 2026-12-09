@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.7.2';
+export const APP_VERSION = '2.8.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.8.0',
+    date: '2026-12-09',
+    title: 'Un vrai paquet, plus vite',
+    summary:
+      'L’ouverture va droit au but : la bande se déchire plus vite, les cartes sortent en 1,1 s et la mise en scène garde le papier, pas les effets de machine à sous.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'La bande finit de se déchirer en 0,3 s et le booster s’ouvre 160 ms plus tôt.',
+          'Les cinq cartes sortent en 1,1 s au lieu de 1,8 s, avec un geste plus court.',
+          'La lumière derrière les cartes ne pulse plus : une lueur fixe, comme un reflet de plafonnier.',
+          'Le cliquetis de pièce à chaque carte est supprimé ; il reste le papier, le retournement et la signature de rareté.',
+          'La secousse d’écran est réservée aux Mythiques et aux Iconiques, et plus discrète.',
+        ],
+      },
+      {
+        kind: 'new',
+        items: ['La secousse et la lumière respirent moins : la carte reste le sujet. Le doigt de départ de la bande est conservé.'],
+      },
+    ],
+  },
   {
     version: '2.7.2',
     date: '2026-12-09',
