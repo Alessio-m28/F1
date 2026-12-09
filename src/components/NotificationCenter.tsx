@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Package, Sparkles } from 'lucide-react';
+import { Bell, CheckCheck, Package, Smartphone, Sparkles } from 'lucide-react';
 import { useGame } from '../hooks/useGame';
 import { gameStore } from '../services/game';
 import { unreadNotifications } from '../services/notifications';
+import {
+  devicePermission,
+  enableDeviceNotifications,
+  showDeviceNotification,
+  type DevicePermission,
+} from '../services/deviceNotifications';
 import type { AppNotification } from '../services/gameTypes';
 import { timeAgo } from '../utils/format';
 import { cx } from './ui';
@@ -22,11 +28,49 @@ export function NotificationCenter() {
   const { state } = useGame();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [permission, setPermission] = useState<DevicePermission>(() => devicePermission());
   const rootRef = useRef<HTMLDivElement>(null);
+  const seenRef = useRef<Set<string> | null>(null);
   const unread = unreadNotifications(state);
+
+  // First snapshot is the baseline: saved messages never replay on reload.
+  // Every message created after that also goes to the phone's notification tray.
+  useEffect(() => {
+    if (seenRef.current === null) {
+      seenRef.current = new Set(state.notifications.map((entry) => entry.id));
+      return;
+    }
+    const seen = seenRef.current;
+    const fresh = state.notifications.filter((entry) => !seen.has(entry.id) && !entry.read);
+    for (const entry of state.notifications) seen.add(entry.id);
+    if (fresh.length === 0 || devicePermission() !== 'granted') return;
+    for (const entry of fresh.slice(0, 3)) {
+      void showDeviceNotification({
+        title: entry.title,
+        body: entry.body,
+        tag: entry.id,
+        url: entry.kind === 'update' ? 'changelog' : 'packs',
+      });
+    }
+  }, [state.notifications]);
+
+  const activateDevice = async () => {
+    const result = await enableDeviceNotifications();
+    setPermission(result);
+    if (result === 'granted') {
+      // A first message proves the setup works right away.
+      void showDeviceNotification({
+        title: 'Notifications activées',
+        body: 'F1 LEGENDS vous prévient ici pour les mises à jour et la réserve pleine.',
+        tag: 'device-ready',
+      });
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
+    // The browser permission can change in the settings while the game stays open.
+    setPermission(devicePermission());
     const onPointer = (event: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
     };
@@ -154,6 +198,30 @@ export function NotificationCenter() {
                 })}
               </div>
             )}
+
+            <div className="border-t border-white/[0.06] px-3.5 py-2.5">
+              {permission === 'granted' ? (
+                <p className="flex items-center gap-2 font-mono text-[8px] uppercase tracking-[0.12em] text-[#47d16c]">
+                  <Smartphone className="h-3 w-3 shrink-0" /> Notifications du téléphone activées
+                </p>
+              ) : permission === 'denied' ? (
+                <p className="font-mono text-[8px] uppercase leading-relaxed tracking-[0.12em] text-[#8b93a1]">
+                  Notifications bloquées : autorisez-les dans votre navigateur
+                </p>
+              ) : permission === 'unsupported' ? (
+                <p className="font-mono text-[8px] uppercase leading-relaxed tracking-[0.12em] text-[#5f6774]">
+                  Ce navigateur ne gère pas les notifications du téléphone
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void activateDevice()}
+                  className="focus-ring flex w-full items-center justify-center gap-2 rounded-lg border border-[#47d16c]/30 bg-[#47d16c]/10 px-3 py-2 text-[11px] font-medium text-[#9ff0b8] transition hover:bg-[#47d16c]/15"
+                >
+                  <Smartphone className="h-3.5 w-3.5" /> Recevoir sur mon téléphone
+                </button>
+              )}
+            </div>
 
             <p className="border-t border-white/[0.06] px-3.5 py-2 font-mono text-[8px] uppercase tracking-[0.12em] text-[#4f5764]">
               Conservées dans votre sauvegarde locale

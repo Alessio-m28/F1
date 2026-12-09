@@ -14,9 +14,31 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.1.0';
+export const APP_VERSION = '2.2.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.2.0',
+    date: '2026-12-09',
+    title: 'Le paddock dans votre poche',
+    summary:
+      'F1 LEGENDS prévient désormais votre téléphone comme une vraie application, et la brillance des cartes laisse enfin l’illustration respirer.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Notifications système sur le téléphone : activez-les depuis la cloche pour recevoir les mises à jour et l’alerte de réserve pleine.',
+          'Un appui sur la notification ouvre directement la page Nouveautés ou Boosters.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'La brillance des cartes est bien plus discrète : le voile blanc ne masque plus les pilotes et les monoplaces.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.1.0',
     date: '2026-12-08',

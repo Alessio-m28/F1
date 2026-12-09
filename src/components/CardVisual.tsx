@@ -128,7 +128,7 @@ function CardVisualBase({
   const myRaw = useTransform(springY, [-1, 1], [0, 100]);
   const mx = useMotionTemplate`${mxRaw}%`;
   const my = useMotionTemplate`${myRaw}%`;
-  const glare = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.34), rgba(255,255,255,0.08) 28%, transparent 62%)`;
+  const glare = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.12), rgba(255,255,255,0.03) 28%, transparent 62%)`;
   // The rainbow field turns with the card, as if the foil grain caught the light.
   const holoTurnRaw = useTransform(springX, [-1, 1], [28, -28]);
   const holoTurn = useMotionTemplate`${holoTurnRaw}deg`;
@@ -240,7 +240,7 @@ function CardVisualBase({
         <div className="card-aura pointer-events-none absolute inset-0 opacity-40 mix-blend-screen" aria-hidden />
         <div className="card-carbon pointer-events-none absolute inset-0 opacity-[0.17]" aria-hidden />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,5,9,0.35)_0%,transparent_28%,transparent_52%,rgba(3,5,9,0.9)_100%)]" />
-        {prismatic && <div className="card-speedlines pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden />}
+        {prismatic && <div className="card-speedlines pointer-events-none absolute inset-0 opacity-[0.08]" aria-hidden />}
 
         {/* rarity-specific holographic matter */}
         {prismatic && <div className="card-holo pointer-events-none absolute inset-0" aria-hidden />}
