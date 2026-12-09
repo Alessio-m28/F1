@@ -763,7 +763,10 @@ export function buildBotReply(bot: BotPreset, message: string, context: BotReply
     line = `${line} tu gardes ${context.playerCard.name}, non ?`;
   }
   if (rng() < 0.2 && !line.startsWith(context.playerName)) line = `${context.playerName}, ${line}`;
-  if (message.includes('?') && !line.includes('?')) line = `${line} ${pick(FOLLOW_UPS)}`;
+  if (message.includes('?') && !line.includes('?')) {
+    const follow = pick(FOLLOW_UPS);
+    line = /[.!?…]$/.test(line) ? `${line} ${follow}` : `${line}. ${follow}`;
+  }
 
   return humanizeBotText(line, bot.style, rng);
 }

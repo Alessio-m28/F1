@@ -541,12 +541,23 @@ export class PaddockRoom {
     let bot = this.bots.find((candidate) => candidate.profile.id === botId);
     if (!bot || bot.profile.status !== 'online') {
       const online = this.onlineBots();
-      if (online.length === 0) return;
+      if (online.length === 0) {
+        if (early) {
+          early.profile.typing = false;
+          early.typingUntil = 0;
+        }
+        return;
+      }
       bot = online[Math.floor(this.rng() * online.length)];
+    }
+    // A replacement bot must carry the line, not the bot that left.
+    if (early && early.profile.id !== bot.profile.id) {
+      early.profile.typing = false;
+      early.typingUntil = 0;
     }
     if (this.pending.length >= 8) return;
     this.pending.push({
-      botId,
+      botId: bot.profile.id,
       text,
       dueAt: Date.now() + 350 + this.rng() * 900 + slot * 500,
     });

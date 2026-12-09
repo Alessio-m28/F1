@@ -366,7 +366,7 @@ export default function PaddockPage() {
       tone: 'info',
       title: next ? 'IA activée' : 'IA désactivée',
       description: next
-        ? 'Les bots essaient une vraie IA. Sans réponse, ils répondent comme avant.'
+        ? 'Une vraie IA répond environ toutes les 30 s (service public). Sinon, les bots répondent en local.'
         : 'Les bots reprennent leurs réponses locales.',
     });
   };

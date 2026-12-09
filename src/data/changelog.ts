@@ -14,9 +14,26 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.13.0';
+export const APP_VERSION = '2.13.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.13.1',
+    date: '2026-12-09',
+    title: 'Une réponse qui ne se perd pas',
+    summary:
+      'Le bot qui remplace un bot parti porte bien la réponse, et les phrases locales sont mieux ponctuées.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'Un bot qui part pendant que l’IA réfléchit ne bloque plus la réponse : un autre bot la porte.',
+          'L’indicateur « écrit… » s’efface avec le bot remplacé.',
+          'Une phrase locale sans point reçoit une ponctuation avant la question de relance.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.13.0',
     date: '2026-12-09',
