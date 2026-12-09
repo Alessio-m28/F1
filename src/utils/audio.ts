@@ -189,6 +189,64 @@ export function playFlip(): void {
   osc.stop(now + 0.13);
 }
 
+/**
+ * Rising tension while a face-down card charges before it turns over.
+ * It climbs a little longer and brighter for the rarer pulls, so a big card
+ * makes the player wait for it.
+ */
+export function playCharge(order: number): void {
+  const c = audio();
+  if (!c) return;
+  const climb = 0.22 + Math.max(0, order) * 0.045;
+  const now = c.currentTime;
+  const source = c.createBufferSource();
+  source.buffer = noise(c);
+  const filter = c.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 1.4;
+  filter.frequency.setValueAtTime(320, now);
+  filter.frequency.exponentialRampToValueAtTime(2600 + order * 320, now + climb);
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.05, now + climb * 0.75);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + climb + 0.04);
+  source.connect(filter).connect(gain).connect(c.destination);
+  source.start(now);
+  source.stop(now + climb + 0.06);
+
+  const osc = c.createOscillator();
+  const oscGain = c.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(150, now);
+  osc.frequency.exponentialRampToValueAtTime(360 + order * 70, now + climb);
+  oscGain.gain.setValueAtTime(0.0001, now);
+  oscGain.gain.exponentialRampToValueAtTime(0.02, now + climb * 0.8);
+  oscGain.gain.exponentialRampToValueAtTime(0.0001, now + climb + 0.03);
+  osc.connect(oscGain).connect(c.destination);
+  osc.start(now);
+  osc.stop(now + climb + 0.05);
+}
+
+/** Bright coin tick when the estimated value lands on a revealed card. */
+export function playCoin(order: number): void {
+  const c = audio();
+  if (!c) return;
+  const base = 1046.5 * (1 + Math.max(0, order) * 0.06);
+  [1, 1.5].forEach((ratio, i) => {
+    const at = c.currentTime + i * 0.07;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = base * ratio;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.028, at + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
+    osc.connect(gain).connect(c.destination);
+    osc.start(at);
+    osc.stop(at + 0.32);
+  });
+}
+
 /** Signature layer for legendary and above: warmth for gold, tension for mythic. */
 export function playRaritySignature(order: number): void {
   const c = audio();

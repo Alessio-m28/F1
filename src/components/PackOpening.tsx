@@ -40,6 +40,8 @@ import { formatCredits, hashString, seededRandom } from '../utils/format';
 import {
   ensureBoosterAudio,
   isBoosterSoundOn,
+  playCharge,
+  playCoin,
   playDeal,
   playFlip,
   playPop,
@@ -142,6 +144,7 @@ export function PackOpening({
   const [index, setIndex] = useState(0);
   const [statsOpen, setStatsOpen] = useState(false);
   const [flipped, setFlipped] = useState(false);
+  const [charging, setCharging] = useState(false);
   const [tearing, setTearing] = useState(false);
   const [soundOn, setSoundOn] = useState(() => isBoosterSoundOn());
   const timers = useRef<number[]>([]);
@@ -173,6 +176,9 @@ export function PackOpening({
   const totalValue = useMemo(() => cards.reduce((sum, card) => sum + priceOf(card, ctx), 0), [cards, ctx]);
   const active = cards[index];
   const rarity = active ? RARITIES[active.rarity] : RARITIES.common;
+  const activeOrder = active ? RARITIES[active.rarity].order : 0;
+  /** Colour leaking from under the face-down card: rarity from Rare upwards. */
+  const chargeGlow = activeOrder >= 2 ? rarity.color : pack.accent;
   const bestCard = cards.reduce<CardDef | undefined>(
     (best, card) => (!best || RARITIES[card.rarity].order > RARITIES[best.rarity].order ? card : best),
     undefined,
@@ -259,6 +265,7 @@ export function PackOpening({
     setBatchSize(result.data.packsOpened);
     setIndex(0);
     setFlipped(false);
+    setCharging(false);
     setStatsOpen(false);
     setPhase('deal');
     clearTimers();
@@ -362,27 +369,52 @@ export function PackOpening({
     animate(tearProgress, 0, { type: 'spring', stiffness: 340, damping: 32 });
   };
 
-  const revealCard = () => {
-    if (!active || flipped) return;
+  /**
+   * The card face arrives: flip sound, haptics, rarity chime, coin tick and a
+   * camera hit on Epic and above. Separated from the tap so the charge-up can
+   * play first.
+   */
+  const landCard = (card: CardDef) => {
+    setCharging(false);
     setFlipped(true);
     playFlip();
-    vibrate(RARITY_HAPTICS[active.rarity] ?? 12);
-    const order = RARITIES[active.rarity].order;
-    timers.current.push(window.setTimeout(() => playReveal(order), isBigPull(active) ? 420 : 120));
-    timers.current.push(window.setTimeout(() => playRaritySignature(order), isBigPull(active) ? 520 : 400));
-    // Legendary and above land with a short camera hit, timed on the moment
-    // the card face arrives rather than on the tap.
-    if (isBigPull(active) && !still) {
+    vibrate(RARITY_HAPTICS[card.rarity] ?? 12);
+    const order = RARITIES[card.rarity].order;
+    const big = isBigPull(card);
+    timers.current.push(window.setTimeout(() => playReveal(order), big ? 420 : 120));
+    timers.current.push(window.setTimeout(() => playRaritySignature(order), big ? 520 : 400));
+    timers.current.push(window.setTimeout(() => playCoin(order), big ? 900 : 520));
+    if (order >= 3 && !still) {
+      const mag = order >= 4 ? 1 : 0.45;
       timers.current.push(
         window.setTimeout(() => {
           void screenShake.start({
-            x: [0, -10, 9, -7, 4, -2, 0],
-            y: [0, 5, -4, 3, -2, 1, 0],
+            x: [0, -10 * mag, 9 * mag, -7 * mag, 4 * mag, -2 * mag, 0],
+            y: [0, 5 * mag, -4 * mag, 3 * mag, -2 * mag, 1 * mag, 0],
             transition: { duration: 0.52, ease: [0.36, 0.07, 0.19, 0.97] },
           });
         }, 190),
       );
     }
+  };
+
+  /**
+   * A tap charges the card first: it trembles, its glow builds and a riser
+   * plays. Rarer cards charge longer, so the wait itself gives them away.
+   */
+  const revealCard = () => {
+    if (!active || flipped || charging) return;
+    ensureBoosterAudio();
+    setStatsOpen(false);
+    if (still) {
+      landCard(active);
+      return;
+    }
+    setCharging(true);
+    const order = RARITIES[active.rarity].order;
+    playCharge(order);
+    vibrate(order >= 4 ? [8, 30, 10] : 8);
+    timers.current.push(window.setTimeout(() => landCard(active), 220 + order * 55));
   };
 
   /** Skips the rest of the turn-overs and jumps straight to the full summary. */
@@ -394,6 +426,7 @@ export function PackOpening({
     clearTimers();
     setStatsOpen(false);
     setFlipped(false);
+    setCharging(false);
     setPhase('summary');
   };
 
@@ -404,10 +437,12 @@ export function PackOpening({
     }
     if (index + 1 >= cards.length) {
       setStatsOpen(false);
+      setCharging(false);
       setPhase('summary');
     } else {
       setStatsOpen(false);
       setFlipped(false);
+      setCharging(false);
       setIndex(index + 1);
     }
   };
@@ -416,6 +451,7 @@ export function PackOpening({
     if (target < 0 || target === index) return;
     setStatsOpen(false);
     setFlipped(false);
+    setCharging(false);
     setIndex(target);
   };
 
@@ -849,6 +885,27 @@ export function PackOpening({
                           mounted and the whole card turns on its Y axis, so it is
                           never swapped for a fading copy while the player looks. */}
                       <div className="relative w-[228px] sm:w-[252px]" style={{ perspective: 1400 }}>
+                        {/* Rarity light leaking from under the face-down card: the
+                            stronger the glow, the bigger the pull waiting inside. */}
+                        {!flipped && !still && (
+                          <motion.div
+                            className="pointer-events-none absolute -inset-10 rounded-[42px]"
+                            style={{
+                              background: `radial-gradient(circle at 50% 55%, ${chargeGlow}${activeOrder >= 4 ? '62' : '38'} 0%, transparent 68%)`,
+                              filter: 'blur(6px)',
+                            }}
+                            animate={
+                              charging
+                                ? { opacity: [0.6, 1, 0.78, 1], scale: [1, 1.07, 1.03, 1.1] }
+                                : { opacity: [0.3, 0.62, 0.3], scale: [0.98, 1.03, 0.98] }
+                            }
+                            transition={{
+                              duration: charging ? 0.34 : 2.4 + (6 - activeOrder) * 0.22,
+                              repeat: charging ? 0 : Infinity,
+                              ease: 'easeInOut',
+                            }}
+                          />
+                        )}
                         {!flipped &&
                           Array.from({ length: Math.min(3, Math.max(0, cards.length - index - 1)) }).map((_, i) => {
                             const offset = i + 1;
@@ -899,9 +956,33 @@ export function PackOpening({
                           className="focus-ring relative block aspect-[300/415] w-full cursor-pointer select-none"
                           style={{ transformStyle: 'preserve-3d' }}
                           initial={false}
-                          animate={flipped ? { rotateY: 180, y: -6 } : { rotateY: 0, y: 0 }}
-                          transition={{ type: 'spring', stiffness: 92, damping: 15, mass: 1.05 }}
+                          animate={
+                            charging
+                              ? {
+                                  rotateY: 0,
+                                  y: -2,
+                                  scale: [1, 0.965, 1.02, 0.985],
+                                  rotateZ: [0, -1.4, 1.4, 0],
+                                }
+                              : flipped
+                                ? { rotateY: 180, y: -6, scale: 1, rotateZ: 0 }
+                                : { rotateY: 0, y: 0, scale: 1, rotateZ: 0 }
+                          }
+                          transition={
+                            charging
+                              ? { duration: 0.32, ease: 'easeInOut' }
+                              : { type: 'spring', stiffness: 92, damping: 15, mass: 1.05 }
+                          }
                         >
+                          {charging && !still && (
+                            <motion.span
+                              className="pointer-events-none absolute -inset-3 rounded-[20px] border-2"
+                              style={{ borderColor: chargeGlow, boxShadow: `0 0 32px ${chargeGlow}` }}
+                              initial={{ opacity: 0, scale: 0.92 }}
+                              animate={{ opacity: [0, 0.95, 0.3], scale: [0.92, 1.04, 1.12] }}
+                              transition={{ duration: 0.42, ease: 'easeOut' }}
+                            />
+                          )}
                           <div
                             className="absolute inset-0"
                             style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as React.CSSProperties}
@@ -955,18 +1036,29 @@ export function PackOpening({
                           </p>
 
                           <motion.div
+                            key={`headline-${active.id}-${index}`}
                             className="mt-3 text-center"
-                            initial={{ opacity: 0, y: 14 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.18, type: 'spring', stiffness: 240, damping: 22 }}
+                            initial={{ opacity: 0, y: 18, scale: 0.72 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{ delay: 0.1, type: 'spring', stiffness: 380, damping: 16, mass: 0.7 }}
                           >
                             <p
                               className="font-mono text-[9.5px] uppercase tracking-[0.32em]"
-                              style={{ color: RARITIES[active.rarity].color }}
+                              style={{
+                                color: RARITIES[active.rarity].color,
+                                textShadow: `0 0 18px ${RARITIES[active.rarity].color}99`,
+                              }}
                             >
                               {RARITY_HEADLINE[active.rarity]}
                             </p>
-                            <h2 className="display mt-1 text-[22px] uppercase leading-tight text-white">{active.name}</h2>
+                            <h2
+                              className={cx(
+                                'display mt-1 uppercase leading-tight text-white',
+                                rarityAtLeast(active.rarity, 'legendary') ? 'text-[27px]' : 'text-[23px]',
+                              )}
+                            >
+                              {active.name}
+                            </h2>
                             <p className="mt-1 text-[11px] text-white/55">
                               {EDITIONS[active.edition].label} · {active.subtitle}
                             </p>
@@ -1040,6 +1132,9 @@ export function PackOpening({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
             >
+              {bestCard && rarityAtLeast(bestCard.rarity, 'legendary') && !particlesOff && (
+                <SummaryConfetti seed={bestCard.id} color={RARITIES[bestCard.rarity].color} />
+              )}
               <div className="mb-4 flex flex-col items-center text-center">
                 <span className="eyebrow">{packsOpened > 1 ? 'Boosters ouverts' : 'Booster ouvert'}</span>
                 <h2 className="display mt-1 text-[26px] uppercase text-white">
@@ -1130,6 +1225,46 @@ export function PackOpening({
       </motion.div>
     </motion.div>,
     document.body,
+  );
+}
+
+/**
+ * Final hit on the recap: a single curtain of confetti in the colour of the
+ * best pull, for Legendary and above only.
+ */
+function SummaryConfetti({ seed, color }: { seed: string; color: string }) {
+  const pieces = useMemo(() => {
+    const rng = seededRandom(hashString(`${seed}-summary`));
+    return Array.from({ length: 26 }).map(() => ({
+      left: rng() * 100,
+      delay: rng() * 0.7,
+      duration: 2.4 + rng() * 1.6,
+      size: 4 + rng() * 6,
+      tilt: rng() * 360,
+      drift: (rng() - 0.5) * 140,
+      white: rng() > 0.62,
+    }));
+  }, [seed]);
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[15] overflow-hidden" aria-hidden>
+      {pieces.map((piece, i) => (
+        <motion.span
+          key={i}
+          className="absolute top-[-8%] block rounded-[2px]"
+          style={{
+            left: `${piece.left}%`,
+            width: piece.size,
+            height: piece.size * 1.8,
+            background: piece.white ? '#ffffff' : color,
+            boxShadow: `0 0 10px ${color}88`,
+          }}
+          initial={{ y: 0, x: 0, opacity: 0, rotate: piece.tilt }}
+          animate={{ y: '108vh', x: piece.drift, opacity: [0, 1, 1, 0], rotate: piece.tilt + 420 }}
+          transition={{ duration: piece.duration, delay: piece.delay, ease: 'easeIn' }}
+        />
+      ))}
+    </div>
   );
 }
 

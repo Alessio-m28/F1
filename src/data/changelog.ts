@@ -14,9 +14,34 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.4.0';
+export const APP_VERSION = '2.5.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.5.0',
+    date: '2026-12-09',
+    title: 'Ouvertures sous tension',
+    summary:
+      'L’ouverture d’un booster fait monter la pression : la carte face cachée s’illumine, vibre et charge avant de se retourner, puis la rareté arrive d’un coup. Le récapitulatif fête les gros tirages.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Suspense avant le retournement : la carte face cachée se charge, tremble et s’illumine un court instant. Plus la carte est rare, plus l’attente est longue.',
+          'Halo sous la carte face cachée : une lueur dans la couleur de la rareté, de plus en plus forte à partir de Rare.',
+          'Pluie de confettis sur le récapitulatif quand le meilleur tirage est Légendaire, Mythique ou Iconique.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le nom et la rareté de la carte arrivent d’un coup sec, avec la couleur de la rareté et un rebond.',
+          'Nouveaux sons : montée de tension pendant la charge, et pièce brillante quand la valeur estimée s’affiche.',
+          'Secousse d’écran dès les tirages Épiques, plus forte à partir de Légendaire.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.4.0',
     date: '2026-12-09',
