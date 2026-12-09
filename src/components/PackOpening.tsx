@@ -6,6 +6,7 @@ import {
   useAnimationControls,
   useMotionValue,
   useReducedMotion,
+  useSpring,
   useTransform,
 } from 'framer-motion';
 import {
@@ -39,6 +40,7 @@ import { buildMarketContext, priceOf } from '../services/economy';
 import { formatCredits, hashString, seededRandom } from '../utils/format';
 import {
   ensureBoosterAudio,
+  getBoosterVolume,
   isBoosterSoundOn,
   playCharge,
   playCoin,
@@ -52,6 +54,7 @@ import {
   playTearStart,
   playTearTick,
   setBoosterSoundOn,
+  setBoosterVolume,
 } from '../utils/audio';
 import { CardArt } from './CardArt';
 import { CardVisual } from './CardVisual';
@@ -225,6 +228,8 @@ export function PackOpening({
   const [tearing, setTearing] = useState(false);
   const [sealBroken, setSealBroken] = useState(false);
   const [soundOn, setSoundOn] = useState(() => isBoosterSoundOn());
+  const [soundPanel, setSoundPanel] = useState(false);
+  const [volumePct, setVolumePct] = useState(() => Math.round(getBoosterVolume() * 100));
   const timers = useRef<number[]>([]);
   const openingRef = useRef(false);
   const tearProgress = useMotionValue(0);
@@ -238,7 +243,10 @@ export function PackOpening({
   const lightLeak = useTransform(tearProgress, [0, 0.25, 0.85, 1], [0, 0.55, 1, 0.75]);
   // The pack reacts to the pull: it tips, lifts and squashes while the strip
   // runs out, and the gap inside it grows.
-  const packTilt = useTransform(tearProgress, [0, 1], [0, -2.6]);
+  const packTilt = useTransform(
+    tearProgress,
+    (p) => -2.6 * p + Math.sin(p * Math.PI * 3) * Math.min(1.8, p * 3.5),
+  );
   const packLift = useTransform(tearProgress, [0, 1], [0, -14]);
   const packSquash = useTransform(tearProgress, [0, 0.6, 1], [1, 1.03, 0.985]);
   const stripLift = useTransform(tearProgress, [0, 1], [0, -3]);
@@ -251,6 +259,24 @@ export function PackOpening({
   const stripTextTilt = useTransform(tearProgress, (p) => stripTilt(STRIP_W * 0.19, p));
   const stripArrowY = useTransform(tearProgress, (p) => stripCurve(STRIP_W * 0.94, p) - STRIP_H / 2);
   const stripArrowTilt = useTransform(tearProgress, (p) => stripTilt(STRIP_W * 0.94, p));
+  // Pull-driven light and material: a reflection crosses the foil, the top band
+  // creases and the wrapper leans back while the strip is dragged.
+  const specularX = useTransform(tearProgress, [0, 1], ['-70%', '250%']);
+  const specularOpacity = useTransform(tearProgress, [0, 0.2, 0.65, 1], [0, 0.55, 0.32, 0]);
+  const lipOpacity = useTransform(tearProgress, [0, 0.14, 1], [0, 0.55, 1]);
+  const creaseOpacity = useTransform(tearProgress, [0, 0.2, 1], [0, 0.25, 0.7]);
+  const creaseSpread = useTransform(tearProgress, [0, 1], [0.25, 1]);
+  const shadowScale = useTransform(tearProgress, [0, 1], [1, 0.82]);
+  const shadowX = useTransform(tearProgress, [0, 1], [0, 12]);
+  const shadowOpacity = useTransform(tearProgress, [0, 1], [0.5, 0.3]);
+  // Pointer depth: the light in the room and the revealed card follow the cursor.
+  const sceneLightX = useSpring(0, { stiffness: 90, damping: 22 });
+  const sceneLightY = useSpring(0, { stiffness: 90, damping: 22 });
+  const cardTiltX = useSpring(0, { stiffness: 210, damping: 24 });
+  const cardTiltY = useSpring(0, { stiffness: 210, damping: 24 });
+  const cardGlareX = useSpring(0, { stiffness: 150, damping: 26 });
+  const cardGlareY = useSpring(0, { stiffness: 150, damping: 26 });
+  const actionLockRef = useRef(0);
   const stripBandRef = useRef<SVGPathElement>(null);
   const stripClipRef = useRef<SVGPathElement>(null);
   const stripShadowRef = useRef<SVGPathElement>(null);
@@ -261,12 +287,15 @@ export function PackOpening({
   const stripShadeRef = useRef<SVGRectElement>(null);
   const stripBarsRef = useRef<(SVGGElement | null)[]>([]);
   const stripDiamondsRef = useRef<(SVGGElement | null)[]>([]);
+  const stripCurlRef = useRef<SVGPathElement>(null);
+  const stripCurlEdgeRef = useRef<SVGPathElement>(null);
   const tearRef = useRef(0);
   const tearTickedRef = useRef(false);
   const lastTickRef = useRef(0);
   const tearDragRef = useRef<{ startX: number; width: number; moved: boolean } | null>(null);
   const tearTriggeredRef = useRef(false);
   const screenShake = useAnimationControls();
+  const packShake = useAnimationControls();
   const reduce = useReducedMotion();
   const { prefs } = usePrefs();
   const still = Boolean(reduce || prefs.reduceMotion);
@@ -279,6 +308,52 @@ export function PackOpening({
   const vibrate = (pattern: number | number[]) => {
     if (!still && 'vibrate' in navigator) navigator.vibrate(pattern);
   };
+
+  /** Blocks the second event of a double tap from firing the same action twice. */
+  const allowAction = (windowMs = 120) => {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - actionLockRef.current < windowMs) return false;
+    actionLockRef.current = now;
+    return true;
+  };
+
+  const onSceneMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (still || e.pointerType === 'touch') return;
+    const x = e.clientX / window.innerWidth - 0.5;
+    const y = e.clientY / window.innerHeight - 0.5;
+    sceneLightX.set(x * 30);
+    sceneLightY.set(y * 22);
+  };
+
+  const resetScene = () => {
+    sceneLightX.set(0);
+    sceneLightY.set(0);
+  };
+
+  /** Desktop only: the face-up card leans toward the cursor and its light follows. */
+  const tiltCard = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!flipped || still || e.pointerType === 'touch') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    cardTiltY.set(x * 12);
+    cardTiltX.set(-y * 9);
+    cardGlareX.set(x * 70);
+    cardGlareY.set(y * 55);
+  };
+
+  const untiltCard = () => {
+    cardTiltX.set(0);
+    cardTiltY.set(0);
+    cardGlareX.set(0);
+    cardGlareY.set(0);
+  };
+
+  useEffect(() => {
+    if (!flipped) untiltCard();
+    // The springs are stable for the life of the ceremony.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flipped]);
 
   const ctx = useMemo(() => buildMarketContext(state), [state]);
   const totalValue = useMemo(() => cards.reduce((sum, card) => sum + priceOf(card, ctx), 0), [cards, ctx]);
@@ -332,6 +407,9 @@ export function PackOpening({
     let latest = tearProgress.get();
     const draw = (pull: number) => {
       const p = Math.min(1, Math.max(0, pull));
+      // Past 90 % the strip is almost transparent and already leaving: stop
+      // rebuilding its paths so the burst gets the frame budget.
+      if (p >= 0.9) return;
       const band = stripBand(p);
       stripBandRef.current?.setAttribute('d', band);
       stripClipRef.current?.setAttribute('d', band);
@@ -347,6 +425,20 @@ export function PackOpening({
       stripDiamondsRef.current.forEach((node, i) => {
         node?.setAttribute('transform', stripTransform(STRIP_W * (0.44 + i * 0.06), p));
       });
+      // The free end rolls under itself: a crescent that grows with the pull.
+      const curl = 12 * p + 20 * p * p;
+      if (curl > 0.1) {
+        const cy = stripCurve(0, p);
+        const top = cy - STRIP_H / 2;
+        const bottom = cy + STRIP_H / 2;
+        const curve = `Q${curl.toFixed(1)} ${cy.toFixed(2)} 0 ${bottom.toFixed(2)}`;
+        stripCurlRef.current?.setAttribute('d', `M0 ${top.toFixed(2)}${curve}Z`);
+        stripCurlRef.current?.setAttribute('opacity', (0.5 + p * 0.4).toFixed(2));
+        stripCurlEdgeRef.current?.setAttribute('d', `M0 ${top.toFixed(2)}${curve}`);
+      } else {
+        stripCurlRef.current?.setAttribute('d', '');
+        stripCurlEdgeRef.current?.setAttribute('d', '');
+      }
     };
     const sync = (pull: number) => {
       latest = pull;
@@ -442,10 +534,13 @@ export function PackOpening({
     playRip();
     vibrate([0, 24, 40, 34]);
     if (!still) {
-      void screenShake.start({
-        x: [0, -7, 6, -3, 0],
-        y: [0, 4, -3, 1, 0],
-        transition: { duration: 0.34, ease: 'easeOut' },
+      // Shake the pack only: the whole stage is a heavy scroll container and
+      // transforming it cost a frame on slow phones, right at the seal.
+      void packShake.start({
+        x: [0, -6, 5, -2, 0],
+        y: [0, 4, -2, 1, 0],
+        rotate: [0, -1.8, 1.2, 0],
+        transition: { duration: 0.3, ease: 'easeOut' },
       });
     }
     animate(tearProgress, 1, {
@@ -588,6 +683,7 @@ export function PackOpening({
    */
   const revealCard = () => {
     if (!active || flipped || charging) return;
+    if (!allowAction(110)) return;
     ensureBoosterAudio();
     setStatsOpen(false);
     if (still) {
@@ -625,6 +721,7 @@ export function PackOpening({
       revealCard();
       return;
     }
+    if (!allowAction(130)) return;
     if (index + 1 >= cards.length) {
       setStatsOpen(false);
       setCharging(false);
@@ -669,24 +766,87 @@ export function PackOpening({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.22 }}
+      onPointerMove={onSceneMove}
+      onPointerLeave={resetScene}
     >
-      {/* ambient light */}
+      {/* ambient light that follows the cursor */}
+      <motion.div className="pointer-events-none absolute left-1/2 top-1/2" style={{ x: sceneLightX, y: sceneLightY }}>
+        <div
+          className="h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-90 transition-colors duration-700"
+          style={{
+            background: `radial-gradient(circle, ${ambientColor}2e 0%, ${ambientColor}12 40%, transparent 68%)`,
+          }}
+        />
+      </motion.div>
       <div
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-90 transition-colors duration-700"
-        style={{
-          background: `radial-gradient(circle, ${ambientColor}2e 0%, ${ambientColor}12 40%, transparent 68%)`,
-        }}
+        className="pointer-events-none absolute inset-0 z-[2]"
+        style={{ background: 'radial-gradient(120% 92% at 50% 42%, transparent 52%, rgba(0,0,0,0.5) 100%)' }}
       />
       <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex items-center gap-2 sm:right-4 sm:top-4">
-        <button
-          onClick={toggleSound}
-          className="focus-ring flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-white/60 transition hover:text-white"
-          aria-label={soundOn ? 'Couper les sons du booster' : 'Activer les sons du booster'}
-          aria-pressed={soundOn}
-          title={soundOn ? 'Sons du booster : activés' : 'Sons du booster : coupés'}
-        >
-          {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-        </button>
+        <div className="relative">
+          <button
+            onClick={() => setSoundPanel((open) => !open)}
+            className="focus-ring flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-white/60 transition hover:text-white"
+            aria-label="Réglage du son du booster"
+            aria-pressed={soundOn}
+            aria-expanded={soundPanel}
+            title={soundOn ? 'Sons du booster : activés' : 'Sons du booster : coupés'}
+          >
+            {soundOn && volumePct > 0 ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </button>
+          <AnimatePresence>
+            {soundPanel && (
+              <>
+                <button
+                  type="button"
+                  className="fixed inset-0 z-40 cursor-default"
+                  aria-label="Fermer le réglage du son"
+                  onClick={() => setSoundPanel(false)}
+                />
+                <motion.div
+                  initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                  transition={{ duration: 0.16 }}
+                  className="absolute right-0 top-12 z-50 w-[198px] rounded-xl border border-white/10 bg-[#0b0d12] p-3 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.92)]"
+                  role="dialog"
+                  aria-label="Réglage du son du booster"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-white/45">Sons du booster</span>
+                    <button
+                      type="button"
+                      onClick={toggleSound}
+                      className="rounded border border-white/10 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-white/70 transition hover:border-white/30"
+                      aria-pressed={soundOn}
+                    >
+                      {soundOn ? 'Actifs' : 'Coupés'}
+                    </button>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={volumePct}
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      setVolumePct(next);
+                      setBoosterVolume(next / 100);
+                    }}
+                    className="mt-3 h-1 w-full cursor-pointer accent-[#e10600]"
+                    aria-label="Volume des sons du booster"
+                  />
+                  <div className="mt-1 flex items-center justify-between font-mono text-[8px] text-white/35">
+                    <span>Volume</span>
+                    <span className="num text-white/60">{volumePct} %</span>
+                  </div>
+                  <p className="mt-2 text-[10px] leading-snug text-white/35">Le son reste coupé sur téléphone si le mode silencieux est actif.</p>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
+        </div>
         <button
           onClick={onClose}
           className="focus-ring flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-black/40 text-white/70 transition hover:text-white"
@@ -728,7 +888,15 @@ export function PackOpening({
               exit={
                 still
                   ? { opacity: 0 }
-                  : { opacity: 0, scale: 1.12, rotate: -4, y: -30, transition: { duration: 0.26 } }
+                  : {
+                      // The wrapper drops and shrinks toward the spot where the
+                      // dealer pack waits, so the two phases read as one object.
+                      opacity: 0,
+                      scale: 0.52,
+                      rotate: -1.5,
+                      y: 52,
+                      transition: { duration: 0.26, ease: [0.4, 0, 0.7, 1] },
+                    }
               }
               transition={{ type: 'spring', stiffness: 190, damping: 18, mass: 0.95 }}
             >
@@ -786,9 +954,42 @@ export function PackOpening({
                 animate={{ y: tearing ? 0 : [0, -6, 0] }}
                 transition={{ y: tearing ? { duration: 0.2 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' } }}
               >
-                <motion.div className="relative" style={{ rotate: packTilt, y: packLift, scale: packSquash }}>
+                <motion.div
+                  className="pointer-events-none absolute -bottom-3 left-1/2 z-0 h-5 w-[230px] -translate-x-1/2 rounded-[50%]"
+                  style={{
+                    x: shadowX,
+                    scaleX: shadowScale,
+                    opacity: shadowOpacity,
+                    background: 'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.9), transparent 70%)',
+                  }}
+                />
+                <motion.div animate={packShake} initial={false}>
+                  <motion.div
+                    className="relative"
+                    style={{ rotate: packTilt, y: packLift, scale: packSquash }}
+                  >
                   <div className="relative overflow-hidden rounded-[11px]">
                     <PackArt pack={pack} size="lg" glowing interactive live />
+                    {/* reflection crossing the foil as the strip is pulled */}
+                    <motion.div
+                      className="pointer-events-none absolute inset-y-0 z-[32] w-[42%]"
+                      style={{
+                        x: specularX,
+                        opacity: specularOpacity,
+                        skewX: -10,
+                        background:
+                          'linear-gradient(102deg, transparent 16%, rgba(255,255,255,0.26) 48%, rgba(255,255,255,0.05) 62%, transparent 84%)',
+                      }}
+                    />
+                    {/* creases where the top band folds */}
+                    <motion.span
+                      className="pointer-events-none absolute left-[4%] top-[7%] z-[33] h-[44px] w-px origin-top bg-white/45"
+                      style={{ rotate: 27, opacity: creaseOpacity, scaleY: creaseSpread }}
+                    />
+                    <motion.span
+                      className="pointer-events-none absolute right-[4%] top-[7%] z-[33] h-[44px] w-px origin-top bg-white/30"
+                      style={{ rotate: -24, opacity: creaseOpacity, scaleY: creaseSpread }}
+                    />
                     <div
                       className="absolute inset-x-[1.5%] top-[1%] z-50 h-[13%] touch-none select-none"
                       onPointerDown={onTearDown}
@@ -812,12 +1013,18 @@ export function PackOpening({
                     >
                       {/* the cavity inside the pack, uncovered as the strip slides off */}
                       <motion.div
-                        className="absolute inset-x-[3%] bottom-[16%] top-[16%] overflow-hidden rounded-[2px] bg-[#04050a]"
+                        className="absolute inset-x-[3%] bottom-[4%] top-[4%] overflow-hidden rounded-[2px] bg-[#04050a]"
                         style={{
                           scaleY: slitGrow,
-                          boxShadow: 'inset 0 5px 12px rgba(0,0,0,0.98), inset 0 -5px 12px rgba(0,0,0,0.95)',
+                          boxShadow: 'inset 0 7px 14px rgba(0,0,0,0.98), inset 0 -7px 14px rgba(0,0,0,0.95)',
+                          clipPath:
+                            'polygon(0 0, 100% 0, 99.2% 12%, 100% 25%, 99.2% 39%, 100% 52%, 99.2% 66%, 100% 79%, 99.2% 91%, 100% 100%, 0 100%, 0.8% 88%, 0 75%, 0.8% 62%, 0 49%, 0.8% 36%, 0 23%, 0.8% 11%, 0 3%)',
                         }}
                       >
+                        <div
+                          className="pointer-events-none absolute inset-x-0 top-0 h-[38%]"
+                          style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.95), transparent)' }}
+                        />
                         <div
                           className="absolute inset-0 opacity-40"
                           style={{
@@ -825,15 +1032,47 @@ export function PackOpening({
                               'repeating-linear-gradient(90deg, rgba(255,255,255,0.1) 0 1px, transparent 1px 5px)',
                           }}
                         />
-                        {/* torn foil teeth on the lower lip */}
-                        <div
-                          className="absolute inset-x-0 bottom-0 h-[46%]"
-                          style={{
-                            background: `linear-gradient(180deg, transparent, ${pack.accent}55)`,
-                            clipPath:
-                              'polygon(0 100%, 0 34%, 6% 62%, 12% 26%, 18% 60%, 24% 22%, 30% 62%, 36% 28%, 42% 64%, 48% 24%, 54% 60%, 60% 26%, 66% 62%, 72% 30%, 78% 64%, 84% 26%, 90% 60%, 96% 30%, 100% 64%, 100% 100%)',
-                          }}
-                        />
+                        {/* card edges waiting inside */}
+                        {[0, 1, 2].map((i) => (
+                          <motion.span
+                            key={`edge-${i}`}
+                            className="pointer-events-none absolute h-px rounded-full bg-white/40"
+                            style={{
+                              left: `${8 + i * 3}%`,
+                              right: `${7 + i * 2}%`,
+                              top: `${24 + i * 13}%`,
+                              opacity: lightLeak,
+                              rotate: i % 2 ? -0.7 : 0.8,
+                            }}
+                          />
+                        ))}
+                        {/* ripped lower lip: irregular metallic teeth */}
+                        <motion.svg
+                          className="absolute inset-x-0 bottom-0 h-[54%] w-full"
+                          viewBox="0 0 200 26"
+                          preserveAspectRatio="none"
+                          style={{ opacity: lipOpacity }}
+                          aria-hidden
+                        >
+                          <defs>
+                            <linearGradient id={`${stripUid}-lip`} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor={pack.accent} stopOpacity="0.8" />
+                              <stop offset="40%" stopColor={pack.accent} stopOpacity="0.3" />
+                              <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+                            </linearGradient>
+                          </defs>
+                          <path
+                            d="M0 26L0 9L5 14L10 4L16 12L22 7L28 15L34 5L40 11L47 6L53 14L60 4L66 12L73 6L79 13L86 5L92 12L99 4L105 13L112 6L118 14L125 5L131 12L138 4L144 13L151 6L157 14L164 5L170 12L177 6L183 14L190 5L196 12L200 8L200 26Z"
+                            fill={`url(#${stripUid}-lip)`}
+                          />
+                          <path
+                            d="M0 9L5 14L10 4L16 12L22 7L28 15L34 5L40 11L47 6L53 14L60 4L66 12L73 6L79 13L86 5L92 12L99 4L105 13L112 6L118 14L125 5L131 12L138 4L144 13L151 6L157 14L164 5L170 12L177 6L183 14L190 5L196 12L200 8"
+                            fill="none"
+                            stroke="#ffffff"
+                            strokeOpacity="0.35"
+                            strokeWidth="0.8"
+                          />
+                        </motion.svg>
                         {/* light inside the pack */}
                         <motion.div
                           className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2"
@@ -991,6 +1230,14 @@ export function PackOpening({
                                 </g>
                               );
                             })}
+                            <path ref={stripCurlRef} d="" fill="#4a0100" opacity="0" />
+                            <path
+                              ref={stripCurlEdgeRef}
+                              d=""
+                              fill="none"
+                              stroke="rgba(255,255,255,0.45)"
+                              strokeWidth="0.8"
+                            />
                             <rect
                               ref={stripShadeRef}
                               width={STRIP_W}
@@ -1020,12 +1267,12 @@ export function PackOpening({
                       <motion.span
                         className="pointer-events-none absolute left-[5%] top-1/2 z-[2] -ml-4 -mt-4 flex h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-black/55 text-white/85 shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
                         animate={
-                          sealBroken || !canOpen
+                          sealBroken || tearing || !canOpen
                             ? { opacity: 0, scale: 0.5 }
                             : { opacity: [0.6, 1, 0.6], scale: [0.94, 1.06, 0.94] }
                         }
                         transition={
-                          sealBroken || !canOpen
+                          sealBroken || tearing || !canOpen
                             ? { duration: 0.18 }
                             : { duration: 1.7, repeat: Infinity, ease: 'easeInOut' }
                         }
@@ -1048,9 +1295,10 @@ export function PackOpening({
                       </motion.span>
                     </div>
                   </div>
-                  <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-white/10" />
+                    <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-white/10" />
 
-                  {sealBroken && <PackBurst accent={pack.accent} still={still} />}
+                    {sealBroken && <PackBurst accent={pack.accent} still={still} />}
+                  </motion.div>
                 </motion.div>
               </motion.div>
 
@@ -1247,7 +1495,17 @@ export function PackOpening({
                       {/* The card is one object with two printed sides: both stay
                           mounted and the whole card turns on its Y axis, so it is
                           never swapped for a fading copy while the player looks. */}
-                      <div className="relative w-[228px] sm:w-[252px]" style={{ perspective: 1400 }}>
+                      <motion.div
+                        className="relative w-[228px] sm:w-[252px]"
+                        style={{
+                          perspective: 1400,
+                          rotateX: cardTiltX,
+                          rotateY: cardTiltY,
+                          transformPerspective: 1200,
+                        }}
+                        onPointerMove={tiltCard}
+                        onPointerLeave={untiltCard}
+                      >
                         {/* Rarity light leaking from under the face-down card: the
                             stronger the glow, the bigger the pull waiting inside. */}
                         {!flipped && !still && (
@@ -1312,7 +1570,11 @@ export function PackOpening({
                             }
                           }}
                           className="focus-ring relative block aspect-[300/415] w-full cursor-pointer select-none"
-                          style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
+                          style={{
+                            transformStyle: 'preserve-3d',
+                            willChange: 'transform',
+                            boxShadow: '0 3px 0 rgba(6, 7, 10, 0.9), 0 28px 60px -32px rgba(0, 0, 0, 0.95)',
+                          }}
                           initial={false}
                           animate={
                             charging
@@ -1363,6 +1625,20 @@ export function PackOpening({
                             aria-hidden={!flipped}
                           >
                             <CardVisual card={active} size="md" price={priceOf(active, ctx)} />
+                            {/* the light of the room travels over the face */}
+                            {flipped && (
+                              <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]" aria-hidden>
+                                <motion.span
+                                  className="pointer-events-none absolute left-1/2 top-1/2 -ml-[150px] -mt-[150px] h-[300px] w-[300px] rounded-full"
+                                  style={{
+                                    background: 'radial-gradient(circle, rgba(255,255,255,0.20), transparent 62%)',
+                                    x: cardGlareX,
+                                    y: cardGlareY,
+                                    opacity: 0.65,
+                                  }}
+                                />
+                              </span>
+                            )}
                             {/* one quick shine across the face on the rarer pulls */}
                             {flipped && activeOrder >= 3 && !flashOff && (
                               <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]" aria-hidden>
@@ -1379,7 +1655,7 @@ export function PackOpening({
                             )}
                           </div>
                         </motion.div>
-                      </div>
+                      </motion.div>
 
                       {!flipped ? (
                         <>
@@ -1611,7 +1887,7 @@ export function PackOpening({
 function PackBurst({ accent, still }: { accent: string; still: boolean }) {
   const shards = useMemo(() => {
     const rng = seededRandom(hashString(`pack-burst-${accent}`));
-    return Array.from({ length: 12 }).map(() => ({
+    return Array.from({ length: 8 }).map(() => ({
       angle: -Math.PI / 2 + (rng() - 0.5) * Math.PI * 1.7,
       distance: 90 + rng() * 230,
       size: 4 + rng() * 8,
@@ -1652,7 +1928,6 @@ function PackBurst({ accent, still }: { accent: string; still: boolean }) {
               height: shard.size * 1.6,
               borderRadius: 1,
               background: shard.white ? '#ffffff' : accent,
-              boxShadow: `0 0 8px ${accent}`,
             }}
             initial={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 0.5 }}
             animate={{
@@ -2283,7 +2558,7 @@ function DealtCard({ accent }: { accent: string }) {
   return (
     <div
       className="relative h-full w-full overflow-hidden rounded-[7px] border border-white/15 bg-[#07090e]"
-      style={{ boxShadow: `0 18px 26px -14px #000, 0 0 24px -14px ${accent}` }}
+      style={{ boxShadow: `0 3px 0 #07090d, 0 5px 0 #04050a, 0 18px 26px -14px #000, 0 0 24px -14px ${accent}` }}
     >
       <div className="carbon absolute inset-0 opacity-60" />
       <div

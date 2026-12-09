@@ -8,17 +8,25 @@
  */
 
 const SOUND_KEY = 'f1l:booster-sound';
+const VOLUME_KEY = 'f1l:booster-volume';
 
 let soundOn = true;
+let volume = 1;
 if (typeof window !== 'undefined') {
   try {
     soundOn = window.localStorage.getItem(SOUND_KEY) !== '0';
+    const saved = window.localStorage.getItem(VOLUME_KEY);
+    if (saved !== null) {
+      const parsed = Number(saved);
+      if (Number.isFinite(parsed)) volume = Math.min(1, Math.max(0, parsed));
+    }
   } catch {
     /* private mode: default on */
   }
 }
 
 let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let lastTearAt = 0;
 
@@ -35,12 +43,36 @@ function audio(): AudioContext | null {
       return null;
     }
   }
+  if (!master) {
+    master = ctx.createGain();
+    master.gain.value = volume;
+    master.connect(ctx.destination);
+  }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
 }
 
+/** Every sound goes through one master gain so the volume slider reaches all of them. */
+function out(c: AudioContext): AudioNode {
+  return master ?? c.destination;
+}
+
 export function isBoosterSoundOn(): boolean {
   return soundOn;
+}
+
+export function getBoosterVolume(): number {
+  return volume;
+}
+
+export function setBoosterVolume(value: number): void {
+  volume = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1));
+  try {
+    window.localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    /* ignore */
+  }
+  if (master) master.gain.value = soundOn ? volume : 0;
 }
 
 export function setBoosterSoundOn(on: boolean): void {
@@ -50,7 +82,9 @@ export function setBoosterSoundOn(on: boolean): void {
   } catch {
     /* ignore */
   }
+  if (master) master.gain.value = on ? volume : 0;
   if (!on && ctx) void ctx.suspend();
+  else if (on && ctx && ctx.state === 'suspended') void ctx.resume();
 }
 
 /** Call from a user gesture so the context can start on mobile browsers. */
@@ -88,7 +122,7 @@ function noiseHit(
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(level, now + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  source.connect(filter).connect(gain).connect(c.destination);
+  source.connect(filter).connect(gain).connect(out(c));
   source.start(now);
   source.stop(now + duration + 0.02);
 }
@@ -124,7 +158,7 @@ export function playSealSnap(): void {
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.06, now + 0.004);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
-  osc.connect(gain).connect(c.destination);
+  osc.connect(gain).connect(out(c));
   osc.start(now);
   osc.stop(now + 0.15);
   noiseHit(c, 0.13, 3400, 0.05, 'highpass', 0.8);
@@ -146,7 +180,7 @@ export function playRip(): void {
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.11, now + 0.03);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.47);
-  source.connect(filter).connect(gain).connect(c.destination);
+  source.connect(filter).connect(gain).connect(out(c));
   source.start(now);
   source.stop(now + 0.5);
 }
@@ -164,7 +198,7 @@ export function playPop(): void {
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.075, now + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-  osc.connect(gain).connect(c.destination);
+  osc.connect(gain).connect(out(c));
   osc.start(now);
   osc.stop(now + 0.24);
   noiseHit(c, 0.22, 1200, 0.05, 'lowpass', 1);
@@ -191,7 +225,7 @@ export function playDeal(index = 0): void {
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.055, now + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-  source.connect(filter).connect(gain).connect(c.destination);
+  source.connect(filter).connect(gain).connect(out(c));
   source.start(now);
   source.stop(now + 0.2);
   noiseHit(c, 0.07, 2700, 0.02, 'highpass', 0.7, 0.3);
@@ -211,7 +245,7 @@ export function playFlip(): void {
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.045, now + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-  osc.connect(gain).connect(c.destination);
+  osc.connect(gain).connect(out(c));
   osc.start(now);
   osc.stop(now + 0.13);
 }
@@ -237,7 +271,7 @@ export function playCharge(order: number): void {
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.05, now + climb * 0.75);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + climb + 0.04);
-  source.connect(filter).connect(gain).connect(c.destination);
+  source.connect(filter).connect(gain).connect(out(c));
   source.start(now);
   source.stop(now + climb + 0.06);
 
@@ -249,7 +283,7 @@ export function playCharge(order: number): void {
   oscGain.gain.setValueAtTime(0.0001, now);
   oscGain.gain.exponentialRampToValueAtTime(0.02, now + climb * 0.8);
   oscGain.gain.exponentialRampToValueAtTime(0.0001, now + climb + 0.03);
-  osc.connect(oscGain).connect(c.destination);
+  osc.connect(oscGain).connect(out(c));
   osc.start(now);
   osc.stop(now + climb + 0.05);
 }
@@ -268,7 +302,7 @@ export function playCoin(order: number): void {
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(0.028, at + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
-    osc.connect(gain).connect(c.destination);
+    osc.connect(gain).connect(out(c));
     osc.start(at);
     osc.stop(at + 0.32);
   });
@@ -291,7 +325,7 @@ export function playRaritySignature(order: number): void {
   bodyGain.gain.setValueAtTime(0.0001, now);
   bodyGain.gain.exponentialRampToValueAtTime(mythic ? 0.10 : 0.065, now + 0.05);
   bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
-  body.connect(bodyGain).connect(c.destination);
+  body.connect(bodyGain).connect(out(c));
   body.start(now);
   body.stop(now + 1.65);
 
@@ -306,7 +340,7 @@ export function playRaritySignature(order: number): void {
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(0.04, at + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.15);
-    osc.connect(gain).connect(c.destination);
+    osc.connect(gain).connect(out(c));
     osc.start(at);
     osc.stop(at + 1.2);
   });
@@ -321,7 +355,7 @@ export function playRaritySignature(order: number): void {
     subGain.gain.setValueAtTime(0.0001, now);
     subGain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
     subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
-    sub.connect(subGain).connect(c.destination);
+    sub.connect(subGain).connect(out(c));
     sub.start(now);
     sub.stop(now + 0.8);
     noiseHit(c, 0.65, 5200, 0.018, 'highpass', 0.5);
@@ -346,7 +380,7 @@ export function playReveal(order: number): void {
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(0.05, at + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.52);
-    osc.connect(gain).connect(c.destination);
+    osc.connect(gain).connect(out(c));
     osc.start(at);
     osc.stop(at + 0.56);
   }

@@ -14,9 +14,45 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.6.3';
+export const APP_VERSION = '2.7.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.7.0',
+    date: '2026-12-09',
+    title: 'Le booster prend vie',
+    summary:
+      'L’ouverture devient une vraie manipulation : le booster s’incline, la lumière glisse sur le foil, la bande se déchire et les cartes sortent avec de l’épaisseur.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'La lumière de la pièce suit le curseur et le booster s’incline en 3D sous la souris.',
+          'Une réflexion traverse le foil pendant la traction, avec deux plis qui se marquent au sommet.',
+          'La bande se recourbe sur elle-même à son extrémité libre quand on tire.',
+          'L’ouverture montre l’intérieur du booster : bords de cartes et lèvre déchirée irrégulière.',
+          'La carte révélée s’incline vers le curseur et la lumière glisse sur sa surface.',
+          'Les cartes distribuées ont une tranche visible, comme du vrai carton.',
+          'Réglage du volume des sons dans le bouton son : de 0 à 100 %, mémorisé.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le booster ne s’envole plus vers le haut : il descend et rétrécit vers sa place de donneur, sans saut.',
+          'Le doigt de départ disparaît dès que la traction commence.',
+          'La secousse du sceau et les éclats de foil coûtent moins cher à dessiner.',
+        ],
+      },
+      {
+        kind: 'fixed',
+        items: [
+          'Le son était muet tant qu’aucun volume n’avait été choisi : il démarre à 100 %.',
+          'Un double appui ne peut plus retourner puis passer une carte en une seule fois.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.6.3',
     date: '2026-12-09',
