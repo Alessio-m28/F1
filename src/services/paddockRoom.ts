@@ -390,7 +390,11 @@ export class PaddockRoom {
     const roll = this.rng();
     if (roll < 0.54) {
       const favorite = bot.profile.favoriteCardId ? CARD_BY_ID.get(bot.profile.favoriteCardId) : undefined;
-      const text = buildBotAmbient(bot, { favoriteCard: favorite, rng: this.rng });
+      const text = buildBotAmbient(bot, {
+        favoriteCard: favorite,
+        rng: this.rng,
+        recent: [...this.messages.slice(-10).map((message) => message.text), ...this.pending.map((line) => line.text)],
+      });
       this.startBotTyping(bot, text, now);
       return;
     }

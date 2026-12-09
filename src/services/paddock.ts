@@ -395,6 +395,10 @@ const TRADE_LINES = [
   'je trade jamais mes favoris, mais le reste est ouvert',
   'un échange équitable, c’est un mythe. mais on peut essayer',
   'tu cherches quelle carte ? j’ai peut-être un doublon',
+  'j’ai des doublons, mais je ne lâche pas mes favoris. tu cherches quoi ?',
+  'propose une offre, je regarde la cote avant de dire oui',
+  'ça se tente. tu as quoi en double ?',
+  'montre-moi deux cartes et on voit si ça colle',
 ];
 
 const BOT_LINES = [
@@ -641,6 +645,8 @@ const FOLLOW_UPS = [
   'tu regardes ça de près ?',
 ];
 
+const ACKS = ['ouais,', 'attends,', 'ah,', 'hmm,'];
+
 function cap(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -758,9 +764,16 @@ export function buildBotReply(bot: BotPreset, message: string, context: BotReply
   else if (intent === 'laugh') line = `${rng() < 0.5 ? 'haha.' : 'mdr.'} ${line}`;
 
   if (likesSubject && rng() < 0.6) line = `forcément, tu touches à un de mes favoris. ${line}`;
-  if (context.favoriteCard && rng() < 0.14) line = `${line} (ma carte préférée reste ${context.favoriteCard.name})`;
-  if (context.playerCard && ['collection', 'rare', 'generic', 'trade'].includes(topic) && rng() < 0.2) {
+  if (topic === 'trade' && context.favoriteCard && rng() < 0.45) {
+    line = `${line} ${context.favoriteCard.name} reste chez moi, par contre.`;
+  } else if (context.favoriteCard && rng() < 0.12) {
+    line = `${line} (ma carte préférée reste ${context.favoriteCard.name})`;
+  }
+  if (context.playerCard && ['collection', 'rare', 'generic'].includes(topic) && rng() < 0.2) {
     line = `${line} tu gardes ${context.playerCard.name}, non ?`;
+  }
+  if (rng() < 0.16 && !/^(haha|mdr)/.test(line) && !line.startsWith(context.playerName)) {
+    line = `${pick(ACKS)} ${line}`;
   }
   if (rng() < 0.2 && !line.startsWith(context.playerName)) line = `${context.playerName}, ${line}`;
   if (message.includes('?') && !line.includes('?')) {
@@ -803,7 +816,20 @@ export function buildBotEventReaction(bot: BotPreset, event: PaddockEvent, rng: 
   return humanizeBotText(choose([`joli épique, ${event.authorName}`, 'ça valait le coup de déchirer'], rng), bot.style, rng);
 }
 
-export function buildBotAmbient(bot: PaddockBot, context: { favoriteCard?: CardDef; rng: () => number }): string {
+function normalizeAmbientLine(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function buildBotAmbient(
+  bot: PaddockBot,
+  context: { favoriteCard?: CardDef; rng: () => number; recent?: string[] },
+): string {
   const card = context.favoriteCard;
   const lines = [
     ...STYLE_LINES[bot.preset.style],
@@ -814,7 +840,9 @@ export function buildBotAmbient(bot: PaddockBot, context: { favoriteCard?: CardD
     'quelqu’un a déjà complété une série Ferrari ?',
     'les boosters gratuits, c’est le meilleur rythme de jeu',
   ];
-  return humanizeBotText(choose(lines, context.rng), bot.preset.style, context.rng);
+  const recent = new Set((context.recent ?? []).map(normalizeAmbientLine));
+  const fresh = lines.filter((line) => !recent.has(normalizeAmbientLine(line)));
+  return humanizeBotText(choose(fresh.length > 0 ? fresh : lines, context.rng), bot.preset.style, context.rng);
 }
 
 export function botFieldForPreset(preset: BotPreset): string {

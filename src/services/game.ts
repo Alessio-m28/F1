@@ -840,7 +840,8 @@ class GameStore {
     giveCredits: number;
     receiveCredits: number;
     message?: string;
-  }): ActionResult {
+    respondInMs?: number;
+  }): ActionResult<{ tradeId: string }> {
     const state = this.snapshot.state;
     const partner = state.collectors.find((c) => c.id === input.partnerId);
     if (!partner) return { ok: false, error: 'Collectionneur introuvable.' };
@@ -884,13 +885,13 @@ class GameStore {
       giveCredits: Math.round(input.giveCredits),
       receiveCredits: Math.round(input.receiveCredits),
       message: input.message?.slice(0, 280),
-      respondAt: now + (20 + Math.floor(Math.random() * 25)) * 1000,
+      respondAt: now + Math.max(4_000, Math.min(120_000, input.respondInMs ?? (20 + Math.floor(Math.random() * 25)) * 1000)),
     };
     next.trades.unshift(trade);
     next.stats.tradesProposed += 1;
     addActivity(next, 'trade', `Proposition d'échange envoyée à ${partner.name}.`);
     this.commit(next);
-    return { ok: true, data: undefined };
+    return { ok: true, data: { tradeId: trade.id } };
   }
 
   acceptTrade(id: string): ActionResult {

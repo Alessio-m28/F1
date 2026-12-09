@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.19.4';
+export const APP_VERSION = '2.20.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.20.0',
+    date: '2026-12-09',
+    title: 'Échanges directs dans le paddock',
+    summary:
+      'Les bots parlent avec plus de contexte et vous pouvez proposer un échange sans quitter la discussion.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Un bouton Échanger ouvre un sélecteur de cartes directement sous le salon.',
+          'La proposition et la réponse du bot restent dans la discussion.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Les bots rebondissent sur les cartes de la conversation et sur leurs favoris.',
+          'Le bot répond en quelques secondes ; la proposition reste aussi dans Échanges.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.19.4',
     date: '2026-12-09',

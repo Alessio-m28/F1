@@ -240,7 +240,9 @@ export interface GameStoreApi {
     giveCredits: number;
     receiveCredits: number;
     message?: string;
-  }): { ok: boolean; error?: string };
+    /** Chat offers get a faster simulated answer; the market page keeps its default. */
+    respondInMs?: number;
+  }): { ok: boolean; error?: string; data?: { tradeId: string } };
   acceptTrade(id: string): { ok: boolean; error?: string };
   declineTrade(id: string): { ok: boolean; error?: string };
   cancelTrade(id: string): { ok: boolean; error?: string };

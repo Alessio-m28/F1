@@ -24,6 +24,8 @@ import { CARD_BY_ID } from '../data/catalog';
 import { RARITIES } from '../data/rarities';
 import { PageHeader } from '../components/Layout';
 import { CardVisual } from '../components/CardVisual';
+import { PaddockTradeCard, PaddockTradeDock } from '../components/PaddockTrade';
+import type { TradeOffer } from '../services/gameTypes';
 import { Badge, Button, EmptyState, Modal, Panel, cx, inputClass, useToast } from '../components/ui';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePaddockContext } from '../hooks/paddockContext';
@@ -351,11 +353,14 @@ function MiniStat({ label, value, hint }: { label: string; value: string; hint?:
 
 export default function PaddockPage() {
   const { snapshot, status, role, error, selfId, sendMessage, setTyping, retry, activate } = usePaddockContext();
+  const { state } = useGame();
   const { push } = useToast();
   const now = useNow(15_000);
   const [draft, setDraft] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [aiActive, setAiActive] = useState(() => isPaddockAIEnabled());
+  const [tradeOpen, setTradeOpen] = useState(false);
+  const [chatTradeIds, setChatTradeIds] = useState<string[]>([]);
   const logRef = useRef<HTMLDivElement>(null);
 
   const toggleAI = () => {
@@ -379,7 +384,21 @@ export default function PaddockPage() {
   const events = snapshot?.events ?? [];
   const onlineHumans = snapshot?.players.filter((player) => player.kind === 'player' && player.status === 'online') ?? [];
   const onlineBots = snapshot?.players.filter((player) => player.kind === 'bot' && player.status === 'online') ?? [];
-  const typingNames = snapshot?.players.filter((player) => player.typing).map((player) => player.name) ?? [];
+  const chatTrades = useMemo(
+    () =>
+      chatTradeIds
+        .map((id) => state.trades.find((trade) => trade.id === id))
+        .filter((trade): trade is TradeOffer => Boolean(trade)),
+    [chatTradeIds, state.trades],
+  );
+  const chatTradeKey = chatTrades.map((trade) => `${trade.id}:${trade.status}`).join('|');
+  const pendingTradeNames = new Set(
+    chatTrades.filter((trade) => trade.status === 'proposed').map((trade) => trade.partnerName),
+  );
+  const typingNames =
+    snapshot?.players
+      .filter((player) => player.typing && !pendingTradeNames.has(player.name))
+      .map((player) => player.name) ?? [];
   const selected = selectedId ? snapshot?.players.find((player) => player.id === selectedId) ?? null : null;
 
   const sortedPlayers = useMemo(() => {
@@ -396,7 +415,14 @@ export default function PaddockPage() {
     const log = logRef.current;
     if (!log) return;
     log.scrollTop = log.scrollHeight;
-  }, [messages.length, typingNames.length]);
+  }, [messages.length, typingNames.length, chatTradeKey]);
+
+  const hasPendingChatTrade = chatTrades.some((trade) => trade.status === 'proposed');
+  useEffect(() => {
+    if (!hasPendingChatTrade) return undefined;
+    const timer = window.setInterval(() => gameStore.tick(), 1_500);
+    return () => window.clearInterval(timer);
+  }, [hasPendingChatTrade]);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -417,6 +443,31 @@ export default function PaddockPage() {
       push({ tone: 'success', title: 'Lien copié', description: 'Partagez-le pour inviter un autre collectionneur.' });
     } catch {
       push({ tone: 'info', title: 'Lien du paddock', description: url });
+    }
+  };
+
+  const openTrade = () => {
+    if (onlineBots.length === 0) {
+      push({ tone: 'info', title: 'Aucun bot disponible', description: 'Attendez qu’un bot revienne en ligne.' });
+      return;
+    }
+    setTradeOpen(true);
+  };
+
+  const onTradeSent = (tradeId: string) => {
+    setChatTradeIds((current) => (current.includes(tradeId) ? current : [...current, tradeId]));
+    setTradeOpen(false);
+    push({
+      tone: 'success',
+      title: 'Proposition envoyée',
+      description: 'Le bot répond dans la discussion. Vous pouvez suivre l’offre ici.',
+    });
+  };
+
+  const cancelChatTrade = (tradeId: string) => {
+    const result = gameStore.cancelTrade(tradeId);
+    if (!result.ok) {
+      push({ tone: 'error', title: 'Annulation impossible', description: result.error });
     }
   };
 
@@ -501,9 +552,19 @@ export default function PaddockPage() {
                   {snapshot ? `${onlineHumans.length} joueur${onlineHumans.length > 1 ? 's' : ''} · ${onlineBots.length} bot${onlineBots.length > 1 ? 's' : ''} en ligne` : 'Ouverture du paddock…'}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {role === 'host' && <Badge tone="gold"><Crown className="h-3 w-3" /> Hôte</Badge>}
                 {role === 'guest' && <Badge tone="neutral"><Link2 className="h-3 w-3" /> Invité</Badge>}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={openTrade}
+                  disabled={onlineBots.length === 0}
+                  aria-expanded={tradeOpen}
+                  aria-controls="paddock-trade-dock"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" /> Échanger
+                </Button>
               </div>
             </div>
 
@@ -512,7 +573,10 @@ export default function PaddockPage() {
               role="log"
               aria-live="polite"
               aria-label="Messages du paddock"
-              className="h-[min(40dvh,560px)] min-h-[220px] space-y-3 overflow-y-auto overscroll-contain px-3 py-4 sm:h-[min(54vh,560px)] sm:min-h-[320px] sm:px-4"
+              className={cx(
+                'min-h-[220px] space-y-3 overflow-y-auto overscroll-contain px-3 py-4 sm:min-h-[320px] sm:px-4',
+                tradeOpen ? 'h-[min(26dvh,300px)] sm:h-[min(34vh,360px)]' : 'h-[min(40dvh,560px)] sm:h-[min(54vh,560px)]',
+              )}
             >
               {!snapshot && status === 'connecting' && (
                 <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
@@ -531,8 +595,20 @@ export default function PaddockPage() {
               {messages.map((message) => (
                 <ChatMessage key={message.id} message={message} selfId={selfId} />
               ))}
+              {chatTrades.map((trade) => (
+                <PaddockTradeCard key={trade.id} trade={trade} onCancel={() => cancelChatTrade(trade.id)} />
+              ))}
               <TypingLine names={typingNames} />
             </div>
+
+            {tradeOpen && (
+              <PaddockTradeDock
+                bots={onlineBots}
+                initialPartnerId={selected?.kind === 'bot' ? selected.id : null}
+                onClose={() => setTradeOpen(false)}
+                onSent={onTradeSent}
+              />
+            )}
 
             <form onSubmit={submit} className="border-t border-white/[0.06] bg-black/20 px-3 py-3 sm:px-4">
               <label htmlFor="paddock-message" className="sr-only">Message pour le paddock</label>
