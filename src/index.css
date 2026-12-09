@@ -774,6 +774,9 @@
 .card-flash {
   background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.85), transparent 68%);
   mix-blend-mode: screen;
+  /* Invisible by default: the keyframes raise it for a short glint. Without
+     this, any context that stops the animation showed a full white blob. */
+  opacity: 0;
   animation: card-rare-flash 9s ease-out infinite;
 }
 
@@ -782,27 +785,14 @@
    once are what made scrolling and opening big batches stutter on phones. */
 .card-static .card-satin,
 .card-static .card-energy-ring,
-.card-static .card-rays,
-.card-static .card-light-column,
-.card-static .card-cracks,
-.card-static .card-flash,
 .card-static .card-sheen::after,
 .card-static .card-spark {
   animation: none !important;
 }
-.card-static .card-satin,
-.card-static .card-rays,
-.card-static .card-light-column,
-.card-static .card-cracks,
-.card-static .card-flash {
+.card-static .card-satin {
   /* Blending forces the whole grid through a slow compositing path while
-     scrolling; the static gradients keep enough depth on their own. */
+     scrolling; the static gradient keeps enough depth on its own. */
   mix-blend-mode: normal;
-}
-/* The flash has no static state: with its animation stopped it kept the full
-   white radial gradient and washed out Legendary/Iconic thumbnails. */
-.card-static .card-flash {
-  display: none;
 }
 
 /* floating dust: only while the card is actively inspected on pointer devices */
