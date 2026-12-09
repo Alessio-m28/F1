@@ -858,14 +858,17 @@ export function PackOpening({
                         Appuie pour ouvrir
                       </motion.span>
                     )}
-                    <SealTape
-                      progress={tearProgress}
-                      accent={pack.accent}
-                      gold={pack.id === 'ultra'}
-                      broken={sealBroken}
-                      still={still}
-                    />
                   </div>
+                  <SealTape
+                    progress={tearProgress}
+                    accent={pack.accent}
+                    gold={pack.id === 'ultra'}
+                    broken={sealBroken}
+                    still={still}
+                  />
+                  {/* pack thickness: one dark edge on the right and one under */}
+                  <div className="pointer-events-none absolute inset-y-[1%] -right-[3px] w-[3px] rounded-r-[5px] bg-[linear-gradient(180deg,#4a525e,#0a0d12_38%,#1c222b_70%,#05070a)] opacity-90" />
+                  <div className="pointer-events-none absolute inset-x-[2%] -bottom-[3px] h-[3px] rounded-b-[4px] bg-[linear-gradient(90deg,#05070a,#2a303a,#05070a)]" />
                     <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-white/10" />
 
                     {sealBroken && <PackBurst accent={pack.accent} still={still} />}

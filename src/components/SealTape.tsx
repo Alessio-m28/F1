@@ -23,21 +23,20 @@ export function SealTape({
 }) {
   const p = useTransform(progress, (v) => Math.min(1, Math.max(0, v)));
   // The tear line runs from the left tab to the right edge.
-  const tear = useTransform(p, [0, 0.55], [18, 96]);
+  const tear = useTransform(p, [0, 0.52], [18, 82]);
   const tearLeft = useTransform(tear, (x) => `${x}%`);
   const tearClip = useTransform(tear, (x) => `inset(0 0 0 ${x}%)`);
   const flapClip = useTransform(tear, (x) => `inset(0 ${100 - x}% 0 0)`);
   const origin = useTransform(tear, (x) => `${x}% 50%`);
-  const flapRotate = useTransform(p, [0, 0.55], [0, 152]);
-  const flapLift = useTransform(p, [0, 0.55], [0, -24]);
-  const flapDepth = useTransform(p, [0, 0.55], [0, 38]);
-  const flapOpacity = useTransform(p, [0.4, 0.55], [1, 0]);
-  const backOpacity = useTransform(p, [0, 0.16, 0.55], [0, 0.5, 0.94]);
-  const glow = useTransform(p, [0, 0.16, 0.55], [0, 0.5, 1]);
-  const cavityScale = useTransform(p, [0, 0.55], [0.5, 1]);
-  const shadowOpacity = useTransform(p, [0, 0.55], [0, 0.7]);
-  const shadowX = useTransform(p, [0, 0.55], [0, -22]);
-  const edgeOpacity = useTransform(p, [0, 0.08, 0.55], [0, 0.65, 1]);
+  const flapRotate = useTransform(p, [0, 0.52], [0, 152]);
+  const flapLift = useTransform(p, [0, 0.52], [0, -24]);
+  const flapDepth = useTransform(p, [0, 0.52], [0, 38]);
+  const backOpacity = useTransform(p, [0, 0.16, 0.52], [0, 0.5, 0.94]);
+  const glow = useTransform(p, [0, 0.16, 0.52], [0, 0.5, 1]);
+  const cavityScale = useTransform(p, [0, 0.52], [0.5, 1]);
+  const shadowOpacity = useTransform(p, [0, 0.52], [0, 0.7]);
+  const shadowX = useTransform(p, [0, 0.52], [0, -22]);
+  const edgeOpacity = useTransform(p, [0, 0.08, 0.52], [0, 0.65, 1]);
 
   const metal = gold
     ? 'linear-gradient(180deg, #fff8dd 0%, #e0b34e 9%, #9a6a1a 30%, #4a3008 50%, #9a6a1a 66%, #e8c56a 90%, #5f420f 100%)'
@@ -48,7 +47,7 @@ export function SealTape({
 
   return (
     <div
-      className="absolute inset-x-[1.5%] top-[1%] z-50 h-[13%] select-none"
+      className="pointer-events-none absolute inset-x-[1.5%] top-[1%] z-50 h-[13%] select-none"
       style={{ perspective: 720 }}
     >
       {/* cavity under the tape */}
@@ -80,24 +79,30 @@ export function SealTape({
         />
         {/* stack of cards waiting inside */}
         <div
-          className="absolute inset-x-[7%] bottom-[16%] h-[34%] overflow-hidden rounded-[2px]"
+          className="absolute inset-x-[6%] bottom-[18%] h-[38%] overflow-hidden rounded-[3px]"
           style={{
-            background: 'linear-gradient(180deg, #8f8a7d 0%, #f3edde 14%, #d9d2c1 55%, #b8b1a2 100%)',
-            boxShadow: '0 -8px 16px rgba(0,0,0,0.7), inset 0 1px 0 #fff',
+            background: 'linear-gradient(180deg, #2a313c 0%, #11161e 45%, #1c232d 100%)',
+            boxShadow: '0 -6px 14px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.28)',
           }}
         >
-          <div
-            className="absolute inset-x-0 top-0 h-[38%]"
-            style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.4), transparent)' }}
-          />
-          {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div className="absolute inset-x-0 top-0 h-[2px] bg-white/50" />
+          {[0, 1, 2, 3].map((i) => (
             <span
               key={`sheet-${i}`}
-              className="absolute inset-x-0 h-px bg-black/20"
-              style={{ top: `${12 + i * 14}%` }}
+              className="absolute inset-x-0 h-px bg-white/15"
+              style={{ top: `${18 + i * 18}%` }}
             />
           ))}
-          <div className="absolute inset-x-0 top-0 h-[2px] bg-white/80" />
+          <div
+            className="absolute inset-x-0 top-[44%] h-[2px]"
+            style={{ background: 'linear-gradient(90deg, transparent, #e10600, transparent)', opacity: 0.7 }}
+          />
+          <div
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage: 'repeating-linear-gradient(115deg, rgba(255,255,255,0.35) 0 1px, transparent 1px 6px)',
+            }}
+          />
         </div>
         <motion.div
           className="absolute inset-x-0 bottom-[20%] h-[3px]"
@@ -205,7 +210,6 @@ export function SealTape({
             rotateY: flapRotate,
             y: flapLift,
             z: flapDepth,
-            opacity: flapOpacity,
             transformStyle: 'preserve-3d',
           }}
         >

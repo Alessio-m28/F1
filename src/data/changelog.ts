@@ -14,9 +14,31 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.16.0';
+export const APP_VERSION = '2.16.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.16.1',
+    date: '2026-12-09',
+    title: 'Le sceau reste visible quand il se déchire',
+    summary:
+      'La languette et le pli sortent du booster, et les cartes apparaissent dans l’ouverture.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'La languette rouge et le pli restent visibles pendant toute la déchirure.',
+          'L’intérieur du booster montre des dos de cartes, plus une surface blanche.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le booster a une tranche et une ombre qui lui donnent du volume.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.16.0',
     date: '2026-12-09',
