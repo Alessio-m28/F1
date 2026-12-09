@@ -14,9 +14,31 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.15.1';
+export const APP_VERSION = '2.16.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.16.0',
+    date: '2026-12-09',
+    title: 'Le sceau du booster est refait',
+    summary:
+      'Nouveau sceau métallique, languette rouge et déchirure en 3D.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Nouveau sceau : aluminium brossé (ou or pour l’ULTRA), languette rouge, hologramme et ligne de déchirure.',
+          'Le sceau se plie en 3D, laisse voir les cartes à l’intérieur et se détache d’un coup.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le geste est plus lisible : la languette suit le doigt et la déchirure reste nette.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.15.1',
     date: '2026-12-09',
