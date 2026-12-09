@@ -89,11 +89,17 @@ const RARITY_HAPTICS: Record<string, number | number[]> = {
 
 /** How many cards are physically dealt out of the pack, and the deal rhythm. */
 const DEAL_MAX = 5;
-const DEAL_CADENCE = 95;
-const DEAL_FLIGHT = 0.36;
+const DEAL_CADENCE = 120;
+const DEAL_FLIGHT = 0.42;
+/** Beat after the pack leaves before the first card starts its flight. */
+const DEAL_ENTRY_DELAY = 0.25;
+/** First card leaves the pack after this delay. */
+const DEAL_FIRST_CARD_MS = DEAL_ENTRY_DELAY * 1000 + 90;
 
 /** Drag fraction that snaps the seal and lets the wrapper open on its own. */
 const SEAL_THRESHOLD = 0.52;
+/** Let the tape finish its exit and hold the open pack for a beat. */
+const SEAL_HOLD_MS = 920;
 
 const PACK_SPARKS = [
   { left: '4%', top: '22%', size: 3, delay: 0 },
@@ -372,7 +378,9 @@ export function PackOpening({
     const dealt = Math.min(drawn.length, DEAL_MAX);
     // Leave the finished fan face down on screen long enough to read before
     // the first card is brought forward.
-    const duration = still ? 240 : (dealt - 1) * DEAL_CADENCE + DEAL_FLIGHT * 1000 + 300;
+    const duration = still
+      ? 240
+      : DEAL_FIRST_CARD_MS + (dealt - 1) * DEAL_CADENCE + DEAL_FLIGHT * 1000 + 210;
     timers.current.push(window.setTimeout(() => setPhase('reveal'), duration));
   };
 
@@ -392,14 +400,14 @@ export function PackOpening({
       // Shake the pack only: the whole stage is a heavy scroll container and
       // transforming it cost a frame on slow phones, right at the seal.
       void packShake.start({
-        x: [0, -6, 5, -2, 0],
-        y: [0, 4, -2, 1, 0],
-        rotate: [0, -1.8, 1.2, 0],
-        transition: { duration: 0.3, ease: 'easeOut' },
+        x: [0, -7, 6, -3, 0],
+        y: [0, 5, -3, 1, 0],
+        rotate: [0, -2.2, 1.5, 0],
+        transition: { duration: 0.42, ease: 'easeOut' },
       });
     }
     animate(tearProgress, 1, {
-      duration: still ? 0.05 : 0.3,
+      duration: still ? 0.05 : 0.45,
       ease: [0.3, 0.02, 0.16, 1],
     });
     timers.current.push(
@@ -409,7 +417,7 @@ export function PackOpening({
           playPop();
           start();
         },
-        still ? 70 : 480,
+        still ? 70 : SEAL_HOLD_MS,
       ),
     );
   };
@@ -738,8 +746,8 @@ export function PackOpening({
                       opacity: 0,
                       scale: 0.52,
                       rotate: -1.5,
-                      y: 52,
-                      transition: { duration: 0.26, ease: [0.4, 0, 0.7, 1] },
+                      y: 58,
+                      transition: { duration: 0.28, ease: [0.4, 0, 0.7, 1] },
                     }
               }
               transition={{ type: 'spring', stiffness: 190, damping: 18, mass: 0.95 }}
@@ -908,7 +916,7 @@ export function PackOpening({
                       ? `Il ne reste que ${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} pour ce lot`
                       : 'La prochaine ouverture gratuite arrive bientôt'}
               </p>
-              {canOpen && (
+              {canOpen && !tearing && !sealBroken && (
                 <button
                   type="button"
                   onClick={tearToOpen}
@@ -1496,7 +1504,7 @@ function PackBurst({ accent, still }: { accent: string; still: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-40 h-[58%] overflow-visible" aria-hidden>
       <motion.div
-        className="absolute left-1/2 top-[14%] h-[170px] w-[170px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
+        className="absolute left-1/2 top-[7%] h-[170px] w-[170px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
         initial={{ opacity: 0.85, scale: 0.2 }}
         animate={{ opacity: 0, scale: 2.7 }}
         transition={{ duration: 0.7, ease: 'easeOut' }}
@@ -1504,14 +1512,25 @@ function PackBurst({ accent, still }: { accent: string; still: boolean }) {
       {[0, 1].map((ring) => (
         <motion.span
           key={`burst-ring-${ring}`}
-          className="absolute left-1/2 top-[14%] h-[120px] w-[120px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+          className="absolute left-1/2 top-[7%] h-[120px] w-[120px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
           style={{ borderColor: ring ? '#ffffff' : accent }}
           initial={{ opacity: 0.8, scale: 0.2 }}
           animate={{ opacity: 0, scale: 3.1 }}
           transition={{ duration: 0.85 + ring * 0.25, delay: ring * 0.06, ease: 'easeOut' }}
         />
       ))}
-      <div className="absolute left-1/2 top-[14%]">
+      {/* horizontal shockwave that follows the band off the pack */}
+      <motion.div
+        className="absolute left-1/2 top-[7%] h-[2px] w-[86%] -translate-x-1/2"
+        style={{
+          background: `linear-gradient(90deg, transparent, #ffffff, ${accent}, transparent)`,
+          boxShadow: `0 0 18px ${accent}`,
+        }}
+        initial={{ opacity: 0.9, scaleX: 0.2 }}
+        animate={{ opacity: 0, scaleX: 1.6 }}
+        transition={{ duration: 0.55, ease: 'easeOut' }}
+      />
+      <div className="absolute left-1/2 top-[7%]">
         {shards.map((shard, i) => (
           <motion.span
             key={`burst-shard-${i}`}
@@ -1982,6 +2001,45 @@ function RevealBackdrop({
 }
 
 /**
+ * Light thrown from the wrapper mouth when the first card leaves. The delay is
+ * shared with the first card so the flash and the card read as one gesture.
+ */
+function DealBurst({ accent, delay }: { accent: string; delay: number }) {
+  return (
+    <>
+      <motion.div
+        className="pointer-events-none absolute inset-0 z-[1]"
+        style={{ background: `radial-gradient(circle at 50% 72%, ${accent}44, transparent 58%)` }}
+        initial={{ opacity: 0.85 }}
+        animate={{ opacity: 0 }}
+        transition={{ duration: 0.55, delay, ease: 'easeOut' }}
+      />
+      <motion.div
+        className="pointer-events-none absolute bottom-[17%] left-1/2 h-[180px] w-[180px] -translate-x-1/2 rounded-full"
+        style={{ background: `radial-gradient(circle, ${accent}66, transparent 65%)` }}
+        initial={{ opacity: 0.9, scale: 0.3 }}
+        animate={{ opacity: 0, scale: 1.8 }}
+        transition={{ duration: 0.8, delay: delay + 0.1, ease: 'easeOut' }}
+      />
+      <motion.span
+        className="pointer-events-none absolute bottom-[17%] left-1/2 h-[120px] w-[120px] -translate-x-1/2 rounded-full border-2"
+        style={{ borderColor: accent }}
+        initial={{ opacity: 0.8, scale: 0.2 }}
+        animate={{ opacity: 0, scale: 2.2 }}
+        transition={{ duration: 0.8, delay: delay + 0.1, ease: 'easeOut' }}
+      />
+      <motion.div
+        className="pointer-events-none absolute bottom-[18%] left-1/2 h-[220px] w-[70px] -translate-x-1/2"
+        style={{ background: `linear-gradient(0deg, ${accent}66, transparent)` }}
+        initial={{ opacity: 0, scaleY: 0.2 }}
+        animate={{ opacity: [0, 0.8, 0], scaleY: 1 }}
+        transition={{ duration: 0.9, delay: delay + 0.1, ease: 'easeOut' }}
+      />
+    </>
+  );
+}
+
+/**
  * Dealer stage: the torn pack is flicked open and the cards are dealt out of
  * it in one fast, even rhythm, landing face down in a fan on the table.
  */
@@ -2002,7 +2060,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
       window.setTimeout(() => {
         setLanded(i + 1);
         playDeal(i);
-      }, 90 + i * DEAL_CADENCE),
+      }, DEAL_FIRST_CARD_MS + i * DEAL_CADENCE),
     );
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [dealt, still]);
@@ -2017,7 +2075,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
           y: [0, 4, -1, 0],
           transition: { duration: 0.26, ease: 'easeOut' },
         });
-      }, 90 + i * DEAL_CADENCE + DEAL_FLIGHT * 620),
+      }, DEAL_FIRST_CARD_MS + i * DEAL_CADENCE + DEAL_FLIGHT * 620),
     );
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [dealt, still, packKick]);
@@ -2037,6 +2095,8 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
         className="pointer-events-none absolute bottom-[15%] left-1/2 h-[260px] w-[300px] -translate-x-1/2 rounded-full opacity-55"
         style={{ background: `radial-gradient(circle, ${pack.accent}3d, transparent 70%)` }}
       />
+
+      {!still && <DealBurst accent={pack.accent} delay={DEAL_FIRST_CARD_MS / 1000} />}
 
       {/* the pack waits at the bottom and hands its cards upwards */}
       <div className="absolute bottom-9 left-1/2 w-[150px] -translate-x-1/2">
@@ -2073,7 +2133,7 @@ function DealStage({ pack, cards, still }: { pack: PackConfig; cards: CardDef[];
           const offsetX = (i - center) * step;
           const rotation = (i - center) * 4.2;
           const tilt = i % 2 === 1 ? 9 : -9;
-          const delay = still ? 0 : 0.09 + i * (DEAL_CADENCE / 1000);
+          const delay = still ? 0 : DEAL_FIRST_CARD_MS / 1000 + i * (DEAL_CADENCE / 1000);
           return (
             <div
               key={`dealt-${card.id}-${i}`}

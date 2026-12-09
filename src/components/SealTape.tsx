@@ -22,6 +22,8 @@ export function SealTape({
   still: boolean;
 }) {
   const p = useTransform(progress, (v) => Math.min(1, Math.max(0, v)));
+  const exitDuration = still ? 0.05 : 0.7;
+  const exitDelay = still ? 0 : 0.06;
   // The tear line runs from the left tab to the right edge.
   const tear = useTransform(p, [0, 0.52], [18, 82]);
   const tearLeft = useTransform(tear, (x) => `${x}%`);
@@ -134,11 +136,23 @@ export function SealTape({
         }}
       />
 
+      {/* light trail left by the band as it rips away */}
+      <motion.div
+        className="pointer-events-none absolute inset-y-[18%] left-0 w-[36%] rounded-full"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${accent}aa, transparent)`,
+          filter: 'blur(5px)',
+        }}
+        animate={broken ? { x: '260%', opacity: [0, 0.9, 0] } : { x: 0, opacity: 0 }}
+        transition={{ duration: exitDuration, delay: exitDelay, ease: [0.2, 0, 0.2, 1] }}
+        aria-hidden
+      />
+
       {/* the part of the tape still on the pack */}
       <motion.div
         className="absolute inset-0"
         animate={broken ? { x: '118%', opacity: 0 } : { x: 0, opacity: 1 }}
-        transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+        transition={{ duration: exitDuration, delay: exitDelay, ease: [0.4, 0, 0.2, 1] }}
       >
         <motion.div className="absolute inset-0" style={{ clipPath: tearClip }}>
           <div
@@ -200,7 +214,7 @@ export function SealTape({
       <motion.div
         className="absolute inset-0"
         animate={broken ? { x: '-135%', y: '-95%', rotate: -26, opacity: 0 } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
-        transition={{ duration: 0.55, ease: [0.3, 0, 0.2, 1] }}
+        transition={{ duration: exitDuration + (still ? 0 : 0.05), delay: exitDelay, ease: [0.3, 0, 0.2, 1] }}
       >
         <motion.div
           className="absolute inset-0"

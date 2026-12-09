@@ -14,9 +14,26 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.19.1';
+export const APP_VERSION = '2.19.2';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.19.2',
+    date: '2026-12-09',
+    title: 'Ouverture du booster plus fluide',
+    summary:
+      'La bande du sceau termine sa course, puis les cartes arrivent plus lentement avec un éclat de lumière.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'La bande du sceau part complètement avant l’arrivée des cartes, avec une traînée lumineuse et une onde de choc.',
+          'Les cartes sont distribuées plus lentement, avec un éclat de lumière au moment où la première carte sort.',
+          'Le passage du booster aux cartes n’a plus de coupure et le bouton d’ouverture s’efface pendant la sortie de la bande.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.19.1',
     date: '2026-12-09',
