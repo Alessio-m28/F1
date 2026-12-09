@@ -14,9 +14,26 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.19.0';
+export const APP_VERSION = '2.19.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.19.1',
+    date: '2026-12-09',
+    title: 'Portraits de directeurs recadrés',
+    summary:
+      'Les portraits de Directeurs gardent le visage entier sur téléphone, et les cartes manquantes du Panthéon restent lisibles.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Les portraits de Directeurs ne coupent plus le haut du crâne.',
+          'Les petites cartes de Directeurs affichent Titres et Nationalité, sans texte coupé, et la valeur reste sur une ligne.',
+          'Les cartes manquantes de la section Les patrons ne sont plus assombries : le ruban « MANQUANTE » suffit à les identifier.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.19.0',
     date: '2026-12-09',

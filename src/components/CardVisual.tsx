@@ -76,7 +76,16 @@ const SHORT_META: Record<string, string> = {
   série: 'SÉR.',
   serie: 'SÉR.',
   surnom: 'SUR.',
+  nationalité: 'NAT.',
   'meme collection': 'MEME',
+};
+
+const NATIONALITY_CODE: Record<string, string> = {
+  'Royaume-Uni': 'GB',
+  Italie: 'IT',
+  France: 'FR',
+  Autriche: 'AT',
+  Irlande: 'IE',
 };
 
 function compactMetaLabel(label: string, size: CardSize): string {
@@ -171,7 +180,16 @@ function CardVisualBase({
     }));
   }, [card.id, card.rarity, particlesOff, size]);
 
-  const metaEntries = Object.entries(card.meta).slice(0, size === 'lg' ? 4 : 2);
+  const metaEntries = Object.entries(card.meta)
+    .filter(
+      ([label]) =>
+        !(
+          card.category === 'principal' &&
+          size !== 'lg' &&
+          (label === 'Saisons' || label === 'Écurie')
+        ),
+    )
+    .slice(0, size === 'lg' ? 4 : 2);
   const shownPrice = prefs.showValues ? price : undefined;
 
   return (
@@ -231,8 +249,8 @@ function CardVisualBase({
       <div className="card-metal pointer-events-none absolute inset-0 rounded-[10px]" aria-hidden />
       <div className="card-inner absolute inset-[3px] overflow-hidden rounded-[8px]">
         <motion.div
-          className="card-artwork absolute inset-[-2.5%]"
-          style={cameraOff ? undefined : { x: artX, y: artY, scale: 1.07 }}
+          className={cx('card-artwork absolute', card.category === 'principal' ? 'inset-0' : 'inset-[-2.5%]')}
+          style={cameraOff ? undefined : { x: artX, y: artY, scale: card.category === 'principal' ? 1.03 : 1.07 }}
         >
           <CardArt card={card} eager={eager} />
         </motion.div>
@@ -349,7 +367,11 @@ function CardVisualBase({
               {metaEntries.map(([label, value]) => (
                 <div key={label}>
                   <span>{compactMetaLabel(label, size)}</span>
-                  <span className="num">{value}</span>
+                  <span className="num">
+                    {label === 'Nationalité' && size !== 'lg'
+                      ? (NATIONALITY_CODE[value] ?? value)
+                      : value}
+                  </span>
                 </div>
               ))}
             </div>

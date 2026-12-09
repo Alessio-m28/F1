@@ -45,7 +45,10 @@ export function CardArt({ card, eager = false }: { card: CardDef; eager?: boolea
           draggable={false}
           onError={() => setFailedSrc(candidate?.src ?? null)}
           className={`h-full w-full ${contain ? 'object-contain p-1.5' : 'object-cover'}`}
-          style={{ objectPosition: photo.position ?? 'center' }}
+          style={{
+            objectPosition:
+              card.category === 'principal' ? 'center top' : (photo.position ?? 'center'),
+          }}
         />
       </div>
     );

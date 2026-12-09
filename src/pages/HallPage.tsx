@@ -251,7 +251,7 @@ export default function HallPage() {
                             favorite={entry?.favorite}
                             quantity={entry?.count}
                             ribbon={!entry ? 'MANQUANTE' : undefined}
-                            dimmed={!entry}
+                            dimmed={!entry && section.key !== 'principal'}
                           />
                         </Link>
                       </motion.div>
