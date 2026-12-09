@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.10.1';
+export const APP_VERSION = '2.11.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.11.0',
+    date: '2026-12-09',
+    title: 'L’IA du paddock sans clé',
+    summary:
+      'Les bots passent par Puter : une connexion, pas de clé à copier.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Bouton « Se connecter avec Puter » dans le paddock : créez un compte gratuit ou connectez-vous.',
+          'Chaque joueur utilise son propre compte Puter. L’application ne stocke aucune clé.',
+          'Le script Puter ne se charge que quand vous activez l’IA.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Sans connexion, avec une session expirée ou sans crédit, les bots gardent leurs réponses locales.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.10.1',
     date: '2026-12-09',

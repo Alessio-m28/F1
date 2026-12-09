@@ -1,43 +1,98 @@
 import type { BotStyle } from './paddock';
 
 /**
- * Optional Gemini mode for the paddock bots. The player pastes a free Google
- * AI Studio key; it stays in this browser and goes only to Google. Without a
- * key (or on any error) the room uses the local reply writer.
+ * Real AI for the paddock bots, with no key to copy.
+ *
+ * Puter.js uses a user-pays model: the player signs in once with a Puter
+ * account, then the bots call the model from the browser. The script loads
+ * only when the player enables the mode. Without it, the room keeps the local
+ * reply writer.
  */
-const KEY_STORAGE = 'f1l:paddock-ai-key';
-const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash'];
-const REQUEST_TIMEOUT_MS = 7_000;
+const ENABLED_STORAGE = 'f1l:paddock-ai';
 const MIN_GAP_MS = 2_500;
+const SCRIPT_URL = 'https://js.puter.com/v2/';
 
-let inFlight = false;
-let lastRequestAt = 0;
-
-export function getPaddockAIKey(): string {
-  try {
-    return (localStorage.getItem(KEY_STORAGE) ?? '').trim();
-  } catch {
-    return '';
+interface PuterResponse {
+  message?: { content?: unknown };
+}
+interface PuterGlobal {
+  ai: { chat: (prompt: string) => Promise<PuterResponse | string> };
+  auth: {
+    isSignedIn: () => Promise<boolean>;
+    signIn: () => Promise<unknown>;
+  };
+}
+declare global {
+  interface Window {
+    puter?: PuterGlobal;
   }
 }
 
 export function hasPaddockAI(): boolean {
-  return getPaddockAIKey().length >= 20;
+  return isPaddockAIEnabled();
 }
 
-export function setPaddockAIKey(key: string): void {
+export function isPaddockAIEnabled(): boolean {
   try {
-    localStorage.setItem(KEY_STORAGE, key.trim());
+    return localStorage.getItem(ENABLED_STORAGE) === '1';
   } catch {
-    // A private window can refuse storage: the key then lasts for this tab only.
+    return false;
   }
 }
 
-export function clearPaddockAIKey(): void {
+function setEnabled(enabled: boolean): void {
   try {
-    localStorage.removeItem(KEY_STORAGE);
+    if (enabled) localStorage.setItem(ENABLED_STORAGE, '1');
+    else localStorage.removeItem(ENABLED_STORAGE);
   } catch {
-    // Nothing to clear.
+    // Private windows can refuse storage: the mode then lasts for this tab.
+  }
+}
+
+let scriptPromise: Promise<PuterGlobal | null> | null = null;
+let inFlight = false;
+let lastRequestAt = 0;
+
+function loadPuter(): Promise<PuterGlobal | null> {
+  if (window.puter) return Promise.resolve(window.puter);
+  if (scriptPromise) return scriptPromise;
+  scriptPromise = new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = SCRIPT_URL;
+    script.async = true;
+    script.onload = () => resolve(window.puter ?? null);
+    script.onerror = () => resolve(null);
+    document.head.appendChild(script);
+  });
+  return scriptPromise;
+}
+
+/** Must be called from a click: Puter opens its sign-in window here. */
+export async function connectPaddockAI(): Promise<boolean> {
+  const puter = await loadPuter();
+  if (!puter) return false;
+  try {
+    if (!(await puter.auth.isSignedIn())) await puter.auth.signIn();
+    if (!(await puter.auth.isSignedIn())) return false;
+    setEnabled(true);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function disconnectPaddockAI(): void {
+  setEnabled(false);
+}
+
+export async function testPaddockAI(): Promise<boolean> {
+  const puter = await loadPuter();
+  if (!puter) return false;
+  try {
+    if (!(await puter.auth.isSignedIn())) return false;
+    return extractText(await puter.ai.chat('Réponds exactement : OK')).length > 0;
+  } catch {
+    return false;
   }
 }
 
@@ -90,6 +145,17 @@ ${transcript}
 Réponds maintenant à ${request.playerName}, en une ou deux phrases.`;
 }
 
+function extractText(result: PuterResponse | string | null | undefined): string {
+  if (!result) return '';
+  if (typeof result === 'string') return result;
+  const content = result.message?.content;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content.map((part: { text?: string }) => part?.text ?? '').join(' ');
+  }
+  return '';
+}
+
 function cleanReply(raw: string): string | null {
   let text = raw
     .replace(/\s+/g, ' ')
@@ -106,60 +172,20 @@ function cleanReply(raw: string): string | null {
   return text;
 }
 
-async function callGemini(key: string, prompt: string, maxTokens: number): Promise<string | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    for (const model of MODELS) {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 1,
-              topP: 0.95,
-              maxOutputTokens: maxTokens,
-            },
-          }),
-        },
-      );
-      if (response.status === 404) continue;
-      if (!response.ok) return null;
-      const data = await response.json();
-      const parts = data?.candidates?.[0]?.content?.parts;
-      if (!Array.isArray(parts)) return null;
-      return parts.map((part: { text?: string }) => part.text ?? '').join(' ');
-    }
-    return null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/** Returns true only when Google accepts the key and the model answers. */
-export async function testPaddockAIKey(key: string): Promise<boolean> {
-  const clean = key.trim();
-  if (clean.length < 20) return false;
-  const answer = await callGemini(clean, 'Réponds exactement : OK', 8);
-  return answer !== null;
-}
-
 export async function askPaddockAI(request: PaddockAIRequest): Promise<string | null> {
-  const key = getPaddockAIKey();
-  if (!key) return null;
+  if (!isPaddockAIEnabled()) return null;
   const now = Date.now();
   if (inFlight || now - lastRequestAt < MIN_GAP_MS) return null;
   inFlight = true;
   lastRequestAt = now;
   try {
-    const answer = await callGemini(key, buildPrompt(request), 120);
+    const puter = await loadPuter();
+    if (!puter) return null;
+    if (!(await puter.auth.isSignedIn())) return null;
+    const answer = extractText(await puter.ai.chat(buildPrompt(request)));
     return answer ? cleanReply(answer) : null;
+  } catch {
+    return null;
   } finally {
     inFlight = false;
   }
