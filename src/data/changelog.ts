@@ -14,9 +14,25 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.11.0';
+export const APP_VERSION = '2.11.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.11.1',
+    date: '2026-12-09',
+    title: 'Plus de secousse sur les grosses cartes',
+    summary:
+      'La secousse de l’écran est retirée pour les cartes Légendaire et plus.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'L’écran ne tremble plus après le retournement d’une Légendaire, Mythique ou Iconique.',
+          'Le reste du retournement ne change pas : lumière, son, particules et carte restent identiques.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.11.0',
     date: '2026-12-09',

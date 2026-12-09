@@ -309,7 +309,6 @@ export function PackOpening({
   const lastTickRef = useRef(0);
   const tearDragRef = useRef<{ startX: number; width: number; moved: boolean } | null>(null);
   const tearTriggeredRef = useRef(false);
-  const screenShake = useAnimationControls();
   const packShake = useAnimationControls();
   const reduce = useReducedMotion();
   const { prefs } = usePrefs();
@@ -680,20 +679,6 @@ export function PackOpening({
     const big = isBigPull(card);
     timers.current.push(window.setTimeout(() => playReveal(order), big ? 420 : 120));
     timers.current.push(window.setTimeout(() => playRaritySignature(order), big ? 520 : 400));
-    if (order >= 5 && !still) {
-      const mag = 0.6;
-      timers.current.push(
-        window.setTimeout(() => {
-          // Wait for the card to land: shaking the stage while the 3D face is
-          // still turning made the face flicker to black on some phones.
-          void screenShake.start({
-            x: [0, -10 * mag, 9 * mag, -7 * mag, 4 * mag, -2 * mag, 0],
-            y: [0, 5 * mag, -4 * mag, 3 * mag, -2 * mag, 1 * mag, 0],
-            transition: { duration: 0.52, ease: [0.36, 0.07, 0.19, 0.97] },
-          });
-        }, order >= 4 ? 460 : 240),
-      );
-    }
   };
 
   /**
@@ -895,7 +880,6 @@ export function PackOpening({
 
       <motion.div
         className="relative z-10 flex h-full flex-col items-center justify-start overflow-y-auto overflow-x-hidden px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-20 sm:justify-center sm:px-4 sm:py-16"
-        animate={screenShake}
         initial={false}
       >
         {/* One phase at a time: leaving the previous one mounted in flow pushed
