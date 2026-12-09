@@ -235,13 +235,13 @@ function CardVisualBase({
         </motion.div>
 
         {/* carbon fibre grain, artwork shading and speed texture */}
-        <div className="card-aura pointer-events-none absolute inset-0 opacity-40 mix-blend-screen" aria-hidden />
         <div className="card-carbon pointer-events-none absolute inset-0 opacity-[0.17]" aria-hidden />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,5,9,0.35)_0%,transparent_28%,transparent_52%,rgba(3,5,9,0.9)_100%)]" />
         {prismatic && <div className="card-speedlines pointer-events-none absolute inset-0 opacity-[0.08]" aria-hidden />}
 
         {/* rarity tint: 90% transparent colour filter over the artwork */}
         {tinted && <div className="card-tint pointer-events-none absolute inset-0" aria-hidden />}
+        {tinted && <div className="card-rank pointer-events-none absolute inset-0" aria-hidden />}
         {card.rarity === 'uncommon' && <div className="card-satin pointer-events-none absolute inset-0" aria-hidden />}
         {activeRing && <div className="card-energy-ring pointer-events-none absolute inset-0" aria-hidden />}
 

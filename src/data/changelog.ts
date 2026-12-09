@@ -14,9 +14,28 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.3.0';
+export const APP_VERSION = '2.4.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.4.0',
+    date: '2026-12-09',
+    title: 'Décorations de rareté',
+    summary:
+      'Le rond lumineux qui voilait le centre des cartes disparaît. Les raretés Légendaire, Mythique et Iconique gagnent des décorations à leur couleur, et l’illustration reste nette.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: ['Le halo rond au centre des cartes est retiré : pilotes et monoplaces restent lisibles.'],
+      },
+      {
+        kind: 'new',
+        items: [
+          'Décorations de rareté : liseré supérieur, rail latéral, lumière de bord et traînées de vitesse dans la couleur de la rareté, uniquement sur les cartes Légendaire, Mythique et Iconique.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.3.0',
     date: '2026-12-09',
