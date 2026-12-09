@@ -155,7 +155,7 @@ function PackArtBase({
       className="pack-ink group/pack relative isolate flex aspect-[1/1.618] w-full flex-col overflow-hidden"
       style={{
         containerType: 'inline-size',
-        borderRadius: '2.4cqw',
+        borderRadius: 0,
         border: `1px solid ${palette.edge}`,
         background: palette.foil,
         ['--pack-accent' as string]: accent,

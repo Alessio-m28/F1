@@ -73,6 +73,8 @@ const clone = (state: GameState): GameState => ({
   stats: { ...state.stats },
   achievements: [...state.achievements],
   notifications: [...state.notifications],
+  watchedCards: [...state.watchedCards],
+  watchedListings: [...state.watchedListings],
   openedPacks: [...state.openedPacks],
   packs: { ...state.packs },
 });
@@ -115,6 +117,8 @@ export function createInitialState(now = Date.now()): GameState {
     stats: emptyStats(),
     achievements: [],
     notifications: [],
+    watchedCards: [],
+    watchedListings: [],
     lastVersion: APP_VERSION,
     packsFullNotified: false,
     lastMarketTick: 0,
@@ -250,7 +254,7 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
       Boolean(
         entry &&
           typeof entry.id === 'string' &&
-          (entry.kind === 'update' || entry.kind === 'packs-full') &&
+          (entry.kind === 'update' || entry.kind === 'packs-full' || entry.kind === 'market-watch') &&
           typeof entry.title === 'string' &&
           typeof entry.body === 'string',
       ),
@@ -264,12 +268,29 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
       at: Number.isFinite(entry.at) ? entry.at : now,
       read: entry.read === true,
       ...(typeof entry.version === 'string' ? { version: entry.version } : {}),
+      ...(entry.kind === 'market-watch' && typeof entry.cardId === 'string' && CARD_BY_ID.has(entry.cardId)
+        ? { cardId: entry.cardId }
+        : {}),
     }));
   // Absent on old saves: the next withNotifications() call backfills the update
   // notice once, then stamps the current version.
   state.lastVersion = typeof input.lastVersion === 'string' ? input.lastVersion : undefined;
   state.packsFullNotified = input.packsFullNotified === true;
   state.openedPacks = Array.isArray(input.openedPacks) ? input.openedPacks.slice(0, 40) : [];
+  state.watchedCards = Array.from(
+    new Set(
+      (Array.isArray(input.watchedCards) ? input.watchedCards : []).filter(
+        (id): id is string => typeof id === 'string' && CARD_BY_ID.has(id),
+      ),
+    ),
+  ).slice(0, 200);
+  state.watchedListings = Array.from(
+    new Set(
+      (Array.isArray(input.watchedListings) ? input.watchedListings : []).filter(
+        (id): id is string => typeof id === 'string',
+      ),
+    ),
+  ).slice(-300);
   state.lastMarketTick = Number.isFinite(input.lastMarketTick) ? Number(input.lastMarketTick) : 0;
   return state;
 }
@@ -400,6 +421,26 @@ class GameStore {
     );
     this.commit(next);
     return { ok: true, data: { count: pending.length, credits } };
+  }
+
+  /* --------------------------------------------------------- notifications */
+
+  /* ------------------------------------------------------- market watch */
+
+  watchCard(cardId: string): void {
+    const state = this.snapshot.state;
+    if (!CARD_BY_ID.has(cardId) || state.watchedCards.includes(cardId)) return;
+    const next = clone(state);
+    next.watchedCards = [...next.watchedCards, cardId];
+    this.commit(next);
+  }
+
+  unwatchCard(cardId: string): void {
+    const state = this.snapshot.state;
+    if (!state.watchedCards.includes(cardId)) return;
+    const next = clone(state);
+    next.watchedCards = next.watchedCards.filter((id) => id !== cardId);
+    this.commit(next);
   }
 
   /* --------------------------------------------------------- notifications */

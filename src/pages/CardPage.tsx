@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
+  BellRing,
   Coins,
   Crosshair,
   Info,
@@ -86,6 +87,7 @@ export default function CardPage() {
   const buyListing = buyId ? state.listings.find((l) => l.id === buyId) : undefined;
 
   const favorite = owned.some((o) => o.favorite);
+  const watched = state.watchedCards.includes(card.id);
   const closeMoment = useCallback(() => setMoment(null), []);
   const celebratePurchase = (price: number, seller: string) => {
     setMoment({
@@ -103,6 +105,20 @@ export default function CardPage() {
     if (!target) return;
     gameStore.toggleFavorite(target.uid);
     push({ tone: 'info', title: target.favorite ? 'Retirée des favoris' : 'Ajoutée aux favoris' });
+  };
+
+  const toggleWatch = () => {
+    if (watched) {
+      gameStore.unwatchCard(card.id);
+      push({ tone: 'info', title: 'Surveillance arrêtée', description: card.name });
+      return;
+    }
+    gameStore.watchCard(card.id);
+    push({
+      tone: 'info',
+      title: 'Carte surveillée',
+      description: 'Une notification arrivera dès qu’une annonce sera au marché, avec son prix.',
+    });
   };
 
   const buy = () => {
@@ -164,6 +180,15 @@ export default function CardPage() {
                 {favorite ? 'Favori' : 'Favori'}
               </Button>
             </div>
+            <Button variant="secondary" size="sm" full className="mt-2" onClick={toggleWatch}>
+              <BellRing className={cx('h-3.5 w-3.5', watched && 'text-[#ffcc4d]')} />
+              {watched ? 'Surveillance active' : 'Surveiller au marché'}
+            </Button>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-[#5f6774]">
+              {watched
+                ? 'Un message avec son prix arrive à chaque nouvelle annonce.'
+                : 'Recevez une notification avec son prix dès qu’elle est en vente.'}
+            </p>
             <div className="mt-2 flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2">
               <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-[#6f7887]">Exemplaires possédés</span>
               <span className="num text-[13px] text-white">{owned.length}</span>

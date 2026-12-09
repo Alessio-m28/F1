@@ -138,7 +138,7 @@ export interface AchievementUnlock {
   claimedAt?: number;
 }
 
-export type AppNotificationKind = 'update' | 'packs-full';
+export type AppNotificationKind = 'update' | 'packs-full' | 'market-watch';
 
 /** In-app message kept in the save, shown from the header bell. */
 export interface AppNotification {
@@ -150,6 +150,8 @@ export interface AppNotification {
   read: boolean;
   /** App version for `update` notifications. */
   version?: string;
+  /** Card id for `market-watch` notifications. */
+  cardId?: string;
 }
 
 export interface PlayerStats {
@@ -195,6 +197,10 @@ export interface GameState {
   stats: PlayerStats;
   achievements: AchievementUnlock[];
   notifications: AppNotification[];
+  /** Cards the player follows: each new market offer sends an alert. */
+  watchedCards: string[];
+  /** Listing ids already announced, so a watch never repeats the same offer. */
+  watchedListings: string[];
   /** Last app version this save has seen, used for the update notification. */
   lastVersion?: string;
   /** True once the 20/20 reserve notification has been sent for this fill. */
@@ -242,6 +248,8 @@ export interface GameStoreApi {
   claimAllAchievements(): { ok: boolean; error?: string; data?: { count: number; credits: number } };
   markNotificationRead(id: string): void;
   markAllNotificationsRead(): void;
+  watchCard(cardId: string): void;
+  unwatchCard(cardId: string): void;
   tick(): void;
   exportBackup(): string;
   importBackup(json: string): { ok: boolean; error?: string };

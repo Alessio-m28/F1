@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Package, Smartphone, Sparkles } from 'lucide-react';
+import { Bell, CheckCheck, Package, Smartphone, Sparkles, Tag } from 'lucide-react';
 import { useGame } from '../hooks/useGame';
 import { gameStore } from '../services/game';
 import { unreadNotifications } from '../services/notifications';
@@ -18,6 +18,7 @@ import { cx } from './ui';
 const KIND_ICON = {
   update: Sparkles,
   'packs-full': Package,
+  'market-watch': Tag,
 } as const;
 
 /**
@@ -49,7 +50,12 @@ export function NotificationCenter() {
         title: entry.title,
         body: entry.body,
         tag: entry.id,
-        url: entry.kind === 'update' ? 'changelog' : 'packs',
+        url:
+          entry.kind === 'update'
+            ? 'changelog'
+            : entry.kind === 'market-watch' && entry.cardId
+              ? `card/${entry.cardId}`
+              : 'packs',
       });
     }
   }, [state.notifications]);
@@ -61,7 +67,7 @@ export function NotificationCenter() {
       // A first message proves the setup works right away.
       void showDeviceNotification({
         title: 'Notifications activées',
-        body: 'F1 LEGENDS vous prévient ici pour les mises à jour et la réserve pleine.',
+        body: 'F1 LEGENDS vous prévient ici pour les mises à jour, la réserve pleine et les cartes surveillées.',
         tag: 'device-ready',
       });
     }
@@ -88,7 +94,15 @@ export function NotificationCenter() {
   const openNotification = (notification: AppNotification) => {
     if (!notification.read) gameStore.markNotificationRead(notification.id);
     setOpen(false);
-    navigate(notification.kind === 'update' ? '/changelog' : '/packs');
+    if (notification.kind === 'update') {
+      navigate('/changelog');
+      return;
+    }
+    if (notification.kind === 'market-watch' && notification.cardId) {
+      navigate(`/card/${notification.cardId}`);
+      return;
+    }
+    navigate('/packs');
   };
 
   return (
@@ -145,7 +159,7 @@ export function NotificationCenter() {
                 <Bell className="mx-auto h-5 w-5 text-[#3f4653]" />
                 <p className="mt-2 text-[12px] text-[#8b93a1]">Aucune notification pour le moment.</p>
                 <p className="mt-1 text-[10.5px] text-[#5f6774]">
-                  Les mises à jour et la réserve de boosters apparaîtront ici.
+                  Les mises à jour, la réserve de boosters et les alertes du marché apparaîtront ici.
                 </p>
               </div>
             ) : (

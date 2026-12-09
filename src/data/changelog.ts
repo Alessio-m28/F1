@@ -14,9 +14,29 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.2.0';
+export const APP_VERSION = '2.3.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.3.0',
+    date: '2026-12-09',
+    title: 'Alertes du marché',
+    summary:
+      'Surveillez une carte : dès qu’une annonce apparaît au marché, la cloche et le téléphone donnent son prix. Les boosters passent aussi au format carré.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Surveillance d’une carte depuis sa fiche : chaque nouvelle annonce au marché crée une notification avec son prix et le nom du vendeur.',
+          'Un appui sur la notification ouvre directement la fiche de la carte.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: ['Les boosters sont maintenant carrés : leurs coins arrondis ont été retirés, le reste du visuel ne change pas.'],
+      },
+    ],
+  },
   {
     version: '2.2.0',
     date: '2026-12-09',
