@@ -799,6 +799,11 @@
      scrolling; the static gradients keep enough depth on their own. */
   mix-blend-mode: normal;
 }
+/* The flash has no static state: with its animation stopped it kept the full
+   white radial gradient and washed out Legendary/Iconic thumbnails. */
+.card-static .card-flash {
+  display: none;
+}
 
 /* floating dust: only while the card is actively inspected on pointer devices */
 .card-sparks {

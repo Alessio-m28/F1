@@ -14,9 +14,24 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.14.1';
+export const APP_VERSION = '2.14.2';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.14.2',
+    date: '2026-12-09',
+    title: 'Cartes à nouveau lisibles',
+    summary:
+      'Le voile blanc qui recouvrait les cartes rares dans les grilles est retiré.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'Les cartes Légendaire, Mythique et Iconique ne sont plus recouvertes d’un voile blanc dans la collection, le Panthéon et les autres grilles.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.14.1',
     date: '2026-12-09',
