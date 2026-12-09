@@ -48,7 +48,7 @@ function paletteFor(pack: PackConfig): FoilPalette {
         'repeating-linear-gradient(112deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 5px), repeating-linear-gradient(22deg, rgba(80,52,4,0.10) 0 1px, transparent 1px 7px)',
       edge: 'rgba(255,237,170,0.55)',
       crimp:
-        'repeating-linear-gradient(90deg, rgba(255,249,214,0.85) 0 1px, rgba(90,60,6,0.55) 1px 3px, rgba(255,240,180,0.30) 3px 5px), linear-gradient(180deg, #ffeeb0 0%, #d9b04a 45%, #8e6716 100%)',
+        'repeating-linear-gradient(90deg, rgba(255,249,214,0.10) 0 1px, transparent 1px 9px), linear-gradient(180deg, #fff1bd 0%, #e3c064 28%, #a97f24 60%, #65480c 100%)',
       checker: 'repeating-conic-gradient(rgba(28,19,3,0.72) 0% 25%, rgba(92,64,10,0.34) 0% 50%)',
       checkOpacity: 0.9,
       slash:
@@ -71,7 +71,7 @@ function paletteFor(pack: PackConfig): FoilPalette {
       'repeating-linear-gradient(112deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 5px), repeating-linear-gradient(22deg, rgba(0,0,0,0.28) 0 1px, transparent 1px 7px)',
     edge: 'rgba(255,255,255,0.16)',
     crimp:
-      'repeating-linear-gradient(90deg, rgba(233,238,246,0.75) 0 1px, rgba(22,24,29,0.9) 1px 3px, rgba(190,198,210,0.28) 3px 5px), linear-gradient(180deg, #d5dae2 0%, #737a86 45%, #23262c 100%)',
+      'repeating-linear-gradient(90deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 9px), linear-gradient(180deg, #e6ebf2 0%, #aeb8c4 26%, #5d6672 58%, #2a2f36 100%)',
     checker: 'repeating-conic-gradient(rgba(255,255,255,0.26) 0% 25%, rgba(8,9,11,0.55) 0% 50%)',
     checkOpacity: 0.8,
     slash:

@@ -14,9 +14,26 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.19.2';
+export const APP_VERSION = '2.19.3';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.19.3',
+    date: '2026-12-09',
+    title: 'Sceau du booster adouci',
+    summary:
+      'Le bord métallique et la bande du sceau font moins penser à une fermeture éclair.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Le bord cranté du booster devient un foil lisse avec de fines rainures.',
+          'La bande du sceau perd ses dents rouges et ses stries ; elle garde une simple ligne rouge.',
+          'L’onglet rouge est simplifié.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.19.2',
     date: '2026-12-09',

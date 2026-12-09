@@ -41,11 +41,11 @@ export function SealTape({
   const edgeOpacity = useTransform(p, [0, 0.08, 0.52], [0, 0.65, 1]);
 
   const metal = gold
-    ? 'linear-gradient(180deg, #fff8dd 0%, #e0b34e 9%, #9a6a1a 30%, #4a3008 50%, #9a6a1a 66%, #e8c56a 90%, #5f420f 100%)'
-    : 'linear-gradient(180deg, #f4f8fd 0%, #b9c6d6 8%, #667282 30%, #2f3742 50%, #667282 66%, #c3cedb 90%, #4a525e 100%)';
+    ? 'linear-gradient(180deg, #f2dfa1 0%, #cda94f 12%, #8a661c 40%, #4a3408 55%, #8a661c 78%, #cda94f 100%)'
+    : 'linear-gradient(180deg, #dfe6ef 0%, #a8b4c2 12%, #5b6673 40%, #262c35 55%, #5b6673 78%, #a8b4c2 100%)';
   const brushed = gold
-    ? 'repeating-linear-gradient(90deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 3px)'
-    : 'repeating-linear-gradient(90deg, rgba(255,255,255,0.32) 0 1px, transparent 1px 3px)';
+    ? 'repeating-linear-gradient(115deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 6px)'
+    : 'repeating-linear-gradient(115deg, rgba(255,255,255,0.12) 0 1px, transparent 1px 6px)';
 
   return (
     <div
@@ -65,9 +65,9 @@ export function SealTape({
           style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.95), transparent)' }}
         />
         <div
-          className="absolute inset-0 opacity-30"
+          className="absolute inset-0 opacity-20"
           style={{
-            backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.12) 0 1px, transparent 1px 5px)',
+            backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 7px)',
           }}
         />
         {/* inner foil walls */}
@@ -163,11 +163,8 @@ export function SealTape({
                 'inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -1px 0 rgba(0,0,0,0.65), 0 5px 12px rgba(0,0,0,0.55)',
             }}
           />
-          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: brushed }} />
-          <div
-            className="absolute inset-x-0 bottom-[16%] h-px"
-            style={{ background: 'repeating-linear-gradient(90deg, rgba(225,6,0,0.85) 0 3px, transparent 3px 6px)' }}
-          />
+          <div className="absolute inset-0 opacity-20" style={{ backgroundImage: brushed }} />
+          <div className="absolute inset-x-0 bottom-[16%] h-px bg-[#e10600]/60" />
           <div className="absolute inset-x-0 top-0 h-px bg-white/90" />
           <div className="absolute inset-x-0 top-[10%] h-px bg-white/45" />
           <div className="absolute inset-x-0 bottom-0 h-px bg-black/80" />
@@ -235,11 +232,8 @@ export function SealTape({
                 'inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -1px 0 rgba(0,0,0,0.65), 0 8px 18px rgba(0,0,0,0.6)',
             }}
           />
-          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: brushed }} />
-          <div
-            className="absolute inset-x-0 bottom-[16%] h-px"
-            style={{ background: 'repeating-linear-gradient(90deg, rgba(225,6,0,0.85) 0 3px, transparent 3px 6px)' }}
-          />
+          <div className="absolute inset-0 opacity-20" style={{ backgroundImage: brushed }} />
+          <div className="absolute inset-x-0 bottom-[16%] h-px bg-[#e10600]/60" />
           <div className="absolute inset-x-0 top-0 h-px bg-white/90" />
           <div className="absolute inset-x-0 top-[10%] h-px bg-white/45" />
           <div className="absolute inset-x-0 bottom-0 h-px bg-black/80" />
@@ -272,29 +266,15 @@ export function SealTape({
 
           {/* red pull tab */}
           <div
-            className="absolute inset-y-[6%] left-[1.2%] w-[16%] rounded-[3px]"
+            className="absolute inset-y-[16%] left-[1.4%] w-[16.6%] rounded-[2px]"
             style={{
               background: 'linear-gradient(180deg, #ff4a3d 0%, #d4080e 46%, #8c0307 100%)',
               boxShadow:
                 'inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(0,0,0,0.55), 0 2px 5px rgba(0,0,0,0.45)',
             }}
           >
-            <div className="absolute inset-x-[16%] top-[12%] h-px bg-white/50" />
-            <div className="absolute inset-x-[16%] bottom-[12%] h-px bg-black/45" />
-            {[0, 1, 2].map((i) => (
-              <span
-                key={`grip-${i}`}
-                className="absolute left-[22%] h-[2px] w-[26%] rounded-full bg-white/75"
-                style={{ top: `${34 + i * 14}%` }}
-              />
-            ))}
-            <svg
-              viewBox="0 0 10 10"
-              className="absolute right-[12%] top-1/2 h-[9px] w-[9px] -translate-y-1/2"
-              aria-hidden
-            >
-              <path d="M2 1L7 5L2 9" fill="none" stroke="#fff7f2" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
+            <div className="absolute inset-x-[18%] top-[18%] h-px bg-white/35" />
+            <div className="absolute inset-x-[18%] bottom-[18%] h-px bg-black/30" />
           </div>
 
           {/* bright fold at the tear line */}
