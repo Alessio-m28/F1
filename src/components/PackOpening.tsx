@@ -223,6 +223,9 @@ export function PackOpening({
   const [index, setIndex] = useState(0);
   const [statsOpen, setStatsOpen] = useState(false);
   const [flipped, setFlipped] = useState(false);
+  // Only one face is visible at a time. This stops the two printed sides from
+  // fighting for the same pixels at the middle of the turn.
+  const [faceUp, setFaceUp] = useState(false);
   // The card face appears first; its glow, particles and shine mount one beat
   // later so the flip itself never shares a frame with a layer explosion.
   const [revealFx, setRevealFx] = useState(false);
@@ -230,6 +233,7 @@ export function PackOpening({
   useEffect(() => {
     if (!flipped) {
       setRevealFx(false);
+      setFaceUp(false);
       return undefined;
     }
     const timer = window.setTimeout(() => setRevealFx(true), 220);
@@ -1577,6 +1581,12 @@ export function PackOpening({
                               : 'Retourner la carte'
                           }
                           onClick={() => (flipped ? advance() : revealCard())}
+                          onUpdate={(latest) => {
+                            if (!flipped) return;
+                            const rotation = typeof latest.rotateY === 'number' ? latest.rotateY : 0;
+                            const next = rotation >= 90;
+                            setFaceUp((current) => (current === next ? current : next));
+                          }}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
@@ -1626,10 +1636,11 @@ export function PackOpening({
                               {
                                 backfaceVisibility: 'hidden',
                                 WebkitBackfaceVisibility: 'hidden',
-                                willChange: 'transform',
+                                willChange: 'transform, opacity',
+                                opacity: faceUp ? 0 : 1,
                               } as React.CSSProperties
                             }
-                            aria-hidden={flipped}
+                            aria-hidden={faceUp}
                           >
                             <CardBack accent={pack.accent} />
                             <span className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-white/10" />
@@ -1643,10 +1654,11 @@ export function PackOpening({
                                 // Lift the face 0.2px off the back plane: two
                                 // coplanar faces z-fight and flash black.
                                 transform: 'rotateY(180deg) translateZ(0.2px)',
-                                willChange: 'transform',
+                                willChange: 'transform, opacity',
+                                opacity: faceUp ? 1 : 0,
                               } as React.CSSProperties
                             }
-                            aria-hidden={!flipped}
+                            aria-hidden={!faceUp}
                           >
                             <CardVisual card={active} size="md" price={priceOf(active, ctx)} interactive={false} />
                             {/* Both light layers stay mounted and invisible: mounting

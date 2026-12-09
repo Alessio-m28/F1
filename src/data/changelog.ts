@@ -14,9 +14,25 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.9.0';
+export const APP_VERSION = '2.9.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.9.1',
+    date: '2026-12-09',
+    title: 'Le retournement sans clignotement',
+    summary:
+      'Une seule face de la carte est visible pendant chaque moitié du retournement.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'Les deux faces ne se disputent plus les mêmes pixels au milieu du retournement.',
+          'Les deux faces restent prêtes dans la carte, pour éviter une image noire sur les téléphones lents.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.9.0',
     date: '2026-12-09',
