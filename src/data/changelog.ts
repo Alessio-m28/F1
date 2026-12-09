@@ -14,9 +14,26 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.6.1';
+export const APP_VERSION = '2.6.2';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.6.2',
+    date: '2026-12-09',
+    title: 'La bande se plie',
+    summary:
+      'La bande du haut n’est plus une image rigide : elle se plie à mesure que le doigt la tire, et se courbe de plus en plus avant de lâcher.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'La bande est dessinée comme un ruban : son extrémité libre descend de plus en plus, jusqu’à 32 px, au lieu de glisser à plat.',
+          'Le pli suit le doigt à chaque pour cent de traction, puis la bande se détend d’un coup quand le sceau casse.',
+          'Les mots imprimés, les losanges, le onglet rouge et son ombre suivent la courbe : le pli se voit même sur un petit écran.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.6.1',
     date: '2026-12-09',

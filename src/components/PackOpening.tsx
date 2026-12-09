@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AnimatePresence,
   animate,
@@ -92,6 +92,79 @@ const DEAL_FLIGHT = 0.5;
 /** Drag fraction that snaps the seal and lets the wrapper open on its own. */
 const SEAL_THRESHOLD = 0.52;
 
+/** The printed strip is drawn as a ribbon so that it can bend. */
+const STRIP_W = 300;
+const STRIP_H = 44;
+/** X positions of the three grip bars printed on the red tab. */
+const TAB_BARS = [13, 19, 25];
+
+/** Centreline of the strip at x. The free (left) end sags as the pull grows. */
+function stripCurve(x: number, pull: number): number {
+  const t = Math.min(1, Math.max(0, x / STRIP_W));
+  const sag = 52 * Math.min(1, Math.max(0, pull));
+  return STRIP_H / 2 + sag * Math.pow(1 - t, 1.5);
+}
+
+/** Slope of the strip at x, in degrees. */
+function stripTilt(x: number, pull: number): number {
+  const h = 6;
+  const left = Math.max(0, x - h);
+  const right = Math.min(STRIP_W, x + h);
+  return (Math.atan2(stripCurve(right, pull) - stripCurve(left, pull), right - left) * 180) / Math.PI;
+}
+
+/** One printed edge of the strip, as a polyline that follows the bend. */
+function stripEdge(pull: number, offset: number): string {
+  const steps = 24;
+  let d = '';
+  for (let i = 0; i <= steps; i += 1) {
+    const x = (STRIP_W * i) / steps;
+    d += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${(stripCurve(x, pull) + offset).toFixed(2)}`;
+  }
+  return d;
+}
+
+/** A slice of the strip, from x0 to x1 (the red pull tab). */
+function stripSegment(pull: number, x0: number, x1: number): string {
+  const steps = 8;
+  const top: string[] = [];
+  const bottom: string[] = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const x = x0 + ((x1 - x0) * i) / steps;
+    const y = stripCurve(x, pull);
+    top.push(`${x.toFixed(1)} ${(y - STRIP_H / 2).toFixed(2)}`);
+    bottom.push(`${x.toFixed(1)} ${(y + STRIP_H / 2).toFixed(2)}`);
+  }
+  return `M${top.join('L')}L${bottom.reverse().join('L')}Z`;
+}
+
+/** The whole strip, with its torn free end, as a closed path. */
+function stripBand(pull: number): string {
+  const half = STRIP_H / 2;
+  const steps = 24;
+  const top: string[] = [];
+  const bottom: string[] = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const x = (STRIP_W * i) / steps;
+    const y = stripCurve(x, pull);
+    top.push(`${x.toFixed(1)} ${(y - half).toFixed(2)}`);
+    bottom.push(`${x.toFixed(1)} ${(y + half).toFixed(2)}`);
+  }
+  const cy = stripCurve(0, pull);
+  const teeth: string[] = [];
+  for (let i = 0; i <= 6; i += 1) {
+    const y = cy + half - (STRIP_H * i) / 6;
+    teeth.push(`${i % 2 === 0 ? 0 : 5} ${y.toFixed(2)}`);
+  }
+  return `M${top.join('L')}L${bottom.reverse().join('L')}L${teeth.join('L')}Z`;
+}
+
+/** Places a printed mark on the bent strip at x. */
+function stripTransform(x: number, pull: number): string {
+  const dy = stripCurve(x, pull) - STRIP_H / 2;
+  return `translate(0 ${dy.toFixed(2)}) rotate(${stripTilt(x, pull).toFixed(2)} ${x} ${STRIP_H / 2})`;
+}
+
 const PACK_SPARKS = [
   { left: '4%', top: '22%', size: 3, delay: 0 },
   { left: '90%', top: '14%', size: 2, delay: 0.6 },
@@ -124,10 +197,9 @@ export function PackOpening({
 }) {
   const pack = PACKS[packId];
   const price = pack.price;
-  const stripMetal =
-    pack.id === 'ultra'
-      ? 'linear-gradient(180deg, #3d3018 0%, #1e170a 52%, #4d3b15 100%)'
-      : 'linear-gradient(180deg, #f4f7fb 0%, #cfd6e0 52%, #8d95a2 100%)';
+  const metalStops =
+    pack.id === 'ultra' ? ['#3d3018', '#1e170a', '#4d3b15'] : ['#f4f7fb', '#cfd6e0', '#8d95a2'];
+  const stripUid = useId().replace(/:/g, '');
   const stripInk = pack.id === 'ultra' ? 'rgba(255,241,198,0.82)' : 'rgba(23,20,15,0.45)';
   const stripDot = pack.id === 'ultra' ? 'rgba(255,241,198,0.5)' : 'rgba(23,20,15,0.3)';
   const { state } = useGame();
@@ -156,8 +228,12 @@ export function PackOpening({
   const timers = useRef<number[]>([]);
   const openingRef = useRef(false);
   const tearProgress = useMotionValue(0);
-  const stripX = useTransform(tearProgress, (value) => `${Math.min(108, Math.max(0, value) * 108)}%`);
-  const stripRotate = useTransform(tearProgress, [0, 1], [0, -7]);
+  // The strip stays on the pack while it bends, then shoots out when the seal
+  // snaps: the slide is slow at first and accelerates after the half-pull.
+  const stripX = useTransform(tearProgress, (value) => `${Math.min(112, Math.max(0, value) ** 1.9 * 112)}%`);
+  // Only a light tilt: the bend itself must stay readable, so a strong rotation
+  // would straighten the curve again.
+  const stripRotate = useTransform(tearProgress, [0, 1], [0, -2]);
   const stripOpacity = useTransform(tearProgress, [0, 0.55, 0.9, 1], [1, 1, 0.45, 0]);
   const lightLeak = useTransform(tearProgress, [0, 0.25, 0.85, 1], [0, 0.55, 1, 0.75]);
   // The pack reacts to the pull: it tips, lifts and squashes while the strip
@@ -170,6 +246,21 @@ export function PackOpening({
   const gripRing = useTransform(tearProgress, [0, 1], [1, 0]);
   const gaugeWidth = useTransform(tearProgress, [0, 1], ['0%', '100%']);
   const hintFade = useTransform(tearProgress, [0, 0.08], [1, 0]);
+  // The printed words ride on the bent strip: they drop and tilt with it.
+  const stripTextY = useTransform(tearProgress, (p) => stripCurve(STRIP_W * 0.19, p) - STRIP_H / 2);
+  const stripTextTilt = useTransform(tearProgress, (p) => stripTilt(STRIP_W * 0.19, p));
+  const stripArrowY = useTransform(tearProgress, (p) => stripCurve(STRIP_W * 0.94, p) - STRIP_H / 2);
+  const stripArrowTilt = useTransform(tearProgress, (p) => stripTilt(STRIP_W * 0.94, p));
+  const stripBandRef = useRef<SVGPathElement>(null);
+  const stripClipRef = useRef<SVGPathElement>(null);
+  const stripShadowRef = useRef<SVGPathElement>(null);
+  const stripTopRef = useRef<SVGPathElement>(null);
+  const stripBottomRef = useRef<SVGPathElement>(null);
+  const stripCenterRef = useRef<SVGPathElement>(null);
+  const stripTabRef = useRef<SVGPathElement>(null);
+  const stripShadeRef = useRef<SVGRectElement>(null);
+  const stripBarsRef = useRef<(SVGGElement | null)[]>([]);
+  const stripDiamondsRef = useRef<(SVGGElement | null)[]>([]);
   const tearRef = useRef(0);
   const tearTickedRef = useRef(false);
   const lastTickRef = useRef(0);
@@ -232,6 +323,31 @@ export function PackOpening({
       document.body.style.overflow = previous;
     };
   }, []);
+
+  // Redraw the ribbon on every change of the pull. Direct attribute writes keep
+  // the bend smooth without a React render on each frame.
+  useEffect(() => {
+    const sync = (pull: number) => {
+      const p = Math.min(1, Math.max(0, pull));
+      const band = stripBand(p);
+      stripBandRef.current?.setAttribute('d', band);
+      stripClipRef.current?.setAttribute('d', band);
+      stripShadowRef.current?.setAttribute('d', band);
+      stripTopRef.current?.setAttribute('d', stripEdge(p, -STRIP_H / 2 + 0.5));
+      stripBottomRef.current?.setAttribute('d', stripEdge(p, STRIP_H / 2 - 0.5));
+      stripCenterRef.current?.setAttribute('d', stripEdge(p, 0));
+      stripTabRef.current?.setAttribute('d', stripSegment(p, -4, STRIP_W * 0.13));
+      stripShadeRef.current?.setAttribute('opacity', (p * 0.9).toFixed(2));
+      stripBarsRef.current.forEach((node, i) => {
+        node?.setAttribute('transform', stripTransform(TAB_BARS[i], p));
+      });
+      stripDiamondsRef.current.forEach((node, i) => {
+        node?.setAttribute('transform', stripTransform(STRIP_W * (0.44 + i * 0.06), p));
+      });
+    };
+    sync(tearProgress.get());
+    return tearProgress.on('change', sync);
+  }, [tearProgress]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -743,64 +859,140 @@ export function PackOpening({
                         </>
                       )}
 
-                      {/* the printed strip: it lifts, then slides right out of the pack */}
+                      {/* The printed strip is a ribbon: its free end sags more and
+                          more as the pull grows, then the whole band slides out. */}
                       <motion.div
                         className="absolute inset-x-[3%] bottom-[10%] top-[10%] origin-left will-change-transform"
                         style={{ x: stripX, y: stripLift, rotate: stripRotate, opacity: stripOpacity }}
                       >
-                        <div
-                          className="absolute inset-0 overflow-hidden rounded-[2px]"
-                          style={{
-                            background: stripMetal,
-                            boxShadow:
-                              '0 3px 8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.18)',
-                            clipPath:
-                              'polygon(0 4%, 2% 12%, 0 22%, 2% 32%, 0 44%, 2% 56%, 0 66%, 2% 78%, 0 88%, 0 100%, 100% 100%, 100% 0)',
-                          }}
+                        <svg
+                          className="absolute inset-0 h-full w-full overflow-visible"
+                          viewBox={`0 0 ${STRIP_W} ${STRIP_H}`}
+                          preserveAspectRatio="none"
+                          aria-hidden
                         >
-                          <div className="absolute inset-x-0 top-0 h-px bg-[#e10600]/80" />
-                          <div
-                            className="pointer-events-none absolute inset-0 opacity-40"
-                            style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.7) 0 1px, transparent 1px 3px)' }}
-                          />
-                          <div className="absolute inset-x-0 bottom-0 border-t border-dashed border-black/25" />
-                          {/* red pull tab on the left edge */}
-                          <div className="absolute inset-y-0 left-0 flex w-[13%] items-center justify-center gap-[2px] rounded-l-[2px] bg-[#e10600]">
-                            {[0, 1, 2].map((i) => (
-                              <span key={i} className="block h-[46%] w-[1.5px] rounded bg-white/70" />
-                            ))}
-                          </div>
-                          {/* the dashed line the strip follows */}
-                          <div className="absolute inset-x-[16%] top-1/2 flex -translate-y-1/2 items-center gap-[5px]">
-                            <span className="h-px flex-1" style={{ background: stripDot }} />
-                            {[0, 1, 2].map((i) => (
-                              <motion.span
-                                key={i}
-                                className="block h-[5px] w-[5px] rotate-45 rounded-[1px]"
-                                style={{ background: stripDot }}
-                                animate={still ? undefined : { opacity: [0.25, 1, 0.25] }}
-                                transition={{ duration: 1.6, repeat: Infinity, delay: i * 0.22, ease: 'easeInOut' }}
-                              />
-                            ))}
-                            <span className="h-px flex-1" style={{ background: stripDot }} />
-                          </div>
-                          <div className="flex h-full items-center justify-between pl-[16%] pr-3">
-                            <span
-                              className="font-mono text-[8px] font-semibold uppercase tracking-[0.28em]"
-                              style={{ color: stripInk }}
+                          <defs>
+                            <linearGradient id={`${stripUid}-metal`} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor={metalStops[0]} />
+                              <stop offset="52%" stopColor={metalStops[1]} />
+                              <stop offset="100%" stopColor={metalStops[2]} />
+                            </linearGradient>
+                            <pattern id={`${stripUid}-lines`} width="3" height={STRIP_H} patternUnits="userSpaceOnUse">
+                              <rect width="0.9" height={STRIP_H} fill="#ffffff" fillOpacity="0.72" />
+                            </pattern>
+                            <pattern
+                              id={`${stripUid}-grain`}
+                              width="4"
+                              height="4"
+                              patternUnits="userSpaceOnUse"
+                              patternTransform="rotate(6)"
                             >
-                              Tirer
-                            </span>
-                            <span className="font-mono text-[7px] uppercase tracking-[0.18em]" style={{ color: stripInk }}>
-                              →
-                            </span>
-                          </div>
+                              <rect width="1" height="4" fill="#7a6a4d" />
+                            </pattern>
+                            <linearGradient id={`${stripUid}-shade`} x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stopColor="#000000" stopOpacity="0.45" />
+                              <stop offset="34%" stopColor="#000000" stopOpacity="0" />
+                              <stop offset="70%" stopColor="#ffffff" stopOpacity="0" />
+                              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.3" />
+                            </linearGradient>
+                            <clipPath id={`${stripUid}-clip`}>
+                              <path ref={stripClipRef} d={stripBand(0)} />
+                            </clipPath>
+                          </defs>
+                          <path
+                            ref={stripShadowRef}
+                            d={stripBand(0)}
+                            fill="#000000"
+                            opacity="0.38"
+                            transform="translate(2 3)"
+                          />
+                          <path ref={stripBandRef} d={stripBand(0)} fill={`url(#${stripUid}-metal)`} />
+                          <g clipPath={`url(#${stripUid}-clip)`}>
+                            <rect width={STRIP_W} height={STRIP_H} fill={`url(#${stripUid}-lines)`} opacity="0.4" />
+                            <rect width={STRIP_W} height={STRIP_H} fill={`url(#${stripUid}-grain)`} opacity="0.14" />
+                            <path ref={stripTopRef} fill="none" stroke="#e10600" strokeOpacity="0.8" strokeWidth="1" />
+                            <path
+                              ref={stripCenterRef}
+                              fill="none"
+                              stroke={stripDot}
+                              strokeWidth="1"
+                              strokeDasharray="10 6"
+                            />
+                            <path
+                              ref={stripBottomRef}
+                              fill="none"
+                              stroke="#000000"
+                              strokeOpacity="0.25"
+                              strokeWidth="1"
+                              strokeDasharray="3 3"
+                            />
+                            {/* red pull tab on the free end */}
+                            <path ref={stripTabRef} fill="#e10600" d={stripSegment(0, -4, STRIP_W * 0.13)} />
+                            {TAB_BARS.map((x, i) => (
+                              <g
+                                key={`bar-${i}`}
+                                ref={(node) => {
+                                  stripBarsRef.current[i] = node;
+                                }}
+                                transform={stripTransform(x, 0)}
+                              >
+                                <rect
+                                  x={x - 0.8}
+                                  y={STRIP_H / 2 - 9}
+                                  width="1.6"
+                                  height="18"
+                                  rx="0.8"
+                                  fill="#ffffff"
+                                  fillOpacity="0.72"
+                                />
+                              </g>
+                            ))}
+                            {/* the diamond marks printed on the strip */}
+                            {[0, 1, 2].map((i) => {
+                              const x = STRIP_W * (0.44 + i * 0.06);
+                              return (
+                                <g
+                                  key={`diamond-${i}`}
+                                  ref={(node) => {
+                                    stripDiamondsRef.current[i] = node;
+                                  }}
+                                  transform={stripTransform(x, 0)}
+                                >
+                                  <rect
+                                    x={x - 2.4}
+                                    y={STRIP_H / 2 - 2.4}
+                                    width="4.8"
+                                    height="4.8"
+                                    rx="0.8"
+                                    fill={stripDot}
+                                    transform={`rotate(45 ${x} ${STRIP_H / 2})`}
+                                  />
+                                </g>
+                              );
+                            })}
+                            <rect
+                              ref={stripShadeRef}
+                              width={STRIP_W}
+                              height={STRIP_H}
+                              fill={`url(#${stripUid}-shade)`}
+                              opacity="0"
+                            />
+                          </g>
+                        </svg>
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-between pl-[16%] pr-3">
+                          <motion.span
+                            className="font-mono text-[8px] font-semibold uppercase tracking-[0.28em]"
+                            style={{ color: stripInk, y: stripTextY, rotate: stripTextTilt }}
+                          >
+                            Tirer
+                          </motion.span>
+                          <motion.span
+                            className="font-mono text-[7px] uppercase tracking-[0.18em]"
+                            style={{ color: stripInk, y: stripArrowY, rotate: stripArrowTilt }}
+                          >
+                            →
+                          </motion.span>
                         </div>
-                        <div
-                          className="pointer-events-none absolute inset-0 opacity-[0.14]"
-                          style={{ backgroundImage: 'repeating-linear-gradient(96deg, #7a6a4d 0 1px, transparent 1px 4px)' }}
-                        />
-                        <div className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/25 to-transparent" />
                       </motion.div>
 
                       {/* fingertip grip with a progress ring */}
