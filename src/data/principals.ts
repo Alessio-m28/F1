@@ -138,6 +138,6 @@ export const principals: Principal[] = [
     from: 2013,
     to: null,
     titles: 8,
-    bio: "Il prend la tête de Mercedes en 2013. L'écurie remporte huit titres constructeurs consécutifs, de 2014 à 2021.",
+    bio: "Il rejoint Mercedes en 2013 et prend la direction de l'écurie. Huit titres constructeurs suivent, de 2014 à 2021.",
   },
 ];

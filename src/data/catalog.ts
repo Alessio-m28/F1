@@ -76,6 +76,18 @@ const CATEGORY_LABEL: Record<CategoryKey, string> = {
   principal: 'Directeur',
 };
 
+/** Single ordered list for every category filter and progression row. */
+export const CATEGORY_ORDER: CategoryKey[] = ['driver', 'team', 'circuit', 'livery', 'principal', 'meme'];
+
+export const CATEGORY_LABEL_PLURAL: Record<CategoryKey, string> = {
+  driver: 'Pilotes',
+  team: 'Écuries',
+  circuit: 'Circuits',
+  livery: 'Livrées',
+  principal: 'Directeurs',
+  meme: 'Memes',
+};
+
 const fmt = new Intl.NumberFormat('fr-FR');
 
 function value(floor: number, prestige: number, edition: EditionKey, variance = 1): number {

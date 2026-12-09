@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Coins, Filter, Layers, Search, Star, Target } from 'lucide-react';
-import { CATALOG, CARD_BY_ID, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
+import { CATALOG, CARD_BY_ID, CATEGORY_ORDER, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
 import { RARITIES, RARITY_ORDER, byRarityDesc } from '../data/rarities';
 import type { CategoryKey, RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
@@ -218,7 +218,7 @@ export default function CollectionPage() {
               </div>
               <select value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | 'all')} className={selectClass} aria-label="Catégorie">
                 <option value="all">Catégories</option>
-                {(['driver', 'team', 'circuit', 'livery', 'principal', 'meme'] as CategoryKey[]).map((c) => (
+                {CATEGORY_ORDER.map((c) => (
                   <option key={c} value={c}>{categoryLabel(c)}</option>
                 ))}
               </select>

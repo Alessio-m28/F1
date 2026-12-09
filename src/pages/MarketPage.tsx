@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BadgeCheck, Coins, Search, ShoppingBag, Tag, Timer, X } from 'lucide-react';
-import { CARD_BY_ID, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
+import { CARD_BY_ID, CATEGORY_ORDER, FACETS, cardSearchText, categoryLabel } from '../data/catalog';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
 import type { CategoryKey, RarityKey } from '../data/types';
 import { PageHeader } from '../components/Layout';
@@ -209,7 +209,7 @@ export default function MarketPage() {
               </div>
               <select value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | 'all')} className={selectClass} aria-label="Catégorie">
                 <option value="all">Catégories</option>
-                {(['driver', 'team', 'circuit', 'livery', 'principal', 'meme'] as CategoryKey[]).map((c) => (
+                {CATEGORY_ORDER.map((c) => (
                   <option key={c} value={c}>{categoryLabel(c)}</option>
                 ))}
               </select>

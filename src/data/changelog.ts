@@ -14,9 +14,24 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.15.0';
+export const APP_VERSION = '2.15.1';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.15.1',
+    date: '2026-12-09',
+    title: 'La progression compte les patrons',
+    summary:
+      'Le panneau de progression inclut les dix directeurs.',
+    groups: [
+      {
+        kind: 'fixed',
+        items: [
+          'La progression de la collection affiche les Directeurs et le total correspond au catalogue.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.15.0',
     date: '2026-12-09',

@@ -1,4 +1,4 @@
-import { CATALOG, CARD_BY_ID, CHAMPIONSHIP_YEARS } from '../data/catalog';
+import { CATALOG, CARD_BY_ID, CATEGORY_LABEL_PLURAL, CATEGORY_ORDER, CHAMPIONSHIP_YEARS } from '../data/catalog';
 import { RARITIES, RARITY_ORDER, byRarityDesc } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
 import { drivers } from '../data/drivers';
@@ -99,28 +99,24 @@ export interface CatalogCompletion {
   duplicates: number;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  driver: 'Pilotes',
-  team: 'Écuries',
-  circuit: 'Circuits',
-  livery: 'Livrées',
-  meme: 'Memes',
-};
-
 export function completion(state: GameState): CatalogCompletion {
   const owned = ownedCardIds(state);
   const total = CATALOG.length;
   const unique = owned.size;
-  const categories = ['driver', 'team', 'circuit', 'livery', 'meme'];
   return {
     unique,
     total,
     pct: total ? unique / total : 0,
     duplicates: state.collection.length - unique,
-    byCategory: categories.map((category) => {
+    byCategory: CATEGORY_ORDER.map((category) => {
       const pool = CATALOG.filter((c) => c.category === category);
       const have = pool.filter((c) => owned.has(c.id)).length;
-      return { category: CATEGORY_LABELS[category] ?? category, owned: have, total: pool.length, pct: pool.length ? have / pool.length : 0 };
+      return {
+        category: CATEGORY_LABEL_PLURAL[category],
+        owned: have,
+        total: pool.length,
+        pct: pool.length ? have / pool.length : 0,
+      };
     }),
     byRarity: RARITY_ORDER.map((rarity) => {
       const pool = CATALOG.filter((c) => c.rarity === rarity);
