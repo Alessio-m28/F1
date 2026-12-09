@@ -14,9 +14,27 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.8.1';
+export const APP_VERSION = '2.9.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.9.0',
+    date: '2026-12-09',
+    title: 'Le paddock vous répond',
+    summary:
+      'Les bots du paddock suivent la conversation, parlent F1 et répondent à vos questions au lieu de répéter des phrases.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Les bots se souviennent des derniers messages : « et pourquoi ? » ou « et toi ? » continuent le sujet.',
+          'Ils parlent pilotes, écuries, circuits, saisons et collection, avec une opinion et une question en retour.',
+          'Ils répondent toujours à une question directe, et le bot que vous nommez est celui qui répond.',
+          'Ils évitent de répéter la même phrase et citent votre carte de vitrine.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.8.1',
     date: '2026-12-09',

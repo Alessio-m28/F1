@@ -460,7 +460,44 @@ const F1_WORDS = [
   'suzuka',
 ];
 
-type BotIntent = 'greeting' | 'pack' | 'rare' | 'market' | 'trade' | 'bot' | 'thanks' | 'f1' | 'generic';
+type BotIntent =
+  | 'greeting'
+  | 'pack'
+  | 'rare'
+  | 'market'
+  | 'trade'
+  | 'bot'
+  | 'thanks'
+  | 'f1'
+  | 'driver'
+  | 'team'
+  | 'circuit'
+  | 'season'
+  | 'collection'
+  | 'advice'
+  | 'yes'
+  | 'no'
+  | 'why'
+  | 'laugh'
+  | 'generic';
+
+const DRIVER_NAMES = [
+  'senna', 'prost', 'lauda', 'schumacher', 'hamilton', 'verstappen', 'leclerc', 'alonso', 'vettel', 'raikkonen',
+  'kimi', 'norris', 'piastri', 'sainz', 'russell', 'gasly', 'ocon', 'ricciardo', 'button', 'hakkinen', 'mansell',
+  'villeneuve', 'montoya', 'fangio', 'clark', 'stewart', 'hunt', 'rosberg', 'barrichello', 'massa', 'webber', 'hill',
+];
+const TEAM_NAMES = [
+  'ferrari', 'mclaren', 'mercedes', 'red bull', 'williams', 'alpine', 'aston', 'sauber', 'haas', 'renault', 'benetton',
+  'lotus', 'brawn', 'jordan', 'toro rosso', 'alphatauri',
+];
+const CIRCUIT_NAMES = [
+  'monaco', 'spa', 'monza', 'suzuka', 'silverstone', 'interlagos', 'imola', 'nurburgring', 'zandvoort', 'las vegas',
+  'jeddah', 'qatar', 'singapour', 'baku', 'mexique', 'austin', 'canada', 'australie', 'bahrain', 'portimao', 'mugello',
+];
+
+function hasWord(haystack: string, needle: string): boolean {
+  return new RegExp(`(^|[^a-z0-9])${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(haystack);
+}
 
 function normalizeText(text: string): string {
   return text
@@ -472,13 +509,23 @@ function normalizeText(text: string): string {
 function detectIntent(text: string): BotIntent {
   const normalized = normalizeText(text);
   if (/\b(bot|robot|ia|simul|intelligence artificielle)\b/.test(normalized)) return 'bot';
-  if (/(epique|legendaire|mythique|iconique|gg\b|rare\b)/.test(normalized)) return 'rare';
+  if (/^(oui|ouais|ouaip|carrement|grave|exact|voila|yes|yep|ok)\b/.test(normalized)) return 'yes';
+  if (/^(non|nan|nope|bof|jamais|pas vraiment)\b/.test(normalized)) return 'no';
+  if (/^(et )?(pourquoi|pk|comment ca|serieux)\b/.test(normalized)) return 'why';
+  if (/(mdr|ptdr|lol|haha|😂|🤣)/.test(normalized)) return 'laugh';
+  if (/(epique|legendaire|mythique|iconique|gg\b)/.test(normalized)) return 'rare';
   if (/(booster|pack|ouvrir|ouverture|pull|tirage)/.test(normalized)) return 'pack';
   if (/(echange|trade|troquer|propose)/.test(normalized)) return 'trade';
   if (/(prix|marche|vendre|vente|acheter|achat|credit|f1c|cote)/.test(normalized)) return 'market';
   if (/(merci|thanks)/.test(normalized)) return 'thanks';
+  if (/(collection|cartes|unique|doublon|complete|vitrine)/.test(normalized)) return 'collection';
+  if (/(conseil|astuce|comment faire|aide|debuter|strategi|rentable)/.test(normalized)) return 'advice';
+  if (DRIVER_NAMES.some((name) => hasWord(normalized, name))) return 'driver';
+  if (TEAM_NAMES.some((name) => hasWord(normalized, name))) return 'team';
+  if (CIRCUIT_NAMES.some((name) => hasWord(normalized, name))) return 'circuit';
+  if (/(saison|championnat|titre|annee|\b(19|20)\d\d\b)/.test(normalized)) return 'season';
   if (/(salut|bonjour|bonsoir|coucou|hello|welcome|hey|yo\b|wesh)/.test(normalized)) return 'greeting';
-  if (F1_WORDS.some((word) => normalized.includes(word))) return 'f1';
+  if (F1_WORDS.some((word) => hasWord(normalized, word))) return 'f1';
   return 'generic';
 }
 
@@ -505,55 +552,226 @@ function humanizeBotText(text: string, style: BotStyle, rng: () => number): stri
   return next.slice(0, PADDOCK_MAX_TEXT);
 }
 
+export interface BotChatTurn {
+  author: string;
+  text: string;
+  bot: boolean;
+}
+
 export interface BotReplyContext {
   playerName: string;
+  /** The bot's own favourite card. */
   favoriteCard?: CardDef;
+  /** The card the player keeps on their showcase. */
+  playerCard?: CardDef;
+  collection?: { count: number; unique: number; value: number };
+  /** Last messages of the room, oldest first, current message included. */
+  history?: BotChatTurn[];
   rng: () => number;
 }
 
+const DRIVER_LINES: Record<string, string[]> = {
+  senna: [
+    'Senna sous la pluie, c’est encore le sommet. tu le mets premier ?',
+    'Senna rendait la pluie injuste. ton top 3, c’est qui ?',
+  ],
+  prost: ['Prost ne faisait pas de bruit, il prenait les points. tu préfères le style ou le palmarès ?'],
+  schumacher: ['Schumacher, c’était le travail avant tout. tu l’as connu en course ?'],
+  hamilton: ['Hamilton a changé la préparation des courses. tu le vois encore gagner ?'],
+  verstappen: ['Verstappen attaque tout, même sans place. tu aimes ce style ?'],
+  leclerc: ['Leclerc mérite mieux que certaines stratégies. tu le crois champion un jour ?'],
+  alonso: ['Alonso est encore là, et franchement, respect. tu le mets où ?'],
+  raikkonen: ['Kimi disait trois mots et tout le monde comprenait. tu as une autre icône ?'],
+  kimi: ['Kimi disait trois mots et tout le monde comprenait. tu as une autre icône ?'],
+  norris: ['Norris a le rythme et les blagues. tu le vois champion ?'],
+  piastri: ['Piastri ne fait pas de bruit, il prend les points. tu le suis ?'],
+  sainz: ['Sainz est un vrai battant. tu le vois où la saison prochaine ?'],
+  vettel: ['Vettel, quatre titres et des idées. tu as une course préférée de lui ?'],
+  lauda: ['Lauda, c’est le courage et la tête froide. tu connais son retour ?'],
+  hakkinen: ['Hakkinen et Spa 2000. tu t’en souviens ?'],
+  button: ['Button champion avec Brawn, l’histoire est folle, non ?'],
+  villeneuve: ['Villeneuve a fait mieux que son père. tu aimes cette époque ?'],
+};
+
+const TEAM_LINES: Record<string, string[]> = {
+  ferrari: ['Ferrari, c’est un sentiment, pas une équipe. tu y crois encore ?'],
+  mclaren: ['McLaren est revenu de loin. tu aimes leur livrée ?'],
+  mercedes: ['Mercedes a dominé une époque entière. tu as suivi laquelle ?'],
+  'red bull': ['Red Bull ne laisse rien au hasard. tu regardes leurs stratégies ?'],
+  williams: ['Williams, c’est l’histoire de la F1. tu as une carte de l’époque ?'],
+  alpine: ['Alpine cherche encore son cap. tu les vois remonter ?'],
+  aston: ['Aston a les moyens. il leur manque quoi, selon toi ?'],
+};
+
+const CIRCUIT_LINES: Record<string, string[]> = {
+  monaco: ['Monaco ne pardonne rien. tu regardes encore ?'],
+  spa: ['Spa sous la pluie, c’est le meilleur film de l’année. tu as vu 98 ?'],
+  monza: ['Monza, c’est le temple de la vitesse. Monza ou Spa ?'],
+  suzuka: ['Suzuka, les esses, tout est dit. tu la mets où ?'],
+  silverstone: ['Silverstone a vu tellement d’histoires. ta course préférée là-bas ?'],
+  interlagos: ['Interlagos est imprévisible. tu as une édition en tête ?'],
+  imola: ['Imola, c’est le vieux temple. tu aimes le tracé ?'],
+};
+
+const SEASON_LINES = [
+  '2021 m’a coûté dix ans de vie. tu as vécu la fin ?',
+  'les années 2000 avaient un goût de chaos. tu préfères quelle époque ?',
+  'chaque saison a son histoire. tu retiens laquelle ?',
+  'je regarde les vieilles courses sur YouTube. tu fais pareil ?',
+];
+
+const COLLECTION_LINES = [
+  'ta collection grandit. tu vises une série en particulier ?',
+  'les doublons, c’est le vrai test du collectionneur. tu en as beaucoup ?',
+  'une collection, ça se raconte. ta carte la plus rare, c’est quoi ?',
+];
+
+const ADVICE_LINES = [
+  'mon conseil : le classique gratuit d’abord, l’ULTRA quand tu peux. tu ouvres quoi en ce moment ?',
+  'garde tes légendaires, vends les doublons. tu as des doublons ?',
+  'vérifie les prix avant de vendre. tu as une carte à estimer ?',
+  'les amis ont un meilleur seuil d’échange. tu as déjà testé ?',
+];
+
+const FOLLOW_UPS = [
+  'tu en penses quoi ?',
+  'et toi ?',
+  'tu es d’accord ?',
+  'raconte.',
+  'tu regardes ça de près ?',
+];
+
+function cap(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function buildBotReply(bot: BotPreset, message: string, context: BotReplyContext): string {
+  const rng = context.rng;
+  const normalized = normalizeText(message);
   const intent = detectIntent(message);
+  const history = context.history ?? [];
+  const previousUser = [...history]
+    .reverse()
+    .find((turn) => !turn.bot && normalizeText(turn.text) !== normalized);
+  const previousIntent = previousUser ? detectIntent(previousUser.text) : null;
+  const shortFollowUp =
+    normalized.length < 28 && /^(et toi|toi\b|tu penses|pour toi|vraiment|serieux|ah bon|et alors|voila|d’accord|daccord)/.test(normalized);
+  // A short "et toi ?" continues the last topic. A real question about Senna must not.
+  const followUpEligible = shortFollowUp && (intent === 'generic' || intent === 'f1');
+  const continued =
+    (['yes', 'no', 'why', 'laugh'].includes(intent) || followUpEligible) &&
+    previousIntent &&
+    !['generic', 'greeting', 'thanks'].includes(previousIntent)
+      ? previousIntent
+      : null;
+  const topic: BotIntent = continued ?? intent;
+  const recent = new Set(
+    history
+      .filter((turn) => turn.bot)
+      .slice(-8)
+      .map((turn) => normalizeText(turn.text)),
+  );
+  const pick = (lines: string[]): string => {
+    const fresh = lines.filter((line) => !recent.has(normalizeText(line)));
+    return choose(fresh.length > 0 ? fresh : lines, rng);
+  };
+  const subjectIn = (text: string) =>
+    [...DRIVER_NAMES, ...TEAM_NAMES, ...CIRCUIT_NAMES].find((name) => hasWord(normalizeText(text), name));
+  const subject = subjectIn(message) ?? (previousUser ? subjectIn(previousUser.text) : undefined);
+  const known = subject
+    ? DRIVER_LINES[subject] ?? TEAM_LINES[subject] ?? CIRCUIT_LINES[subject]
+    : undefined;
+  const likesSubject = Boolean(subject && bot.tags.some((tag) => normalizeText(tag) === subject));
+
   let line: string;
-  switch (intent) {
+  switch (topic) {
     case 'greeting':
-      line = withName(choose(GREETING_LINES, context.rng), context.playerName);
+      line = withName(pick(GREETING_LINES), context.playerName);
       break;
     case 'pack':
-      line = choose(PACK_LINES, context.rng);
+      line = pick(PACK_LINES);
       break;
     case 'rare':
-      line = choose(RARE_LINES, context.rng);
+      line = pick(RARE_LINES);
       break;
     case 'market':
-      line = choose(MARKET_LINES, context.rng);
+      line = pick(MARKET_LINES);
       break;
     case 'trade':
-      line = choose(TRADE_LINES, context.rng);
+      line = pick(TRADE_LINES);
       break;
     case 'bot':
-      line = choose(BOT_LINES, context.rng);
+      line = pick(BOT_LINES);
       break;
     case 'thanks':
-      line = choose(THANKS_LINES, context.rng);
+      line = pick(THANKS_LINES);
+      break;
+    case 'driver':
+      line = pick(
+        known ?? [`${cap(subject ?? 'ce pilote')} ? bon choix. tu le mets où dans ton top ?`],
+      );
+      break;
+    case 'team':
+      line = pick(
+        known ?? [`${cap(subject ?? 'cette équipe')} ? j’aime leur histoire. tu as une carte de chez eux ?`],
+      );
+      break;
+    case 'circuit':
+      line = pick(
+        known ?? [`${cap(subject ?? 'ce circuit')} ? bon circuit. tu regardes la course ?`],
+      );
+      break;
+    case 'season':
+      line = pick(SEASON_LINES);
+      break;
+    case 'collection': {
+      const unique = context.collection?.unique ?? 0;
+      if (unique === 0) {
+        line = pick([
+          'tu démarres, c’est le meilleur moment. tu vises quelle carte ?',
+          'tout est à prendre. tu commences par quel booster ?',
+        ]);
+      } else if (unique < 40) {
+        line = `déjà ${unique} cartes uniques, ça se construit. tu complètes une série ?`;
+      } else {
+        line = pick([
+          ...COLLECTION_LINES,
+          `${unique} cartes uniques, ça parle. tu vises le millier ?`,
+          `avec ${unique} uniques, tu peux négocier. tu cherches quoi ?`,
+        ]);
+      }
+      break;
+    }
+    case 'advice':
+      line = pick(ADVICE_LINES);
       break;
     case 'f1':
-      line = choose(F1_LINES, context.rng);
+      line = pick(F1_LINES);
       break;
     default:
-      line = choose(GENERIC_LINES, context.rng);
+      line = pick(GENERIC_LINES);
   }
-  if (context.rng() < 0.3) line = `${line} ${choose(STYLE_LINES[bot.style], context.rng)}`;
-  if (context.favoriteCard && context.rng() < 0.24) {
-    line = `${line} (ma carte préférée reste ${context.favoriteCard.name})`;
+
+  if (intent === 'yes' && continued) line = `je te suis. ${line}`;
+  else if (intent === 'no' && continued) line = `pas d’accord, mais je respecte. ${line}`;
+  else if (intent === 'why' && continued) line = `pourquoi ? parce que c’est mon avis, et je le garde. ${line}`;
+  else if (intent === 'laugh') line = `${rng() < 0.5 ? 'haha.' : 'mdr.'} ${line}`;
+
+  if (likesSubject && rng() < 0.6) line = `forcément, tu touches à un de mes favoris. ${line}`;
+  if (context.favoriteCard && rng() < 0.14) line = `${line} (ma carte préférée reste ${context.favoriteCard.name})`;
+  if (context.playerCard && ['collection', 'rare', 'generic', 'trade'].includes(topic) && rng() < 0.2) {
+    line = `${line} tu gardes ${context.playerCard.name}, non ?`;
   }
-  if (message.includes('?')) {
-    line = `${line} et toi ?`;
-  }
-  return humanizeBotText(line, bot.style, context.rng);
+  if (rng() < 0.2 && !line.startsWith(context.playerName)) line = `${context.playerName}, ${line}`;
+  if (message.includes('?') && !line.includes('?')) line = `${line} ${pick(FOLLOW_UPS)}`;
+
+  return humanizeBotText(line, bot.style, rng);
 }
 
 export function buildBotGreeting(bot: BotPreset, playerName: string, rng: () => number): string {
-  return humanizeBotText(withName(choose(GREETING_LINES, rng), playerName), bot.style, rng);
+  const greeting = withName(choose(GREETING_LINES, rng), playerName);
+  const line = rng() < 0.65 && !greeting.includes('?') ? `${greeting} tu ouvres un booster ?` : greeting;
+  return humanizeBotText(line, bot.style, rng);
 }
 
 export function buildBotEventReaction(bot: BotPreset, event: PaddockEvent, rng: () => number): string | null {

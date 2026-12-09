@@ -266,7 +266,7 @@ export class PaddockRoom {
     guest.profile.typing = false;
     guest.typingUntil = 0;
     this.addMessage(guest.profile, text, now);
-    this.queueReplies(text, guest.profile.name, now);
+    this.queueReplies(text, guest.profile, now);
     this.emit(now);
     return true;
   }
@@ -275,7 +275,7 @@ export class PaddockRoom {
     const text = cleanPaddockText(rawText);
     if (!text) return false;
     this.addMessage(this.hostProfile, text, now);
-    this.queueReplies(text, this.hostProfile.name, now);
+    this.queueReplies(text, this.hostProfile, now);
     this.emit(now);
     return true;
   }
@@ -448,17 +448,25 @@ export class PaddockRoom {
     });
   }
 
-  private queueReplies(text: string, playerName: string, now: number): void {
+  private queueReplies(text: string, author: PaddockProfile, now: number): void {
     const normalized = text.toLowerCase();
     if (normalized.length < 2) return;
     const online = this.onlineBots();
     if (online.length === 0) return;
 
     const mentioned = online.filter((bot) => normalized.includes(bot.profile.name.toLowerCase()) || /\bbot\b/.test(normalized));
-    const count = mentioned.length > 0 ? 1 : this.rng() < 0.56 ? 1 : this.rng() < 0.18 ? 2 : 0;
+    const wantsAnswer = mentioned.length > 0 || text.includes('?');
+    const count = mentioned.length > 0 ? 1 : wantsAnswer ? (this.rng() < 0.15 ? 2 : 1) : this.rng() < 0.45 ? 1 : 0;
     if (count === 0) return;
 
-    const available = online.slice();
+    // When you call a bot by name, that bot answers. Otherwise any online bot can join.
+    const available = (mentioned.length > 0 ? mentioned : online).slice();
+    const history = this.messages.slice(-10).map((message) => ({
+      author: message.authorName,
+      text: message.text,
+      bot: message.authorKind === 'bot',
+    }));
+    const playerCard = author.favoriteCardId ? CARD_BY_ID.get(author.favoriteCardId) : undefined;
     for (let i = 0; i < count; i++) {
       if (available.length === 0) break;
       if (this.pending.length >= 6) break;
@@ -466,8 +474,15 @@ export class PaddockRoom {
       const [bot] = available.splice(index, 1);
       const favorite = bot.profile.favoriteCardId ? CARD_BY_ID.get(bot.profile.favoriteCardId) : undefined;
       const reply = buildBotReply(bot.preset, text, {
-        playerName,
+        playerName: author.name,
         favoriteCard: favorite,
+        playerCard,
+        collection: {
+          count: author.collectionCount,
+          unique: author.uniqueCount,
+          value: author.collectionValue,
+        },
+        history,
         rng: this.rng,
       });
       this.pending.push({
