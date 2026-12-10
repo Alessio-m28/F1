@@ -14,9 +14,34 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.29.0';
+export const APP_VERSION = '2.30.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.30.0',
+    date: '2026-12-10',
+    title: 'Les bots achètent vos cartes',
+    summary:
+      'Les collectionneurs simulés achètent maintenant vos annonces du marché et vos lots aux enchères.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Les bots achètent les cartes que vous mettez en vente, au prix affiché.',
+          'Vous recevez le net après commission, comme pour une vente classique.',
+          'Ils enchérissent sur vos lots et peuvent payer le prix d’achat immédiat.',
+          'Chaque vente apparaît dans le journal d’activité et dans l’historique des prix.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Les bots préfèrent les cartes qu’ils ne possèdent pas encore.',
+          'Un prix correct se vend vite ; un prix très élevé fait attendre plus longtemps.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.29.0',
     date: '2026-12-10',

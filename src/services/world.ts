@@ -363,6 +363,51 @@ export function applyTrade(state: GameState, trade: TradeOffer): { ok: boolean; 
 
 /* ---------------------------------------------------------------- auctions */
 
+/**
+ * Chance that a collector buys a listing at `price`, from the card's local
+ * value. Fair prices sell fast, speculative prices mostly wait.
+ */
+function npcBuyChance(price: number, value: number): number {
+  const ratio = price / Math.max(1, value);
+  if (ratio <= 0.9) return 0.75;
+  if (ratio <= 1.1) return 0.55;
+  if (ratio <= 1.35) return 0.3;
+  if (ratio <= 1.7) return 0.13;
+  if (ratio <= 2.2) return 0.05;
+  return 0.015;
+}
+
+/**
+ * A collector pays the buyout price of a player auction and takes the card at
+ * once. The seller is paid the net proceeds, like a normal sale.
+ */
+function npcBuyoutAuction(state: GameState, auction: Auction, now: number, rng: () => number): boolean {
+  if (!auction.buyoutPrice) return false;
+  const pool = state.collectors.filter((c) => c.id !== auction.sellerId);
+  if (pool.length === 0) return false;
+  const buyer = pool[Math.floor(rng() * pool.length)];
+  const amount = auction.buyoutPrice;
+  auction.bids.push({ id: uid('bid'), bidderId: buyer.id, bidderName: buyer.name, amount, at: now });
+  auction.settled = true;
+  auction.winnerId = buyer.id;
+  auction.winnerName = buyer.name;
+  auction.finalPrice = amount;
+  buyer.inventory.push(auction.cardId);
+  const proceeds = netProceeds(amount);
+  state.credits = Number.isFinite(state.credits) ? state.credits + proceeds : state.credits;
+  state.stats.creditsEarned += proceeds;
+  state.stats.sales += 1;
+  const card = CARD_BY_ID.get(auction.cardId);
+  addActivity(
+    state,
+    'auction',
+    `${buyer.name} a acheté immédiatement ${card?.name ?? 'votre lot'} pour ${amount} F1C (net ${proceeds} F1C).`,
+    { amount: proceeds, cardId: auction.cardId },
+  );
+  recordTrade(state, auction.cardId, amount, buyer.id, auction.sellerId, 'auction', now);
+  return true;
+}
+
 export function settleAuctions(state: GameState, now: number): void {
   for (const auction of state.auctions) {
     if (auction.settled || auction.endsAt > now) continue;
@@ -541,6 +586,48 @@ export function advanceWorld(state: GameState, now: number): WorldTickResult {
       }
     }
 
+    // Collectors buy the player's listings too, preferring the fair prices
+    // and the cards they do not own yet. One sale per tick keeps the feed calm.
+    const playerListings = draft.listings.filter(
+      (l) => l.origin === 'player' && l.cardUid && now - l.createdAt >= 45_000,
+    );
+    if (playerListings.length > 0) {
+      const scored = playerListings
+        .map((listing) => ({ listing, value: cardValue(draft, listing.cardId) }))
+        .sort(
+          (a, b) =>
+            a.listing.price / Math.max(1, a.value) - b.listing.price / Math.max(1, b.value),
+        );
+      for (const { listing, value } of scored) {
+        if (rng() > npcBuyChance(listing.price, value)) continue;
+        const candidates = draft.collectors.filter(
+          (c) => c.id !== listing.sellerId && !c.inventory.includes(listing.cardId),
+        );
+        const fallback = draft.collectors.filter((c) => c.id !== listing.sellerId);
+        const pool = candidates.length > 0 ? candidates : fallback;
+        if (pool.length === 0) continue;
+        const buyer = pool[Math.floor(rng() * pool.length)];
+        const owned = listing.cardUid ? removeOwnedCard(draft, listing.cardUid) : null;
+        draft.listings = draft.listings.filter((l) => l.id !== listing.id);
+        changed = true;
+        if (!owned) break;
+        buyer.inventory.push(listing.cardId);
+        const proceeds = netProceeds(listing.price);
+        draft.credits = Number.isFinite(draft.credits) ? draft.credits + proceeds : draft.credits;
+        draft.stats.creditsEarned += proceeds;
+        draft.stats.sales += 1;
+        const card = CARD_BY_ID.get(listing.cardId);
+        recordTrade(draft, listing.cardId, listing.price, buyer.id, draft.playerId, 'market', now);
+        addActivity(
+          draft,
+          'market',
+          `${buyer.name} a acheté ${card?.name ?? 'votre carte'} pour ${listing.price} F1C (net ${proceeds} F1C).`,
+          { amount: proceeds, cardId: listing.cardId },
+        );
+        break;
+      }
+    }
+
     // Restock to keep the marketplace liquid.
     const npcCount = draft.listings.filter((l) => l.origin === 'npc').length;
     const toAdd = Math.max(0, Math.min(8, MARKET_TARGET_LISTINGS - npcCount));
@@ -556,6 +643,14 @@ export function advanceWorld(state: GameState, now: number): WorldTickResult {
     // Auctions: NPC bids on live lots + new lots to keep the board full.
     for (const auction of draft.auctions) {
       if (auction.settled || auction.endsAt <= now) continue;
+      // A collector may take a player's lot at the buyout price at any time.
+      if (auction.origin === 'player' && auction.buyoutPrice && now - auction.createdAt >= 5 * 60_000) {
+        const buyoutRng = seededRandom(hashString(`buyout:${auction.id}:${Math.floor(now / 45_000)}`));
+        if (buyoutRng() < 0.12 && npcBuyoutAuction(draft, auction, now, buyoutRng)) {
+          changed = true;
+          continue;
+        }
+      }
       const bidRng = seededRandom(hashString(`${auction.id}:${Math.floor(now / 60_000)}`));
       if (bidRng() > 0.5) continue;
       const top = [...auction.bids].sort((a, b) => b.amount - a.amount)[0];
