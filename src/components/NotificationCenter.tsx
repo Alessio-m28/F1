@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Package, Smartphone, Sparkles, Tag } from 'lucide-react';
+import { Bell, CheckCheck, Coins, Package, Smartphone, Sparkles, Tag } from 'lucide-react';
 import { useGame } from '../hooks/useGame';
 import { gameStore } from '../services/game';
 import { unreadNotifications } from '../services/notifications';
@@ -19,6 +19,7 @@ const KIND_ICON = {
   update: Sparkles,
   'packs-full': Package,
   'market-watch': Tag,
+  sale: Coins,
 } as const;
 
 /**
@@ -53,9 +54,11 @@ export function NotificationCenter() {
         url:
           entry.kind === 'update'
             ? 'changelog'
-            : entry.kind === 'market-watch' && entry.cardId
-              ? `card/${entry.cardId}`
-              : 'packs',
+            : entry.kind === 'sale'
+              ? 'market'
+              : entry.kind === 'market-watch' && entry.cardId
+                ? `card/${entry.cardId}`
+                : 'packs',
       });
     }
   }, [state.notifications]);
@@ -67,7 +70,7 @@ export function NotificationCenter() {
       // A first message proves the setup works right away.
       void showDeviceNotification({
         title: 'Notifications activées',
-        body: 'F1 LEGENDS vous prévient ici pour les mises à jour, la réserve pleine et les cartes surveillées.',
+        body: 'F1 LEGENDS vous prévient ici pour les mises à jour, la réserve pleine, les ventes de vos cartes et les cartes surveillées.',
         tag: 'device-ready',
       });
     }
@@ -100,6 +103,10 @@ export function NotificationCenter() {
     }
     if (notification.kind === 'market-watch' && notification.cardId) {
       navigate(`/card/${notification.cardId}`);
+      return;
+    }
+    if (notification.kind === 'sale') {
+      navigate('/market');
       return;
     }
     navigate('/packs');
@@ -159,7 +166,7 @@ export function NotificationCenter() {
                 <Bell className="mx-auto h-5 w-5 text-[#3f4653]" />
                 <p className="mt-2 text-[12px] text-[#8b93a1]">Aucune notification pour le moment.</p>
                 <p className="mt-1 text-[10.5px] text-[#5f6774]">
-                  Les mises à jour, la réserve de boosters et les alertes du marché apparaîtront ici.
+                  Les mises à jour, la réserve de boosters, les ventes de vos cartes et les alertes du marché apparaîtront ici.
                 </p>
               </div>
             ) : (
@@ -181,7 +188,9 @@ export function NotificationCenter() {
                           'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
                           notification.kind === 'update'
                             ? 'border-[#3d8bff]/25 bg-[#3d8bff]/10 text-[#8dbcff]'
-                            : 'border-[#ffcc4d]/25 bg-[#ffcc4d]/10 text-[#ffcc4d]',
+                            : notification.kind === 'sale'
+                              ? 'border-[#47d16c]/25 bg-[#47d16c]/10 text-[#9ff0b8]'
+                              : 'border-[#ffcc4d]/25 bg-[#ffcc4d]/10 text-[#ffcc4d]',
                         )}
                       >
                         <Icon className="h-3.5 w-3.5" />

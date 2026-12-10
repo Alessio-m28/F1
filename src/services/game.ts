@@ -292,7 +292,10 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
       Boolean(
         entry &&
           typeof entry.id === 'string' &&
-          (entry.kind === 'update' || entry.kind === 'packs-full' || entry.kind === 'market-watch') &&
+          (entry.kind === 'update' ||
+            entry.kind === 'packs-full' ||
+            entry.kind === 'market-watch' ||
+            entry.kind === 'sale') &&
           typeof entry.title === 'string' &&
           typeof entry.body === 'string',
       ),
@@ -306,7 +309,9 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
       at: Number.isFinite(entry.at) ? entry.at : now,
       read: entry.read === true,
       ...(typeof entry.version === 'string' ? { version: entry.version } : {}),
-      ...(entry.kind === 'market-watch' && typeof entry.cardId === 'string' && CARD_BY_ID.has(entry.cardId)
+      ...((entry.kind === 'market-watch' || entry.kind === 'sale') &&
+      typeof entry.cardId === 'string' &&
+      CARD_BY_ID.has(entry.cardId)
         ? { cardId: entry.cardId }
         : {}),
     }));

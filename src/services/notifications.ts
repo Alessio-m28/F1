@@ -25,6 +25,36 @@ function push(state: GameState, notification: AppNotification): void {
   state.notifications = [notification, ...state.notifications].slice(0, MAX_NOTIFICATIONS);
 }
 
+export interface SaleNotificationInput {
+  cardId: string;
+  buyerName: string;
+  /** Price paid by the buyer, in F1C. */
+  price: number;
+  /** Credits the player receives after the market fee. */
+  proceeds: number;
+  channel: 'listing' | 'auction';
+}
+
+/**
+ * Tells the player that a collector bought one of their cards. Called by the
+ * simulated world the moment a listing or an auction is sold, so the message
+ * also reaches the phone through the notification centre.
+ */
+export function notifySale(state: GameState, sale: SaleNotificationInput, now = Date.now()): void {
+  const card = CARD_BY_ID.get(sale.cardId);
+  if (!card) return;
+  const where = sale.channel === 'auction' ? 'à votre enchère' : 'au marché';
+  push(state, {
+    id: uid('ntf'),
+    kind: 'sale',
+    title: `Vente : ${card.name}`,
+    body: `${sale.buyerName} a acheté votre carte ${where} pour ${formatCredits(sale.price)}. Net ${formatCredits(sale.proceeds)} sur votre solde.`,
+    at: now,
+    read: false,
+    cardId: card.id,
+  });
+}
+
 /**
  * One message per watched card, with the cheapest new offer. Each current
  * listing is then marked as announced so the same offer never repeats.

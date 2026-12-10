@@ -14,9 +14,27 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.32.0';
+export const APP_VERSION = '2.33.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.33.0',
+    date: '2026-12-10',
+    title: 'Notification quand une carte se vend',
+    summary:
+      'Quand un collectionneur achète une de vos cartes, au marché comme aux enchères, une notification arrive dans la cloche et sur votre téléphone.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Une vente au marché envoie une notification avec le nom de l’acheteur, le prix payé et le net reçu.',
+          'Une enchère vendue, par achat immédiat ou à la clôture, envoie aussi cette notification.',
+          'La cloche garde un message vert « Vente » ; un appui ouvre le marché.',
+          'Si les notifications du téléphone sont activées, le message arrive aussi dans la barre du téléphone.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.32.0',
     date: '2026-12-10',

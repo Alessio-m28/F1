@@ -141,7 +141,7 @@ export interface AchievementUnlock {
   claimedAt?: number;
 }
 
-export type AppNotificationKind = 'update' | 'packs-full' | 'market-watch';
+export type AppNotificationKind = 'update' | 'packs-full' | 'market-watch' | 'sale';
 
 /** In-app message kept in the save, shown from the header bell. */
 export interface AppNotification {
@@ -153,7 +153,7 @@ export interface AppNotification {
   read: boolean;
   /** App version for `update` notifications. */
   version?: string;
-  /** Card id for `market-watch` notifications. */
+  /** Card id for `market-watch` and `sale` notifications. */
   cardId?: string;
 }
 

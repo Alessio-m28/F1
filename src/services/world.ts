@@ -4,6 +4,7 @@ import type { CardDef, RarityKey } from '../data/types';
 import { clamp, hashString, seededRandom, uid } from '../utils/format';
 import { buildMarketContext, netProceeds, priceOf } from './economy';
 import { FRIEND_TRADE_RATIO, isFriend, STANDARD_TRADE_RATIO } from './friends';
+import { notifySale } from './notifications';
 import type {
   Auction,
   Collectors,
@@ -404,6 +405,13 @@ function npcBuyoutAuction(state: GameState, auction: Auction, now: number, rng: 
     `${buyer.name} a acheté immédiatement ${card?.name ?? 'votre lot'} pour ${amount} F1C (net ${proceeds} F1C).`,
     { amount: proceeds, cardId: auction.cardId },
   );
+  notifySale(state, {
+    cardId: auction.cardId,
+    buyerName: buyer.name,
+    price: amount,
+    proceeds,
+    channel: 'auction',
+  }, now);
   recordTrade(state, auction.cardId, amount, buyer.id, auction.sellerId, 'auction', now);
   return true;
 }
@@ -454,6 +462,13 @@ export function settleAuctions(state: GameState, now: number): void {
       addActivity(state, 'auction', `Votre enchère est vendue ${top.amount} F1C (net ${proceeds} F1C).`, {
         amount: proceeds,
       });
+      notifySale(state, {
+        cardId: auction.cardId,
+        buyerName: top.bidderName,
+        price: top.amount,
+        proceeds,
+        channel: 'auction',
+      }, auction.endsAt);
     }
 
     recordTrade(
@@ -489,6 +504,7 @@ export function advanceWorld(state: GameState, now: number): WorldTickResult {
     trades: state.trades.map((t) => ({ ...t })),
     marketTrades: [...state.marketTrades],
     activity: [...state.activity],
+    notifications: [...state.notifications],
     stats: { ...state.stats },
     openedPacks: [...state.openedPacks],
     packs: state.packs,
@@ -624,6 +640,13 @@ export function advanceWorld(state: GameState, now: number): WorldTickResult {
           `${buyer.name} a acheté ${card?.name ?? 'votre carte'} pour ${listing.price} F1C (net ${proceeds} F1C).`,
           { amount: proceeds, cardId: listing.cardId },
         );
+        notifySale(draft, {
+          cardId: listing.cardId,
+          buyerName: buyer.name,
+          price: listing.price,
+          proceeds,
+          channel: 'listing',
+        }, now);
         break;
       }
     }
