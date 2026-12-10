@@ -14,9 +14,33 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.26.0';
+export const APP_VERSION = '2.27.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.27.0',
+    date: '2026-12-10',
+    title: 'Les bots choisissent leurs cartes',
+    summary:
+      'Dans la place des échanges, chaque bot choisit la carte qu’il donne et les cartes qu’il veut dans votre collection.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Le bot sélectionne une carte de sa collection et les cartes qu’il veut chez vous.',
+          'Si une seule carte ne suffit pas, il en demande deux ou trois pour équilibrer l’échange.',
+          'Les cartes choisies par le bot s’affichent dans l’offre, puis dans l’échange déjà rempli.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le bot préfère les cartes qu’il ne possède pas encore.',
+          'Les offres se recalculent quand votre collection change.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.26.0',
     date: '2026-12-10',

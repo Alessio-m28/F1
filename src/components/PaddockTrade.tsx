@@ -99,15 +99,15 @@ function PickRail({
 export function PaddockTradeDock({
   bots,
   initialPartnerId,
-  initialGiveUid,
-  initialReceiveCardId,
+  initialGiveUids,
+  initialReceiveCardIds,
   onClose,
   onSent,
 }: {
   bots: PaddockProfile[];
   initialPartnerId?: string | null;
-  initialGiveUid?: string | null;
-  initialReceiveCardId?: string | null;
+  initialGiveUids?: string[] | null;
+  initialReceiveCardIds?: string[] | null;
   onClose: () => void;
   onSent: (tradeId: string) => void;
 }) {
@@ -116,8 +116,10 @@ export function PaddockTradeDock({
   const [partnerId, setPartnerId] = useState<string | null>(() =>
     initialPartnerId && bots.some((bot) => bot.id === initialPartnerId) ? initialPartnerId : bots[0]?.id ?? null,
   );
-  const [give, setGive] = useState<string[]>(() => (initialGiveUid ? [initialGiveUid] : []));
-  const [receive, setReceive] = useState<string[]>(() => (initialReceiveCardId ? [initialReceiveCardId] : []));
+  const [give, setGive] = useState<string[]>(() => Array.from(new Set(initialGiveUids ?? [])).slice(0, 3));
+  const [receive, setReceive] = useState<string[]>(() =>
+    Array.from(new Set(initialReceiveCardIds ?? [])).slice(0, 3),
+  );
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);

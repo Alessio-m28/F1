@@ -17,14 +17,58 @@ const MAX_BOARD_CARDS = 12;
 
 export interface PaddockTradeSeed {
   partnerId?: string;
-  giveUid?: string;
-  receiveCardId?: string;
+  /** Owned copies the player hands over. */
+  giveUids?: string[];
+  /** Cards the player asks for. */
+  receiveCardIds?: string[];
+}
+
+interface BoardCard {
+  uid: string;
+  card: CardDef;
+  value: number;
 }
 
 interface BotProposal {
   bot: PaddockProfile;
-  receive: CardDef;
-  give: { uid: string; card: CardDef };
+  /** Cards the bot hands over. */
+  receive: CardDef[];
+  /** Cards the bot asks for, chosen from the player's free copies. */
+  give: BoardCard[];
+}
+
+/**
+ * The bot wants at least `target` of value. It takes the smallest package it
+ * can get, and it prefers cards it does not own yet. One, two or three cards.
+ */
+function pickWantedPackage(cards: BoardCard[], target: number, botOwns: Set<string>): BoardCard[] | null {
+  const fresh = (entry: BoardCard) => (botOwns.has(entry.card.id) ? 1 : 0);
+  const single = cards
+    .filter((entry) => entry.value >= target)
+    .sort((a, b) => fresh(a) - fresh(b) || a.value - b.value)[0];
+  if (single) return [single];
+
+  const pool = [...cards].sort((a, b) => b.value - a.value).slice(0, 9);
+  let pair: { sum: number; cards: BoardCard[] } | null = null;
+  for (let i = 0; i < pool.length; i += 1) {
+    for (let j = i + 1; j < pool.length; j += 1) {
+      const sum = pool[i].value + pool[j].value;
+      if (sum < target) continue;
+      if (!pair || sum < pair.sum) pair = { sum, cards: [pool[i], pool[j]] };
+    }
+  }
+  if (pair) return pair.cards;
+
+  for (let i = 0; i < pool.length; i += 1) {
+    for (let j = i + 1; j < pool.length; j += 1) {
+      for (let k = j + 1; k < pool.length; k += 1) {
+        if (pool[i].value + pool[j].value + pool[k].value >= target) {
+          return [pool[i], pool[j], pool[k]];
+        }
+      }
+    }
+  }
+  return null;
 }
 
 function readStoredIds(key: string): string[] {
@@ -254,26 +298,32 @@ function BotProposals({
   const committed = useMemo(() => committedCardUids(state), [state]);
   const proposals = useMemo(() => {
     const ownedIds = new Set(state.collection.map((owned) => owned.cardId));
-    const available = state.collection
-      .filter((owned) => !committed.has(owned.uid))
-      .map((owned) => ({ uid: owned.uid, card: CARD_BY_ID.get(owned.cardId) }))
-      .filter((entry): entry is { uid: string; card: CardDef } => Boolean(entry.card));
+    // One free copy per card definition: the dock groups copies by card id.
+    const seen = new Set<string>();
+    const available: BoardCard[] = [];
+    for (const owned of state.collection) {
+      if (committed.has(owned.uid) || seen.has(owned.cardId)) continue;
+      const card = CARD_BY_ID.get(owned.cardId);
+      if (!card) continue;
+      seen.add(owned.cardId);
+      available.push({ uid: owned.uid, card, value: cardValue(state, card.id) });
+    }
     const result: BotProposal[] = [];
     for (const bot of bots) {
       const collector = collectorForPaddockBot(bot, state);
       if (!collector) continue;
-      const botCards = [...new Set(collector.inventory)]
+      const botOwns = new Set(collector.inventory);
+      // The bot puts on the table cards the player still needs.
+      const botCards = [...botOwns]
         .map((id) => CARD_BY_ID.get(id))
         .filter((card): card is CardDef => Boolean(card))
         .filter((card) => !ownedIds.has(card.id))
         .sort((a, b) => cardValue(state, b.id) - cardValue(state, a.id));
-      for (const receive of botCards) {
-        const receiveValue = cardValue(state, receive.id);
-        const give = available
-          .filter((entry) => cardValue(state, entry.card.id) >= receiveValue * STANDARD_TRADE_RATIO)
-          .sort((a, b) => cardValue(state, a.card.id) - cardValue(state, b.card.id))[0];
+      for (const receive of botCards.slice(0, 8)) {
+        const target = cardValue(state, receive.id) * STANDARD_TRADE_RATIO;
+        const give = pickWantedPackage(available, target, botOwns);
         if (!give) continue;
-        result.push({ bot, receive, give });
+        result.push({ bot, receive: [receive], give });
         break;
       }
       if (result.length >= 3) break;
@@ -291,7 +341,7 @@ function BotProposals({
             <span className="num rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-[#8b93a1]">{proposals.length}</span>
           </p>
           <p className="mt-0.5 text-[10px] leading-relaxed text-[#6f7887]">
-            Ils ont repéré une carte dans votre collection. Ouvrez l’échange pour voir le détail.
+            Ils choisissent la carte qu’ils donnent et les cartes qu’ils veulent. Ouvrez l’échange pour voir le détail.
           </p>
         </div>
         <Badge tone="violet">Offres</Badge>
@@ -308,7 +358,7 @@ function BotProposals({
         ) : (
           proposals.map(({ bot, receive, give }) => (
             <div
-              key={`${bot.id}:${receive.id}:${give.uid}`}
+              key={`${bot.id}:${receive.map((card) => card.id).join('-')}:${give.map((entry) => entry.uid).join('-')}`}
               className="rounded-lg border border-white/[0.06] bg-black/20 p-2"
             >
               <div className="flex items-center gap-2">
@@ -325,7 +375,13 @@ function BotProposals({
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => onPropose({ partnerId: bot.id, receiveCardId: receive.id, giveUid: give.uid })}
+                  onClick={() =>
+                    onPropose({
+                      partnerId: bot.id,
+                      receiveCardIds: receive.map((card) => card.id),
+                      giveUids: give.map((entry) => entry.uid),
+                    })
+                  }
                   aria-label={`Ouvrir l’échange proposé par ${bot.name}`}
                   className="shrink-0"
                 >
@@ -333,18 +389,32 @@ function BotProposals({
                 </Button>
               </div>
               <div className="mt-1.5 flex items-center gap-1.5">
-                <span className="w-7 shrink-0">
-                  <CardVisual card={receive} size="xs" interactive={false} />
+                <span className="flex shrink-0 items-center gap-1">
+                  {receive.slice(0, 3).map((card) => (
+                    <span key={card.id} className="w-7">
+                      <CardVisual card={card} size="xs" interactive={false} />
+                    </span>
+                  ))}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[10px] text-[#8dbcff]" title={receive.name}>
-                  {receive.name}
+                <span
+                  className="min-w-0 flex-1 truncate text-[10px] text-[#8dbcff]"
+                  title={receive.map((card) => card.name).join(' + ')}
+                >
+                  {receive.map((card) => card.name).join(' + ')}
                 </span>
                 <ArrowLeftRight className="h-3 w-3 shrink-0 text-[#6f7887]" aria-hidden />
-                <span className="w-7 shrink-0">
-                  <CardVisual card={give.card} size="xs" interactive={false} />
+                <span className="flex shrink-0 items-center gap-1">
+                  {give.slice(0, 3).map((entry) => (
+                    <span key={entry.uid} className="w-7">
+                      <CardVisual card={entry.card} size="xs" interactive={false} />
+                    </span>
+                  ))}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[10px] text-[#c3c9d6]" title={give.card.name}>
-                  {give.card.name}
+                <span
+                  className="min-w-0 flex-1 truncate text-[10px] text-[#c3c9d6]"
+                  title={give.map((entry) => entry.card.name).join(' + ')}
+                >
+                  {give.map((entry) => entry.card.name).join(' + ')}
                 </span>
               </div>
             </div>
@@ -413,7 +483,7 @@ export function PaddockExchangeBoard({
       });
       return;
     }
-    onPropose({ partnerId: matches[0].bot.id, receiveCardId: cardId });
+    onPropose({ partnerId: matches[0].bot.id, receiveCardIds: [cardId] });
   };
 
   const proposeOffered = (cardId: string) => {
@@ -426,7 +496,7 @@ export function PaddockExchangeBoard({
       });
       return;
     }
-    onPropose({ giveUid: available.uid });
+    onPropose({ giveUids: [available.uid] });
   };
 
   return (

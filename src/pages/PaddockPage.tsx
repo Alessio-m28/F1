@@ -727,13 +727,13 @@ export default function PaddockPage() {
               <PaddockTradeDock
                 key={
                   tradeSeed
-                    ? `${tradeSeed.partnerId ?? 'auto'}:${tradeSeed.giveUid ?? ''}:${tradeSeed.receiveCardId ?? ''}`
+                    ? `${tradeSeed.partnerId ?? 'auto'}:${(tradeSeed.giveUids ?? []).join(',')}:${(tradeSeed.receiveCardIds ?? []).join(',')}`
                     : 'manual'
                 }
                 bots={onlineBots}
                 initialPartnerId={tradeSeed?.partnerId ?? (selected?.kind === 'bot' ? selected.id : null)}
-                initialGiveUid={tradeSeed?.giveUid}
-                initialReceiveCardId={tradeSeed?.receiveCardId}
+                initialGiveUids={tradeSeed?.giveUids}
+                initialReceiveCardIds={tradeSeed?.receiveCardIds}
                 onClose={closeTrade}
                 onSent={onTradeSent}
               />
