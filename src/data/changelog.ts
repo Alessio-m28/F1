@@ -14,9 +14,34 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.28.0';
+export const APP_VERSION = '2.29.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.29.0',
+    date: '2026-12-10',
+    title: 'Calendrier de l’avent',
+    summary:
+      'Nouvel événement de Noël : une case par jour jusqu’au 24 décembre, avec des crédits, des boosters bonus et des cartes rares. Tous les comptes repartent de zéro pour l’occasion.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Une page Calendrier de l’avent avec 24 cases à ouvrir.',
+          'Chaque case donne un cadeau : crédits, boosters bonus ou carte Épique / Légendaire.',
+          'La case du jour est mise en avant, et un compteur suit les cadeaux encore disponibles.',
+          'Une carte accueil mène au calendrier pendant le mois de décembre.',
+        ],
+      },
+      {
+        kind: 'fixed',
+        items: [
+          'Tous les comptes sont remis à zéro : collection, crédits, succès, missions et progression repartent de zéro.',
+          'Les anciennes sauvegardes de la saison précédente ne sont plus chargées.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.28.0',
     date: '2026-12-10',

@@ -2,14 +2,14 @@ import type { CardDef, RarityKey } from '../data/types';
 import type { VariantKey } from '../data/variants';
 
 /** Bump when the persisted shape changes in a breaking way. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface OwnedCard {
   /** Unique instance id — the same card definition can be owned many times. */
   uid: string;
   cardId: string;
   acquiredAt: number;
-  source: 'pack' | 'market' | 'auction' | 'trade' | 'pack-open' | 'starter';
+  source: 'pack' | 'market' | 'auction' | 'trade' | 'pack-open' | 'starter' | 'advent';
   favorite: boolean;
   /** Rare finish rolled at the drop. Absent on normal cards. */
   variant?: VariantKey;
@@ -201,6 +201,12 @@ export interface MissionPeriodState {
   claimed: string[];
 }
 
+export interface AdventState {
+  /** Calendar year of the event; a new year resets the doors. */
+  year: number;
+  claimed: number[];
+}
+
 export interface MissionState {
   daily: MissionPeriodState;
   weekly: MissionPeriodState;
@@ -247,6 +253,7 @@ export interface GameState {
   packsFullNotified?: boolean;
   lastMarketTick: number;
   missions: MissionState;
+  advent: AdventState;
   openedPacks: Array<{ id: string; packId: string; at: number; cardIds: string[] }>;
 }
 
@@ -262,6 +269,12 @@ export interface GameStoreApi {
     data?: { cards: CardDef[]; packsOpened: number; variants: Array<VariantKey | null> };
   };
   claimMission(scope: MissionScope, id: string): { ok: boolean; error?: string; data?: { bonusPacks: number } };
+  /** Opens one door of the advent calendar (1..24). */
+  claimAdventGift(day: number): {
+    ok: boolean;
+    error?: string;
+    data?: { credits: number; bonusPacks: number; card?: CardDef };
+  };
   listCard(uid: string, price: number): { ok: boolean; error?: string };
   sellDuplicateCards(cardIds?: string[]): { ok: boolean; error?: string; data?: { sold: number; credits: number } };
   cancelListing(id: string): { ok: boolean; error?: string };

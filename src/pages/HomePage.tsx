@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   ArrowLeftRight,
   Gavel,
+  Gift,
   Layers,
   LineChart,
   Package,
@@ -18,6 +19,7 @@ import { PACKS, type PackId } from '../data/packs';
 import { RARITIES, byRarityDesc } from '../data/rarities';
 import { buildMarketContext, collectionValue, marketOverview } from '../services/economy';
 import { buildGoals, completion, uniqueOwned } from '../services/collection';
+import { claimableAdventCount, isAdventSeason } from '../services/advent';
 import { useGame } from '../hooks/useGame';
 import { PageHeader } from '../components/Layout';
 import { PackTimerCard } from '../components/PackTimer';
@@ -257,6 +259,28 @@ export default function HomePage() {
         </div>
 
         <div className="space-y-4">
+          {isAdventSeason() && (
+            <Link
+              to="/advent"
+              className="group block overflow-hidden rounded-xl border border-[#ffd166]/25 bg-[#100f08] p-4 transition hover:border-[#ffd166]/50"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="eyebrow flex items-center gap-1.5 text-[#ffd166]">
+                    <Gift className="h-3 w-3" /> Calendrier de l’avent
+                  </p>
+                  <p className="mt-1 text-[13px] text-white">
+                    {claimableAdventCount(state) > 0
+                      ? `${claimableAdventCount(state)} cadeau${claimableAdventCount(state) > 1 ? 'x' : ''} à ouvrir`
+                      : 'Tous les cadeaux sont récupérés'}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#8b93a1]">Une case par jour jusqu’au 24 décembre.</p>
+                </div>
+                <Gift className="h-8 w-8 shrink-0 text-[#ffd166] transition group-hover:scale-105" />
+              </div>
+            </Link>
+          )}
+
           <PackTimerCard />
 
           <Panel title="Raccourcis">

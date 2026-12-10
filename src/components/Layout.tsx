@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   Award,
   Gavel,
+  Gift,
   History,
   Home,
   Image as ImageIcon,
@@ -28,6 +29,7 @@ import { PACK_TIMER } from '../data/packs';
 import { msUntilNextPack } from '../services/packs';
 import { unclaimedCount } from '../services/achievements';
 import { claimableMissions } from '../services/missions';
+import { claimableAdventCount } from '../services/advent';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
 import { useAchievementWatch } from '../hooks/useAchievements';
@@ -50,6 +52,7 @@ const ROUTE_ACCENT: Record<string, string> = {
   catalog: '#c8ced8',
   achievements: '#ffcc4d',
   missions: '#ffd166',
+  advent: '#ffd166',
 };
 
 /* Page camera moves live in the shared motion system (routeVariants). */
@@ -66,6 +69,7 @@ const KNOWN_SECTIONS = new Set([
   'catalog',
   'achievements',
   'missions',
+  'advent',
 ]);
 
 const NAV = [
@@ -81,6 +85,7 @@ const NAV = [
   { to: '/stats', label: 'Statistiques', icon: LineChart },
   { to: '/achievements', label: 'Succès', icon: Award },
   { to: '/missions', label: 'Missions', icon: Target },
+  { to: '/advent', label: 'Calendrier de l’avent', icon: Gift },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Collection Meme', icon: Laugh },
   { to: '/changelog', label: 'Nouveautés', icon: History },
@@ -103,6 +108,7 @@ const MORE_NAV = [
   { to: '/stats', label: 'Stats', icon: LineChart },
   { to: '/achievements', label: 'Succès', icon: Award },
   { to: '/missions', label: 'Missions', icon: Target },
+  { to: '/advent', label: 'Calendrier', icon: Gift },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Memes', icon: Laugh },
   { to: '/catalog', label: 'Catalogue', icon: LayoutGrid },
@@ -194,6 +200,7 @@ export function Layout() {
   const { state } = useGame();
   const claimableAchievements = unclaimedCount(state);
   const claimableMissionCount = claimableMissions(state).length;
+  const adventGiftCount = claimableAdventCount(state);
   useAchievementWatch();
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, restDelta: 0.001 });
@@ -245,7 +252,9 @@ export function Layout() {
                 ? claimableAchievements
                 : item.to === '/missions'
                   ? claimableMissionCount
-                  : undefined
+                  : item.to === '/advent'
+                    ? adventGiftCount
+                    : undefined
             }
           />
         ))}
@@ -259,7 +268,9 @@ export function Layout() {
                 ? claimableAchievements
                 : item.to === '/missions'
                   ? claimableMissionCount
-                  : undefined
+                  : item.to === '/advent'
+                    ? adventGiftCount
+                    : undefined
             }
           />
         ))}

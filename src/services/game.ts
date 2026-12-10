@@ -29,6 +29,14 @@ import {
 import { ACHIEVEMENT_BY_ID, achievementReward, unclaimedAchievements, withAchievements } from './achievements';
 import { withNotifications } from './notifications';
 import {
+  ADVENT_DAYS,
+  adventDay,
+  adventYear,
+  giftForDay,
+  giftLabel,
+  sanitizeAdvent,
+} from './advent';
+import {
   createPeriod,
   missionClaimed,
   missionDone,
@@ -89,6 +97,7 @@ const clone = (state: GameState): GameState => ({
   watchedListings: [...state.watchedListings],
   openedPacks: [...state.openedPacks],
   packs: { ...state.packs },
+  advent: { year: state.advent.year, claimed: [...state.advent.claimed] },
   missions: {
     bonusPacks: state.missions.bonusPacks,
     daily: { ...state.missions.daily, baseline: { ...state.missions.daily.baseline }, ids: [...state.missions.daily.ids], claimed: [...state.missions.daily.claimed] },
@@ -140,6 +149,7 @@ export function createInitialState(now = Date.now()): GameState {
       weekly: createPeriod('weekly', stats, now),
       bonusPacks: 0,
     },
+    advent: { year: adventYear(now), claimed: [] },
     achievements: [],
     notifications: [],
     claimedGiftIds: [],
@@ -259,6 +269,7 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
   state.activity = (Array.isArray(input.activity) ? input.activity : []).slice(0, 60);
   state.stats = { ...emptyStats(), ...(input.stats ?? {}) };
   state.missions = sanitizeMissions(input.missions, state.stats, now);
+  state.advent = sanitizeAdvent(input.advent, now);
   const seenAchievements = new Set<string>();
   state.achievements = (Array.isArray(input.achievements) ? input.achievements : [])
     .filter((entry): entry is { id: string; at: number; claimedAt?: number } =>
@@ -367,8 +378,11 @@ class GameStore {
     if (this.initializing || this.snapshot.ready) return;
     this.initializing = true;
     try {
-      const saved = await loadSave();
+      const stored = await loadSave();
       const now = Date.now();
+      // Season 2 opens on a clean slate: saves from an older version are
+      // discarded once, so every account restarts with the advent calendar.
+      const saved = stored && stored.version === SAVE_VERSION ? stored : null;
       let state = sanitizeState(saved, now);
       state = accruePacks(state.packs, now) === state.packs ? state : { ...state, packs: accruePacks(state.packs, now) };
       const world = advanceWorld(state, now);
@@ -598,6 +612,37 @@ class GameStore {
     const result = this.openPacks(packId, 1);
     if (!result.ok || !result.data) return { ok: false, error: result.error };
     return { ok: true, data: result.data.cards };
+  }
+
+  /* ------------------------------------------------------ advent calendar */
+
+  claimAdventGift(day: number): ActionResult<{ credits: number; bonusPacks: number; card?: CardDef }> {
+    const state = this.snapshot.state;
+    const now = Date.now();
+    if (!Number.isInteger(day) || day < 1 || day > ADVENT_DAYS) {
+      return { ok: false, error: 'Case du calendrier inconnue.' };
+    }
+    if (day > adventDay(now)) return { ok: false, error: 'Cette case n’est pas encore ouverte.' };
+    if (state.advent.claimed.includes(day)) return { ok: false, error: 'Ce cadeau a déjà été récupéré.' };
+
+    const gift = giftForDay(day, state.advent.year);
+    const next = clone(state);
+    next.advent.claimed = [...next.advent.claimed, day];
+    if (gift.credits) next.credits += gift.credits;
+    if (gift.bonusPacks) next.missions.bonusPacks += gift.bonusPacks;
+    if (gift.card) {
+      const variant = rollVariant();
+      addOwnedCard(next, gift.card.id, 'advent', now, undefined, variant ?? undefined);
+    }
+    addActivity(next, 'system', `Calendrier de l’avent, case ${day} : ${giftLabel(gift)}.`, {
+      amount: gift.credits,
+      cardId: gift.card?.id,
+    });
+    this.commit(next);
+    return {
+      ok: true,
+      data: { credits: gift.credits ?? 0, bonusPacks: gift.bonusPacks ?? 0, card: gift.card },
+    };
   }
 
   /* ---------------------------------------------------------- missions */
