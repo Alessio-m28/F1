@@ -17,6 +17,7 @@ import {
   Search,
   Settings,
   ShoppingBag,
+  Target,
   Timer,
   Trophy,
   Users,
@@ -26,6 +27,7 @@ import { APP_VERSION } from '../data/changelog';
 import { PACK_TIMER } from '../data/packs';
 import { msUntilNextPack } from '../services/packs';
 import { unclaimedCount } from '../services/achievements';
+import { claimableMissions } from '../services/missions';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
 import { useAchievementWatch } from '../hooks/useAchievements';
@@ -47,6 +49,7 @@ const ROUTE_ACCENT: Record<string, string> = {
   stats: '#8dbcff',
   catalog: '#c8ced8',
   achievements: '#ffcc4d',
+  missions: '#ffd166',
 };
 
 /* Page camera moves live in the shared motion system (routeVariants). */
@@ -62,6 +65,7 @@ const KNOWN_SECTIONS = new Set([
   'hall',
   'catalog',
   'achievements',
+  'missions',
 ]);
 
 const NAV = [
@@ -76,6 +80,7 @@ const NAV = [
   { to: '/paddock', label: 'Paddock', icon: Radio },
   { to: '/stats', label: 'Statistiques', icon: LineChart },
   { to: '/achievements', label: 'Succès', icon: Award },
+  { to: '/missions', label: 'Missions', icon: Target },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Collection Meme', icon: Laugh },
   { to: '/changelog', label: 'Nouveautés', icon: History },
@@ -97,6 +102,7 @@ const MORE_NAV = [
   { to: '/paddock', label: 'Paddock', icon: Radio },
   { to: '/stats', label: 'Stats', icon: LineChart },
   { to: '/achievements', label: 'Succès', icon: Award },
+  { to: '/missions', label: 'Missions', icon: Target },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Memes', icon: Laugh },
   { to: '/catalog', label: 'Catalogue', icon: LayoutGrid },
@@ -187,6 +193,7 @@ export function Layout() {
   const searchRef = useRef<HTMLInputElement>(null);
   const { state } = useGame();
   const claimableAchievements = unclaimedCount(state);
+  const claimableMissionCount = claimableMissions(state).length;
   useAchievementWatch();
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, restDelta: 0.001 });
@@ -233,7 +240,13 @@ export function Layout() {
           <SidebarLink
             key={item.to}
             {...item}
-            badge={item.to === '/achievements' ? claimableAchievements : undefined}
+            badge={
+              item.to === '/achievements'
+                ? claimableAchievements
+                : item.to === '/missions'
+                  ? claimableMissionCount
+                  : undefined
+            }
           />
         ))}
         <p className="eyebrow px-3 pb-1.5 pt-4">Univers</p>
@@ -241,7 +254,13 @@ export function Layout() {
           <SidebarLink
             key={item.to}
             {...item}
-            badge={item.to === '/achievements' ? claimableAchievements : undefined}
+            badge={
+              item.to === '/achievements'
+                ? claimableAchievements
+                : item.to === '/missions'
+                  ? claimableMissionCount
+                  : undefined
+            }
           />
         ))}
       </nav>

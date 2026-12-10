@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, type MotionStyle } from 'framer-motion';
-import { ArrowLeft, ChevronsRight, Clock, Layers, Package, Percent, Sparkles } from 'lucide-react';
+import { ArrowLeft, ChevronsRight, Clock, Gift, Layers, Package, Percent, Sparkles } from 'lucide-react';
 import { CARD_BY_ID, CATALOG } from '../data/catalog';
 import { PACK_BULK_LIMIT, PACK_LIST, PACK_TIMER, PACKS, type PackConfig, type PackId } from '../data/packs';
 import { RARITIES, RARITY_ORDER } from '../data/rarities';
@@ -58,6 +58,55 @@ export default function PacksPage() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-4">
+          <motion.article
+            className="relative overflow-hidden rounded-2xl border border-[#ffd166]/25 bg-[#100e07] p-4 sm:p-5"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: EASE.out }}
+          >
+            <div className="pointer-events-none absolute -left-20 -top-24 h-56 w-56 rounded-full bg-[#ffd166] opacity-[0.09] blur-3xl" />
+            <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#ffd166]/35 bg-[#ffd166]/12 text-[#ffd166]">
+                  <Gift className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[8.5px] uppercase tracking-[0.18em] text-[#ffd166]/80">Récompense de mission</p>
+                  <p className="mt-0.5 text-[14px] font-semibold text-white">
+                    {state.missions.bonusPacks} booster{state.missions.bonusPacks !== 1 ? 's' : ''} bonus
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#8b93a1]">
+                    5 cartes, une Légendaire garantie et les chances d’un ULTRA. Gratuit, sans timer.
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Button
+                  variant="gold"
+                  size="md"
+                  disabled={state.missions.bonusPacks <= 0}
+                  onClick={() => setActivePack({ packId: 'bonus', count: 1 })}
+                >
+                  <Gift className="h-4 w-4" /> Ouvrir
+                </Button>
+                {state.missions.bonusPacks > 1 && (
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={() =>
+                      setActivePack({ packId: 'bonus', count: Math.min(PACK_BULK_LIMIT, state.missions.bonusPacks) })
+                    }
+                  >
+                    <ChevronsRight className="h-4 w-4" /> Tout ouvrir · {Math.min(PACK_BULK_LIMIT, state.missions.bonusPacks)}
+                  </Button>
+                )}
+                <Link to="/missions" className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8b93a1] hover:text-white">
+                  Missions →
+                </Link>
+              </div>
+            </div>
+          </motion.article>
+
           {PACK_LIST.map((pack, packIndex) => {
             const price = pack.price;
             const canAfford = state.credits >= price;

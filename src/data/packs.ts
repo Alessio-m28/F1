@@ -15,7 +15,8 @@ export type PackId =
   | 'champions'
   | 'meme'
   | 'limited'
-  | 'ultra';
+  | 'ultra'
+  | 'bonus';
 
 export interface PackConfig {
   id: PackId;
@@ -64,6 +65,30 @@ export const PACKS: Record<PackId, PackConfig> = {
     },
     guaranteed: 'uncommon',
     series: 'SÉRIE HÉRITAGE',
+  },
+  bonus: {
+    id: 'bonus',
+    name: 'Booster Bonus',
+    tagline: 'La prime des missions.',
+    description:
+      'Récompense de mission : cinq cartes, les mêmes chances qu’un ULTRA et une Légendaire garantie. Il ne s’achète pas et ne consomme pas le timer.',
+    accent: '#ffd166',
+    accentSoft: 'rgba(255,209,102,0.22)',
+    cards: 5,
+    price: 0,
+    pool: ['driver', 'team', 'circuit', 'livery', 'principal'],
+    filter: 'none',
+    odds: {
+      common: 0,
+      uncommon: 0,
+      rare: 18,
+      epic: 32,
+      legendary: 35,
+      mythic: 12,
+      iconic: 3,
+    },
+    guaranteed: 'legendary',
+    series: 'SÉRIE RÉCOMPENSE',
   },
   ultra: {
     id: 'ultra',

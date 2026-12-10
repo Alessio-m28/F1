@@ -27,6 +27,7 @@ const FriendsPage = lazy(() => import('./pages/FriendsPage'));
 const PaddockPage = lazy(() => import('./pages/PaddockPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const AchievementsPage = lazy(() => import('./pages/AchievementsPage'));
+const MissionsPage = lazy(() => import('./pages/MissionsPage'));
 const HallPage = lazy(() => import('./pages/HallPage'));
 const MemePage = lazy(() => import('./pages/MemePage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -181,6 +182,7 @@ export default function App() {
               <Route path="paddock" element={<PageBoundary><PaddockPage /></PageBoundary>} />
               <Route path="stats" element={<PageBoundary><StatsPage /></PageBoundary>} />
               <Route path="achievements" element={<PageBoundary><AchievementsPage /></PageBoundary>} />
+              <Route path="missions" element={<PageBoundary><MissionsPage /></PageBoundary>} />
               <Route path="hall" element={<PageBoundary><HallPage /></PageBoundary>} />
               <Route path="memes" element={<PageBoundary><MemePage /></PageBoundary>} />
               <Route path="changelog" element={<PageBoundary><ChangelogPage /></PageBoundary>} />

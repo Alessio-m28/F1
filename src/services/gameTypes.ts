@@ -177,6 +177,37 @@ export interface PlayerStats {
   bestPullRarity?: RarityKey;
 }
 
+export type MissionScope = 'daily' | 'weekly';
+
+/** Player counters a mission can watch. Values are compared to a baseline. */
+export type MissionMetric =
+  | 'packsOpened'
+  | 'cardsObtained'
+  | 'sales'
+  | 'purchases'
+  | 'tradesCompleted'
+  | 'auctionsWon'
+  | 'bidsPlaced'
+  | 'creditsEarned'
+  | 'creditsSpent';
+
+/** One day or one week of missions, with the counters captured at its start. */
+export interface MissionPeriodState {
+  /** Local day (`2026-12-10`) or Monday of the week (`W-2026-12-07`). */
+  key: string;
+  startedAt: number;
+  baseline: Record<MissionMetric, number>;
+  ids: string[];
+  claimed: string[];
+}
+
+export interface MissionState {
+  daily: MissionPeriodState;
+  weekly: MissionPeriodState;
+  /** Bonus boosters won but not opened yet. */
+  bonusPacks: number;
+}
+
 export interface PackTimerState {
   available: number;
   /** Epoch ms of the last accrual anchor. */
@@ -215,6 +246,7 @@ export interface GameState {
   /** True once the 20/20 reserve notification has been sent for this fill. */
   packsFullNotified?: boolean;
   lastMarketTick: number;
+  missions: MissionState;
   openedPacks: Array<{ id: string; packId: string; at: number; cardIds: string[] }>;
 }
 
@@ -223,6 +255,13 @@ export interface GameStoreApi {
   ready: boolean;
   error: string | null;
   openPack(packId: string): CardDef[];
+  /** Opens boosters won from missions. */
+  openBonusPacks(count: number): {
+    ok: boolean;
+    error?: string;
+    data?: { cards: CardDef[]; packsOpened: number; variants: Array<VariantKey | null> };
+  };
+  claimMission(scope: MissionScope, id: string): { ok: boolean; error?: string; data?: { bonusPacks: number } };
   listCard(uid: string, price: number): { ok: boolean; error?: string };
   sellDuplicateCards(cardIds?: string[]): { ok: boolean; error?: string; data?: { sold: number; credits: number } };
   cancelListing(id: string): { ok: boolean; error?: string };

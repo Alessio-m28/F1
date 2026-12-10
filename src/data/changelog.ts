@@ -14,9 +14,35 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.27.0';
+export const APP_VERSION = '2.28.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.28.0',
+    date: '2026-12-10',
+    title: 'Missions quotidiennes et hebdomadaires',
+    summary:
+      'Trois missions par jour et trois par semaine. Chaque mission terminée donne un booster bonus, et les missions difficiles en donnent plus.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Trois missions quotidiennes courtes, renouvelées chaque minuit.',
+          'Trois missions hebdomadaires plus dures, renouvelées le lundi.',
+          'Chaque mission terminée rapporte 1 à 3 boosters bonus selon sa difficulté.',
+          'Une nouvelle page Missions montre la progression et le bouton de récompense.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le booster bonus reprend les chances d’un ULTRA : 5 cartes et une Légendaire garantie.',
+          'Les boosters bonus s’ouvrent depuis la page Boosters, sans crédits et sans utiliser le timer.',
+          'Les missions se débloquent toutes seules à partir des statistiques de la partie.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.27.0',
     date: '2026-12-10',

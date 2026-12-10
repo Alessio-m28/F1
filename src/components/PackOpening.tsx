@@ -135,16 +135,20 @@ export function PackOpening({
 }) {
   const pack = PACKS[packId];
   const price = pack.price;
+  // Bonus boosters are won from missions: no credits, no free-timer slot.
+  const bonus = packId === 'bonus';
   const { state } = useGame();
+  const bonusCount = state.missions.bonusPacks;
   const { push } = useToast();
   const [batchSize, setBatchSize] = useState(() => Math.max(1, Math.floor(initialCount)));
   const [packsOpened, setPacksOpened] = useState(0);
   const totalPrice = price * batchSize;
   const canAfford = price <= 0 || state.credits >= totalPrice;
-  const canOpen = price > 0 ? canAfford : state.packs.available >= batchSize;
-  const canOpenSingle = price > 0 ? state.credits >= price : state.packs.available > 0;
-  const unavailableDescription =
-    price > 0
+  const canOpen = bonus ? bonusCount >= batchSize : price > 0 ? canAfford : state.packs.available >= batchSize;
+  const canOpenSingle = bonus ? bonusCount > 0 : price > 0 ? state.credits >= price : state.packs.available > 0;
+  const unavailableDescription = bonus
+    ? 'Terminez une mission quotidienne ou hebdomadaire pour gagner un booster bonus.'
+    : price > 0
       ? `Il faut ${formatCredits(totalPrice)} pour ouvrir ${batchSize > 1 ? `ce lot de ${batchSize} boosters` : 'ce booster'}.`
       : state.packs.available <= 0
         ? 'La prochaine ouverture gratuite arrive dans quelques minutes.'
@@ -349,7 +353,7 @@ export function PackOpening({
       return;
     }
     openingRef.current = true;
-    const result = gameStore.openPacks(packId, batchSize);
+    const result = bonus ? gameStore.openBonusPacks(batchSize) : gameStore.openPacks(packId, batchSize);
     if (!result.ok || !result.data || result.data.cards.length === 0) {
       openingRef.current = false;
       tearTriggeredRef.current = false;
@@ -934,11 +938,13 @@ export function PackOpening({
                     : batchSize > 1
                       ? `Appuie sur le booster ou glisse sa bande : passé la moitié, les ${batchSize} boosters s’ouvrent seuls`
                       : 'Appuie sur le booster ou glisse sa bande : passé la moitié, il s’ouvre tout seul'
-                  : price > 0
-                    ? 'Crédits insuffisants pour ce lot'
-                    : batchSize > 1 && state.packs.available > 0
-                      ? `Il ne reste que ${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} pour ce lot`
-                      : 'La prochaine ouverture gratuite arrive bientôt'}
+                  : bonus
+                    ? 'Aucun booster bonus disponible'
+                    : price > 0
+                      ? 'Crédits insuffisants pour ce lot'
+                      : batchSize > 1 && state.packs.available > 0
+                        ? `Il ne reste que ${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} pour ce lot`
+                        : 'La prochaine ouverture gratuite arrive bientôt'}
               </p>
               {canOpen && !tearing && !sealBroken && (
                 <button
@@ -956,7 +962,9 @@ export function PackOpening({
                 </button>
               )}
               <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
-                {price > 0
+                {bonus
+                  ? `${bonusCount} booster${bonusCount !== 1 ? 's' : ''} bonus disponible${bonusCount !== 1 ? 's' : ''}`
+                  : price > 0
                   ? batchSize > 1
                     ? `${formatCredits(price)} / booster · total ${formatCredits(totalPrice)} · solde ${formatCredits(state.credits)}`
                     : `${formatCredits(price)} · solde ${formatCredits(state.credits)}`
@@ -1483,7 +1491,9 @@ export function PackOpening({
                   className="w-full sm:w-auto"
                 >
                   <Package className="h-4 w-4" />
-                  {price > 0 ? (
+                  {bonus ? (
+                    canOpenSingle ? `Un autre booster bonus (${bonusCount})` : 'Plus de booster bonus'
+                  ) : price > 0 ? (
                     canOpenSingle ? `Un autre ${pack.name.replace(/^Booster\s+/i, '')} · ${formatCredits(price)}` : 'Crédits insuffisants'
                   ) : (
                     <>
@@ -1503,9 +1513,11 @@ export function PackOpening({
               </div>
               {!canOpenSingle && (
                 <p className="mt-4 text-center text-[11px] text-white/40">
-                  {price > 0
-                    ? `Il manque ${formatCredits(Math.max(0, price - state.credits))} pour un autre ${pack.name.replace(/^Booster\s+/i, '')}.`
-                    : "Plus d'ouverture disponible. Le compteur continue : 1 booster toutes les 5 minutes (max 20)."}
+                  {bonus
+                    ? 'Terminez une mission pour gagner un autre booster bonus.'
+                    : price > 0
+                      ? `Il manque ${formatCredits(Math.max(0, price - state.credits))} pour un autre ${pack.name.replace(/^Booster\s+/i, '')}.`
+                      : "Plus d'ouverture disponible. Le compteur continue : 1 booster toutes les 5 minutes (max 20)."}
                 </p>
               )}
             </motion.div>

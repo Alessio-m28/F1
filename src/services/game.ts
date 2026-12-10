@@ -20,6 +20,7 @@ import {
   type FriendLink,
   type GameState,
   type Listing,
+  type MissionScope,
   type OwnedCard,
   type PlayerStats,
   type TradeOffer,
@@ -27,6 +28,14 @@ import {
 } from './gameTypes';
 import { ACHIEVEMENT_BY_ID, achievementReward, unclaimedAchievements, withAchievements } from './achievements';
 import { withNotifications } from './notifications';
+import {
+  createPeriod,
+  missionClaimed,
+  missionDone,
+  periodMissions,
+  sanitizeMissions,
+  withMissions,
+} from './missions';
 import { duplicateSaleGroups } from './collection';
 import { friendCode, normalizeFriendCode } from './friends';
 import { FRIEND_GIFT_MAX_CARDS, decodeFriendGift, encodeFriendGift, type FriendGift } from './giftCodes';
@@ -80,6 +89,11 @@ const clone = (state: GameState): GameState => ({
   watchedListings: [...state.watchedListings],
   openedPacks: [...state.openedPacks],
   packs: { ...state.packs },
+  missions: {
+    bonusPacks: state.missions.bonusPacks,
+    daily: { ...state.missions.daily, baseline: { ...state.missions.daily.baseline }, ids: [...state.missions.daily.ids], claimed: [...state.missions.daily.claimed] },
+    weekly: { ...state.missions.weekly, baseline: { ...state.missions.weekly.baseline }, ids: [...state.missions.weekly.ids], claimed: [...state.missions.weekly.claimed] },
+  },
 });
 
 function emptyStats(): PlayerStats {
@@ -102,6 +116,7 @@ function emptyStats(): PlayerStats {
 
 export function createInitialState(now = Date.now()): GameState {
   const playerId = 'local-player';
+  const stats = emptyStats();
   const base: GameState = {
     version: SAVE_VERSION,
     playerId,
@@ -119,7 +134,12 @@ export function createInitialState(now = Date.now()): GameState {
     trades: [],
     marketTrades: [],
     activity: [],
-    stats: emptyStats(),
+    stats,
+    missions: {
+      daily: createPeriod('daily', stats, now),
+      weekly: createPeriod('weekly', stats, now),
+      bonusPacks: 0,
+    },
     achievements: [],
     notifications: [],
     claimedGiftIds: [],
@@ -238,6 +258,7 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
   );
   state.activity = (Array.isArray(input.activity) ? input.activity : []).slice(0, 60);
   state.stats = { ...emptyStats(), ...(input.stats ?? {}) };
+  state.missions = sanitizeMissions(input.missions, state.stats, now);
   const seenAchievements = new Set<string>();
   state.achievements = (Array.isArray(input.achievements) ? input.achievements : [])
     .filter((entry): entry is { id: string; at: number; claimedAt?: number } =>
@@ -354,7 +375,7 @@ class GameStore {
       // Backfill silently on load: the watcher uses this first snapshot as its
       // baseline, so old progress never triggers a wall of toasts. The update
       // and full-reserve notices are stored in the save, not toasted.
-      const loaded = withNotifications(withAchievements(world.state, now), now);
+      const loaded = withNotifications(withAchievements(withMissions(world.state, now), now), now);
       this.setSnapshot({ state: loaded, ready: true, error: null });
       if (!saved || world.changed || loaded !== world.state) this.scheduleSave(0);
     } catch {
@@ -386,7 +407,7 @@ class GameStore {
     // Every mutation goes through here, so achievements and notification
     // triggers are checked against the new state before it is published.
     const now = Date.now();
-    const next = withNotifications(withAchievements(state, now), now);
+    const next = withNotifications(withAchievements(withMissions(state, now), now), now);
     this.setSnapshot({ ...this.snapshot, state: next, error: this.saveError });
     this.scheduleSave(250);
   }
@@ -514,6 +535,7 @@ class GameStore {
     const state = this.snapshot.state;
     const pack = PACKS[packId];
     if (!pack) return { ok: false, error: 'Booster inconnu.' };
+    if (packId === 'bonus') return { ok: false, error: 'Ce booster s’ouvre depuis les missions.' };
     const price = pack.price;
     const requested = Math.max(1, Math.floor(Number.isFinite(count) ? count : 1));
     const affordable = price > 0 ? Math.floor(state.credits / price) : state.packs.available;
@@ -576,6 +598,78 @@ class GameStore {
     const result = this.openPacks(packId, 1);
     if (!result.ok || !result.data) return { ok: false, error: result.error };
     return { ok: true, data: result.data.cards };
+  }
+
+  /* ---------------------------------------------------------- missions */
+
+  /** Opens boosters won from missions; they cost nothing and skip the timer. */
+  openBonusPacks(count: number): ActionResult<{
+    cards: CardDef[];
+    packsOpened: number;
+    variants: Array<VariantKey | null>;
+  }> {
+    const state = this.snapshot.state;
+    const requested = Math.max(1, Math.floor(Number.isFinite(count) ? count : 1));
+    const openings = Math.min(requested, state.missions.bonusPacks, PACK_BULK_LIMIT);
+    if (openings <= 0) {
+      return { ok: false, error: 'Aucun booster bonus disponible. Terminez une mission pour en gagner.' };
+    }
+
+    const now = Date.now();
+    const next = clone(state);
+    const cards: CardDef[] = [];
+    const variants: Array<VariantKey | null> = [];
+    let packsOpened = 0;
+    for (let i = 0; i < openings; i += 1) {
+      const draw = drawPack('bonus');
+      if (draw.cards.length === 0) break;
+      for (const card of draw.cards) {
+        const variant = rollVariant();
+        variants.push(variant);
+        addOwnedCard(next, card.id, 'pack', now, undefined, variant ?? undefined);
+      }
+      next.stats.packsOpened += 1;
+      next.openedPacks.unshift({ id: uid('open'), packId: 'bonus', at: now, cardIds: draw.cards.map((c) => c.id) });
+      cards.push(...draw.cards);
+      packsOpened += 1;
+    }
+    if (packsOpened === 0) return { ok: false, error: 'Ouverture impossible.' };
+    next.missions.bonusPacks = Math.max(0, next.missions.bonusPacks - packsOpened);
+    next.openedPacks = next.openedPacks.slice(0, 40);
+    const best = [...cards].sort((a, b) => b.baseValue - a.baseValue)[0];
+    if (best && (!next.stats.bestPullId || best.baseValue > (CARD_BY_ID.get(next.stats.bestPullId)?.baseValue ?? 0))) {
+      next.stats.bestPullId = best.id;
+      next.stats.bestPullRarity = best.rarity;
+    }
+    addActivity(
+      next,
+      'pack',
+      `Booster${packsOpened > 1 ? 's' : ''} bonus ouvert${packsOpened > 1 ? 's' : ''} : ${cards.length} cartes ajoutées.`,
+      { cardId: best?.id },
+    );
+    this.commit(next);
+    return { ok: true, data: { cards, packsOpened, variants } };
+  }
+
+  claimMission(scope: MissionScope, id: string): ActionResult<{ bonusPacks: number }> {
+    const state = this.snapshot.state;
+    const period = state.missions[scope];
+    const mission = periodMissions(period).find((candidate) => candidate.id === id);
+    if (!mission) return { ok: false, error: 'Cette mission n’est plus active.' };
+    if (missionClaimed(period, mission)) return { ok: false, error: 'Cette récompense a déjà été récupérée.' };
+    if (!missionDone(period, mission, state.stats)) return { ok: false, error: 'Cette mission n’est pas terminée.' };
+
+    const next = clone(state);
+    const target = next.missions[scope];
+    target.claimed = [...target.claimed, mission.id];
+    next.missions.bonusPacks += mission.reward;
+    addActivity(
+      next,
+      'wallet',
+      `Mission « ${mission.title} » réussie : +${mission.reward} booster${mission.reward > 1 ? 's' : ''} bonus.`,
+    );
+    this.commit(next);
+    return { ok: true, data: { bonusPacks: mission.reward } };
   }
 
   /**
@@ -1156,7 +1250,12 @@ class GameStore {
     if (!this.snapshot.ready) return;
     const now = Date.now();
     const result = advanceWorld(this.snapshot.state, now);
-    if (result.changed) this.commit(result.state);
+    if (result.changed) {
+      this.commit(result.state);
+      return;
+    }
+    // Roll daily and weekly missions even when nothing else moves.
+    if (withMissions(result.state, now) !== result.state) this.commit(result.state);
   }
 
   exportBackup(): string {
@@ -1174,7 +1273,7 @@ class GameStore {
     if (parsed.app && parsed.app !== 'f1-legends') return { ok: false, error: 'Ce fichier ne provient pas de F1 LEGENDS.' };
     if (!Array.isArray(parsed.state.collection)) return { ok: false, error: 'Sauvegarde incomplète.' };
     const now = Date.now();
-    const sanitized = withNotifications(withAchievements(sanitizeState(parsed.state, now), now), now);
+    const sanitized = withNotifications(withAchievements(withMissions(sanitizeState(parsed.state, now), now), now), now);
     this.setSnapshot({ state: sanitized, ready: true, error: null });
     this.scheduleSave(0);
     return { ok: true };
