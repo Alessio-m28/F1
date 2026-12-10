@@ -33,6 +33,7 @@ import {
   rarityAtLeast,
 } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
+import { VARIANT_BY_KEY, type VariantKey } from '../data/variants';
 import { useGame } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
 import { gameStore } from '../services/game';
@@ -369,6 +370,19 @@ export function PackOpening({
     preloadCardArt(drawn);
     setPacksOpened(result.data.packsOpened);
     setBatchSize(result.data.packsOpened);
+    // A variant is rare enough to deserve its own line, even mid-reveal.
+    const pulled = result.data;
+    pulled.cards
+      .map((card, index) => ({ card, variant: pulled.variants?.[index] }))
+      .filter((row): row is { card: CardDef; variant: VariantKey } => Boolean(row.variant))
+      .slice(0, 2)
+      .forEach(({ card, variant }) => {
+        push({
+          tone: 'success',
+          title: `Variante ${VARIANT_BY_KEY[variant].label}`,
+          description: `${card.name} rejoint votre collection.`,
+        });
+      });
     setIndex(0);
     setFlipped(false);
     setCharging(false);

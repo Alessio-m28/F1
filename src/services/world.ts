@@ -176,6 +176,7 @@ export function addOwnedCard(
   source: OwnedCard['source'],
   at = Date.now(),
   existingUid?: string,
+  variant?: OwnedCard['variant'],
 ): OwnedCard {
   const owned: OwnedCard = {
     uid: existingUid ?? uid('own'),
@@ -183,6 +184,7 @@ export function addOwnedCard(
     acquiredAt: at,
     source,
     favorite: false,
+    ...(variant ? { variant } : {}),
   };
   state.collection.push(owned);
   state.stats.cardsObtained += 1;

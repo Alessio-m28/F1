@@ -1,4 +1,5 @@
 import type { CardDef, RarityKey } from '../data/types';
+import type { VariantKey } from '../data/variants';
 
 /** Bump when the persisted shape changes in a breaking way. */
 export const SAVE_VERSION = 1;
@@ -10,6 +11,8 @@ export interface OwnedCard {
   acquiredAt: number;
   source: 'pack' | 'market' | 'auction' | 'trade' | 'pack-open' | 'starter';
   favorite: boolean;
+  /** Rare finish rolled at the drop. Absent on normal cards. */
+  variant?: VariantKey;
   /** Pack id that produced the card, when applicable. */
   origin?: string;
 }

@@ -18,6 +18,7 @@ import { memes } from '../data/memes';
 import { photoForCard } from '../data/photos';
 import { TEAM_LOGOS } from '../data/teamLogos';
 import { CardVisual } from '../components/CardVisual';
+import { CARD_VARIANTS, VARIANT_BY_KEY, type VariantKey } from '../data/variants';
 import { CreditIcon } from '../components/CreditIcon';
 import { MomentOverlay, type Moment } from '../components/Cinematic';
 /* recharts is ~400 kB: the card must paint before the chart chunk arrives. */
@@ -69,6 +70,20 @@ export default function CardPage() {
     () => (card ? CATALOG.filter((c) => c.refId === card.refId && c.id !== card.id).slice(0, 8) : []),
     [card],
   );
+  // The page shows one card, so it shows the best finish you own.
+  const shownVariant = useMemo(() => {
+    let best: VariantKey | undefined;
+    let rank = -1;
+    for (const entry of owned) {
+      if (!entry.variant) continue;
+      const next = CARD_VARIANTS.findIndex((variant) => variant.key === entry.variant);
+      if (next > rank) {
+        rank = next;
+        best = entry.variant;
+      }
+    }
+    return best;
+  }, [owned]);
 
   // Declared before the `!card` early return so the hook order never changes.
   const [moment, setMoment] = useState<Moment | null>(null);
@@ -164,7 +179,14 @@ export default function CardPage() {
                 aria-hidden
               />
             )}
-            <CardVisual card={card} size="lg" tilt price={marketPrice} favorite={favorite} />
+            <CardVisual
+              card={card}
+              size="lg"
+              tilt
+              price={marketPrice}
+              favorite={favorite}
+              variant={shownVariant}
+            />
             <div className="mt-3 grid grid-cols-2 gap-2">
               {availableOwned ? (
                 <Button variant="secondary" size="sm" onClick={() => setSellOpen(true)}>
@@ -189,6 +211,19 @@ export default function CardPage() {
                 ? 'Un message avec son prix arrive à chaque nouvelle annonce.'
                 : 'Recevez une notification avec son prix dès qu’elle est en vente.'}
             </p>
+            {shownVariant && (
+              <div className="mt-2 flex items-start gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <span
+                  className="card-variant-chip mt-0.5 shrink-0"
+                  style={{ '--variant': VARIANT_BY_KEY[shownVariant].color } as React.CSSProperties}
+                >
+                  {VARIANT_BY_KEY[shownVariant].short}
+                </span>
+                <span className="text-[10px] leading-relaxed text-[#8b93a1]">
+                  Variante {VARIANT_BY_KEY[shownVariant].label}. {VARIANT_BY_KEY[shownVariant].hint}
+                </span>
+              </div>
+            )}
             <div className="mt-2 flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2">
               <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-[#6f7887]">Exemplaires possédés</span>
               <span className="num text-[13px] text-white">{owned.length}</span>

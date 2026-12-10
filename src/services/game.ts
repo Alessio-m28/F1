@@ -2,6 +2,7 @@ import { CATALOG, CARD_BY_ID } from '../data/catalog';
 import { APP_VERSION } from '../data/changelog';
 import { PACK_BULK_LIMIT, PACKS, PACK_TIMER, type PackId } from '../data/packs';
 import type { CardDef } from '../data/types';
+import { isVariantKey, rollVariant, type VariantKey } from '../data/variants';
 import { formatCredits, hashString, safeJsonParse, uid } from '../utils/format';
 import { cardEligibleForPack } from '../data/catalog';
 import {
@@ -182,9 +183,9 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
     available: Math.min(PACK_TIMER.maxAvailable, Math.max(0, Math.floor(Number(state.packs?.available) || 0))),
     lastTick: Number.isFinite(state.packs?.lastTick) ? Number(state.packs.lastTick) : now,
   };
-  state.collection = (Array.isArray(input.collection) ? input.collection : []).filter(
-    (c): c is OwnedCard => Boolean(c && typeof c.uid === 'string' && CARD_BY_ID.has(c.cardId)),
-  );
+  state.collection = (Array.isArray(input.collection) ? input.collection : [])
+    .filter((c): c is OwnedCard => Boolean(c && typeof c.uid === 'string' && CARD_BY_ID.has(c.cardId)))
+    .map((card) => (isVariantKey(card.variant) ? card : { ...card, variant: undefined }));
   state.collectors = Array.isArray(input.collectors) && input.collectors.length
     ? input.collectors.filter((c): c is Collectors => Boolean(c && typeof c.id === 'string'))
     : fallback.collectors;
@@ -503,7 +504,13 @@ class GameStore {
   openPacks(
     packId: PackId,
     count: number,
-  ): ActionResult<{ cards: CardDef[]; packsOpened: number; spentCredits: number }> {
+  ): ActionResult<{
+    cards: CardDef[];
+    packsOpened: number;
+    spentCredits: number;
+    /** Finish rolled for each card, in the same order as `cards`. */
+    variants: Array<VariantKey | null>;
+  }> {
     const state = this.snapshot.state;
     const pack = PACKS[packId];
     if (!pack) return { ok: false, error: 'Booster inconnu.' };
@@ -524,13 +531,18 @@ class GameStore {
     const now = Date.now();
     const next = clone(state);
     const cards: CardDef[] = [];
+    const variants: Array<VariantKey | null> = [];
     let packsOpened = 0;
     for (let i = 0; i < openings; i += 1) {
       const draw = drawPack(packId);
       if (draw.cards.length === 0) break;
       if (price > 0) next.credits = Math.max(0, next.credits - price);
       else next.packs = consumePack(next.packs, now);
-      for (const card of draw.cards) addOwnedCard(next, card.id, 'pack', now);
+      for (const card of draw.cards) {
+        const variant = rollVariant();
+        variants.push(variant);
+        addOwnedCard(next, card.id, 'pack', now, undefined, variant ?? undefined);
+      }
       next.stats.packsOpened += 1;
       if (packId === 'classic') next.stats.classicPacks += 1;
       else if (packId === 'ultra') next.stats.ultraPacks += 1;
@@ -557,7 +569,7 @@ class GameStore {
       { cardId: best?.id },
     );
     this.commit(next);
-    return { ok: true, data: { cards, packsOpened, spentCredits } };
+    return { ok: true, data: { cards, packsOpened, spentCredits, variants } };
   }
 
   openPack(packId: PackId): ActionResult<CardDef[]> {

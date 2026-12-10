@@ -1857,3 +1857,152 @@ input[type='range']::-moz-range-thumb {
 .pack-ink .pack-crimp {
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
+
+/* ==========================================================================
+   CARD VARIANTS — rare finishes
+   ==========================================================================
+   A variant repaints the frame and adds one light layer over the art. Nothing
+   here animates, so a full collection grid stays cheap.
+   ========================================================================== */
+
+.card-variant-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--variant, #fff) 55%, transparent);
+  background: rgba(6, 8, 12, 0.72);
+  color: var(--variant, #fff);
+  padding: 1.5px 4px;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--variant, #fff) 60%, transparent);
+}
+
+.card-variant-layer {
+  opacity: 0.58;
+}
+
+/* Chrome: one polished silver band across the frame. */
+.card-variant-chrome .card-variant-layer {
+  background: linear-gradient(
+    118deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.38) 33%,
+    transparent 44%,
+    rgba(190, 205, 225, 0.3) 57%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+}
+.card-variant-chrome .card-edge {
+  box-shadow: inset 0 0 0 1px rgba(226, 235, 246, 0.55);
+}
+
+/* Gold: warm halo and a full gold rim. */
+.card-variant-gold .card-variant-layer {
+  background:
+    radial-gradient(140% 80% at 50% -12%, rgba(255, 204, 77, 0.3), transparent 62%),
+    linear-gradient(160deg, rgba(255, 204, 77, 0.16), transparent 58%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 204, 77, 0.7);
+}
+.card-variant-gold .card-edge {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 214, 110, 0.6),
+    0 18px 40px -24px rgba(255, 190, 60, 0.85);
+}
+
+/* Rainbow: a soft prism over the art. */
+.card-variant-rainbow .card-variant-layer {
+  background: conic-gradient(
+    from 210deg at 50% 42%,
+    rgba(255, 0, 80, 0.45),
+    rgba(255, 180, 0, 0.4),
+    rgba(0, 220, 140, 0.38),
+    rgba(0, 150, 255, 0.42),
+    rgba(180, 0, 255, 0.4),
+    rgba(255, 0, 80, 0.45)
+  );
+  mix-blend-mode: color-dodge;
+  opacity: 0.3;
+}
+.card-variant-rainbow .card-edge {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+/* Carbon: woven texture and a steel liseré. */
+.card-variant-carbon .card-variant-layer {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.09) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1.5px rgba(150, 165, 185, 0.5);
+  opacity: 0.7;
+}
+.card-variant-carbon .card-edge {
+  box-shadow: inset 0 0 0 1px rgba(160, 175, 195, 0.45);
+}
+
+/* Signature: ivory rim plus the small F1 Legends signature. */
+.card-variant-signature .card-variant-layer {
+  background: linear-gradient(150deg, rgba(245, 234, 208, 0.18), transparent 55%);
+  box-shadow: inset 0 0 0 1.5px rgba(245, 234, 208, 0.62);
+}
+.card-variant-signature .card-variant-layer::after {
+  content: 'F1 Legends';
+  position: absolute;
+  right: 9%;
+  bottom: 27%;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: rgba(250, 243, 224, 0.82);
+  transform: rotate(-8deg);
+}
+
+/* Vintage: aged paper over a sepia print. */
+.card-variant-vintage .card-artwork {
+  filter: sepia(0.55) saturate(0.78) contrast(0.95);
+}
+.card-variant-vintage .card-variant-layer {
+  background:
+    radial-gradient(130% 100% at 50% 0%, rgba(215, 170, 115, 0.12), rgba(58, 38, 18, 0.28)),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 0 2px rgba(210, 160, 106, 0.6);
+  opacity: 0.8;
+}
+.card-variant-vintage .card-edge {
+  box-shadow: inset 0 0 0 1px rgba(210, 160, 106, 0.55);
+}
+
+/* Black Edition: matte shell, white rim, red lining. */
+.card-variant-black .card-variant-layer {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.16));
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.55),
+    inset 0 0 0 3.5px rgba(0, 0, 0, 0.9);
+}
+.card-variant-black .card-edge {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4),
+    0 0 22px -10px rgba(255, 255, 255, 0.5);
+}
+
+/* One of One: the red seal of a single copy. */
+.card-variant-one-of-one .card-variant-layer {
+  background:
+    radial-gradient(110% 90% at 50% -10%, rgba(255, 59, 47, 0.34), transparent 58%),
+    linear-gradient(180deg, transparent 60%, rgba(255, 59, 47, 0.16));
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 59, 47, 0.85),
+    inset 0 0 26px rgba(255, 59, 47, 0.32);
+}
+.card-variant-one-of-one .card-edge {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 120, 100, 0.7),
+    0 0 30px -12px rgba(255, 59, 47, 0.9);
+}

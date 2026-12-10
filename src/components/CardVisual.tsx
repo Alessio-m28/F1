@@ -12,6 +12,7 @@ import type { CardDef } from '../data/types';
 import { EDITIONS, RARITIES } from '../data/rarities';
 import { categoryLabel } from '../data/catalog';
 import { formatCredits, hashString, seededRandom } from '../utils/format';
+import { VARIANT_BY_KEY, type VariantKey } from '../data/variants';
 import { CardArt } from './CardArt';
 import { usePrefs } from '../hooks/prefs';
 import { useStill } from './motion';
@@ -35,6 +36,8 @@ export interface CardVisualProps {
   /** Small ribbon in the top-left, e.g. "NEW" or "VENDU". */
   ribbon?: string;
   dimmed?: boolean;
+  /** Rare finish owned on this copy. */
+  variant?: VariantKey;
 }
 
 const SIZES: Record<CardSize, { pad: string; name: string; sub: string; meta: string }> = {
@@ -109,8 +112,10 @@ function CardVisualBase({
   className,
   ribbon,
   dimmed,
+  variant,
 }: CardVisualProps) {
   const rarity = RARITIES[card.rarity];
+  const finish = variant ? VARIANT_BY_KEY[variant] : undefined;
   const edition = EDITIONS[card.edition];
   const s = SIZES[size];
   const ref = useRef<HTMLDivElement>(null);
@@ -212,7 +217,7 @@ function CardVisualBase({
       }}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
-      aria-label={`${card.name}, ${rarity.label}`}
+      aria-label={`${card.name}, ${rarity.label}${finish ? `, variante ${finish.label}` : ''}`}
       style={
         {
           '--rarity': rarity.color,
@@ -231,6 +236,7 @@ function CardVisualBase({
       className={cx(
         'card-visual',
         `card-rarity-${card.rarity}`,
+        finish && `card-variant card-variant-${finish.key}`,
         'group relative isolate aspect-[3/4.15] w-full select-none overflow-hidden rounded-[12px]',
         onClick && 'cursor-pointer focus-ring',
         interactive && 'card-interactive',
@@ -243,6 +249,7 @@ function CardVisualBase({
         className,
       )}
       data-rarity={card.rarity}
+      data-variant={finish?.key}
     >
       {/* livery rail + matte plate: the new frame holds the art, it does not compete with it */}
       <span className="card-rail" aria-hidden />
@@ -265,6 +272,13 @@ function CardVisualBase({
         {tinted && <div className="card-rank pointer-events-none absolute inset-0" aria-hidden />}
         {card.rarity === 'uncommon' && <div className="card-satin pointer-events-none absolute inset-0" aria-hidden />}
         {activeRing && <div className="card-energy-ring pointer-events-none absolute inset-0" aria-hidden />}
+        {finish && (
+          <div
+            className="card-variant-layer pointer-events-none absolute inset-0 z-[5]"
+            style={{ '--variant': finish.color } as React.CSSProperties}
+            aria-hidden
+          />
+        )}
 
         {/* tactile glare follows the pointer (and lights up on press) */}
         <motion.div
@@ -311,16 +325,27 @@ function CardVisualBase({
 
         {/* top row */}
         <div className={cx('relative z-10 flex items-start justify-between gap-1', s.pad, 'pb-0')}>
-          <span
-            className="rounded border px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.1em]"
-            style={{
-              borderColor: `color-mix(in srgb, ${edition.accent} 42%, transparent)`,
-              color: edition.accent,
-              background: 'rgba(6,8,12,0.58)',
-            }}
-          >
-            {edition.short}
-          </span>
+          <div className="flex min-w-0 flex-col items-start gap-1">
+            <span
+              className="rounded border px-1 py-[2px] font-mono text-[7.5px] uppercase tracking-[0.1em]"
+              style={{
+                borderColor: `color-mix(in srgb, ${edition.accent} 42%, transparent)`,
+                color: edition.accent,
+                background: 'rgba(6,8,12,0.58)',
+              }}
+            >
+              {edition.short}
+            </span>
+            {finish && (
+              <span
+                className="card-variant-chip"
+                style={{ '--variant': finish.color } as React.CSSProperties}
+                title={finish.hint}
+              >
+                {finish.short}
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-1">
             {favorite && <Star className="h-3 w-3 fill-[#ffcc4d] text-[#ffcc4d] drop-shadow" />}
             {card.rarity === 'iconic' && <Sparkles className="h-3 w-3 text-white" />}

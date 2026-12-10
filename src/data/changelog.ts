@@ -14,9 +14,39 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.24.0';
+export const APP_VERSION = '2.25.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.25.0',
+    date: '2026-12-10',
+    title: 'Variantes de cartes',
+    summary:
+      'Huit finitions rares peuvent tomber sur n’importe quelle carte : Chrome, Gold, Rainbow, Carbon, Signature, Vintage, Black Edition et One of One.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Chrome : bande de métal poli sur le cadre.',
+          'Gold : cadre doré et halo chaud.',
+          'Rainbow : reflets arc-en-ciel sur l’image.',
+          'Carbon : texture carbone et liseré acier.',
+          'Signature : cadre ivoire avec la griffe F1 Legends.',
+          'Vintage : image sépia et bord vieux papier.',
+          'Black Edition : cadre noir mat et liseré blanc.',
+          'One of One : sceau rouge de la carte unique.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Les variantes sont rares : environ 2 cartes sur 100, et One of One reste sous 1 sur 10 000.',
+          'La variante s’affiche sur la carte, dans la collection et sur la fiche, avec une alerte à l’ouverture.',
+          'Deux exemplaires de la même carte peuvent avoir deux finitions différentes.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.24.0',
     date: '2026-12-10',

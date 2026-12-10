@@ -358,6 +358,7 @@ export default function CollectionPage() {
                               card={card}
                               price={priceOf(card, ctx)}
                               favorite={owned.favorite}
+                              variant={owned.variant}
                               ribbon={committed.has(owned.uid) ? 'ENGAGÉE' : undefined}
                             />
                           </Link>
