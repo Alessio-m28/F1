@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.30.0';
+export const APP_VERSION = '2.31.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.31.0',
+    date: '2026-12-10',
+    title: 'Nouvelle icône du site',
+    summary:
+      'La photo de profil du site change : monogramme F1 plus grand, chrome et rouge, avec un damier en fondu et un liseré rouge.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Nouvelle icône : le F1 occupe toute la vignette, avec une bande rouge en biais.',
+          'Le damier reste visible en bas et un liseré rouge borde la vignette.',
+          'La nouvelle icône sert dans l’onglet, sur l’écran d’accueil du téléphone et pour les notifications.',
+        ],
+      },
+      {
+        kind: 'fixed',
+        items: [
+          'Le cache du site est renouvelé : l’ancienne icône ne reste plus affichée après la mise à jour.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.30.0',
     date: '2026-12-10',

@@ -1,5 +1,5 @@
 /* F1 LEGENDS — offline shell for the installed mobile game. */
-const CACHE = 'f1-legends-v2';
+const CACHE = 'f1-legends-v3';
 const scope = new URL(self.registration.scope);
 const shellUrl = new URL('./', scope).href;
 const assetPattern = /\.(?:js|css|woff2?|png|jpe?g|webp|svg|avif)$/i;
