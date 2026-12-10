@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.22.0';
+export const APP_VERSION = '2.23.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.23.0',
+    date: '2026-12-10',
+    title: 'Logo F1 LEGEND et jeton doré',
+    summary:
+      'Le jeu prend le logo F1 LEGEND, argent et rouge, et les crédits F1C deviennent une médaille dorée à couronne de laurier.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Nouveau logo : monogramme F1 argent et rouge, arc de compteur et drapeau à damier.',
+          'Nouveau jeton F1C : médaille dorée avec couronne de laurier, damier central et étoiles.',
+          'Le nouveau logo sert aussi d’icône d’application et d’écran de chargement.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le nom du jeu s’affiche en lettres argentées italiques avec un filet rouge, comme le logo.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.22.0',
     date: '2026-12-09',

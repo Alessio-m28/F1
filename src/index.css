@@ -154,6 +154,49 @@
     font-weight: 700;
     letter-spacing: 0.01em;
   }
+  /* Racing badge and silver wordmark, taken from the F1 LEGEND lockup. */
+  .brand-badge {
+    background:
+      repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 255, 255, 0.055) 0% 25%,
+          transparent 0% 50%
+        )
+        50% / 9px 9px,
+      linear-gradient(160deg, #1c212a, #08090c 62%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+      0 0 16px -4px rgba(225, 6, 0, 0.8);
+  }
+  .brand-word {
+    font-style: italic;
+    letter-spacing: 0.045em;
+    background: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #f3f6fa 34%,
+      #aab3c0 52%,
+      #ffffff 62%,
+      #dde3ec 80%,
+      #98a1af 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 8px rgba(225, 6, 0, 0.45));
+  }
+  .brand-rule {
+    background: linear-gradient(
+      90deg,
+      rgba(225, 6, 0, 0) 0%,
+      #ff2d20 16%,
+      #ff7a6e 50%,
+      #e10600 84%,
+      rgba(225, 6, 0, 0) 100%
+    );
+    box-shadow: 0 0 10px rgba(255, 45, 32, 0.55);
+  }
   .eyebrow {
     font-family: var(--font-mono);
     font-size: 9.5px;

@@ -108,16 +108,15 @@ const MORE_NAV = [
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="focus-ring group flex items-center gap-2.5 rounded-lg" aria-label="F1 LEGENDS — accueil">
-      <span className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-racing shadow-[0_4px_14px_-8px_rgba(225,6,0,0.8)]">
-        <GameMark className="h-5 w-5 text-white" />
+      <span className="brand-badge relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg">
+        <GameMark className="relative h-6 w-6" />
         <span className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/25 to-transparent opacity-0 transition group-hover:opacity-100" />
       </span>
       {!compact && (
         <span className="leading-none">
-          <span className="display block text-[15px] uppercase tracking-[0.08em] text-white">
-            F1 <span className="text-racing">Legends</span>
-          </span>
-          <span className="mt-1 block font-mono text-[7.5px] uppercase tracking-[0.28em] text-[#6f7887]">
+          <span className="brand-word display block text-[15px] uppercase">F1 Legends</span>
+          <span className="brand-rule mt-[3px] block h-[2px] w-full rounded-full" />
+          <span className="mt-1 hidden whitespace-nowrap font-mono text-[7.5px] uppercase tracking-[0.24em] text-[#6f7887] sm:block">
             Collection de cartes
           </span>
         </span>

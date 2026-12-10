@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { GameMark } from './components/GameMark';
 import { ToastProvider } from './components/ui';
 import { PrefsProvider, usePrefs } from './hooks/prefs';
 import { PaddockProvider } from './hooks/paddockContext';
@@ -131,15 +132,14 @@ function Boot() {
       <div className="app-bg flex min-h-dvh flex-col items-center justify-center gap-5">
         <div className="relative flex h-16 w-16 items-center justify-center">
           <div className="absolute inset-0 animate-ping rounded-2xl bg-racing/20" />
-          <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff1a10] to-[#8f0400] shadow-[0_16px_40px_-12px_rgba(225,6,0,0.9)]">
-            <svg viewBox="0 0 24 24" className="h-7 w-7 text-white" fill="currentColor" aria-hidden>
-              <path d="M2.2 17.4h19.6l-2.3-4.4h-7.6l-2-2.9H4.6L2.2 17.4zm4.4 2.2a1.9 1.9 0 1 0 3.8 0 1.9 1.9 0 0 0-3.8 0zm9.9 0a1.9 1.9 0 1 0 3.8 0 1.9 1.9 0 0 0-3.8 0z" />
-            </svg>
+          <div className="brand-badge relative flex h-16 w-16 items-center justify-center rounded-2xl">
+            <GameMark className="relative h-10 w-10" />
           </div>
         </div>
         <div className="flex w-[190px] flex-col items-center text-center">
           <StartLights />
-          <p className="display mt-4 text-sm uppercase tracking-[0.22em] text-white">F1 Legends</p>
+          <p className="brand-word display mt-4 text-[15px] uppercase">F1 Legends</p>
+          <span className="brand-rule mt-1 block h-[2px] w-full rounded-full" />
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Chargement de la collection…</p>
           <div className="loader-track mt-4 h-[2px] w-full rounded-full" />
         </div>
