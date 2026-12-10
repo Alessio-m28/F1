@@ -246,6 +246,11 @@ export interface GameStoreApi {
   acceptTrade(id: string): { ok: boolean; error?: string };
   declineTrade(id: string): { ok: boolean; error?: string };
   cancelTrade(id: string): { ok: boolean; error?: string };
+  /** Bot-to-bot deal: two simulated collectors swap one card each. */
+  tradeBetweenCollectors(
+    aId: string,
+    bId: string,
+  ): { ok: boolean; error?: string; data?: { aCard: CardDef; bCard: CardDef } };
   addFriend(collectorId: string): { ok: boolean; error?: string };
   addFriendByCode(code: string, name?: string): { ok: boolean; error?: string };
   createFriendGift(input: {

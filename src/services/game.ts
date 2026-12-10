@@ -937,6 +937,51 @@ class GameStore {
     return { ok: true };
   }
 
+  /**
+   * A real deal between two simulated collectors. Both bots swap one card of
+   * close value, so the paddock can show exchanges that are not the player's.
+   */
+  tradeBetweenCollectors(aId: string, bId: string): ActionResult<{ aCard: CardDef; bCard: CardDef }> {
+    const state = this.snapshot.state;
+    const a = state.collectors.find((collector) => collector.id === aId);
+    const b = state.collectors.find((collector) => collector.id === bId);
+    if (!a || !b || a.id === b.id) return { ok: false, error: 'Collectionneurs introuvables.' };
+
+    const aInventory = Array.from(new Set(a.inventory));
+    const bInventory = Array.from(new Set(b.inventory));
+    let best: { aCardId: string; bCardId: string; gap: number } | null = null;
+    for (const aCardId of aInventory) {
+      if (bInventory.includes(aCardId)) continue;
+      const aValue = cardValue(state, aCardId);
+      if (aValue <= 0) continue;
+      for (const bCardId of bInventory) {
+        if (aInventory.includes(bCardId)) continue;
+        const bValue = cardValue(state, bCardId);
+        if (bValue < aValue * 0.85 || bValue > aValue * 1.2) continue;
+        const gap = Math.abs(aValue - bValue);
+        if (!best || gap < best.gap) best = { aCardId, bCardId, gap };
+      }
+    }
+    if (!best) return { ok: false, error: 'Aucune carte de valeur proche à échanger.' };
+
+    const aCard = CARD_BY_ID.get(best.aCardId);
+    const bCard = CARD_BY_ID.get(best.bCardId);
+    if (!aCard || !bCard) return { ok: false, error: 'Carte introuvable.' };
+
+    const next = clone(state);
+    const nextA = next.collectors.find((collector) => collector.id === aId)!;
+    const nextB = next.collectors.find((collector) => collector.id === bId)!;
+    nextA.inventory = nextA.inventory.filter((id) => id !== aCard.id);
+    nextA.inventory.push(bCard.id);
+    nextB.inventory = nextB.inventory.filter((id) => id !== bCard.id);
+    nextB.inventory.push(aCard.id);
+    addActivity(next, 'trade', `${a.name} et ${b.name} ont échangé : ${aCard.name} contre ${bCard.name}.`, {
+      cardId: aCard.id,
+    });
+    this.commit(next);
+    return { ok: true, data: { aCard, bCard } };
+  }
+
   /* ------------------------------------------------------------- profile */
 
   toggleFavorite(uid: string): void {

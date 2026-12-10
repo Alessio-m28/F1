@@ -329,7 +329,7 @@ function BotProposals({
                   aria-label={`Ouvrir l’échange proposé par ${bot.name}`}
                   className="shrink-0"
                 >
-                  Ouvrir
+                  Échanger
                 </Button>
               </div>
               <div className="mt-1.5 flex items-center gap-1.5">

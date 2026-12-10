@@ -126,7 +126,7 @@ export function PaddockTradeDock({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return undefined;
-    const timer = window.setTimeout(() => root.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80);
+    const timer = window.setTimeout(() => root.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
     return () => window.clearTimeout(timer);
   }, []);
 

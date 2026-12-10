@@ -24,6 +24,8 @@ import {
   type PaddockSnapshot,
 } from './paddock';
 import { askPaddockAI, hasPaddockAI } from './paddockAI';
+import { gameStore } from './game';
+import { collectorForPaddockBot } from './paddockTrade';
 
 interface GuestRecord {
   profile: PaddockProfile;
@@ -111,6 +113,7 @@ export class PaddockRoom {
   private lastBotSpokeAt = 0;
   private lastHumanMessageAt = 0;
   private lastBotThreadAt = 0;
+  private lastBotTradeAt = 0;
   private sequence = 0;
 
   constructor(hostProfile: PaddockProfile, onSnapshot: (snapshot: PaddockSnapshot) => void) {
@@ -392,6 +395,7 @@ export class PaddockRoom {
     }
 
     if (this.maybeStartBotThread(now)) dirty = true;
+    else if (this.maybeTradeBetweenBots(now)) dirty = true;
     if (dirty) this.emit(now);
   }
 
@@ -438,6 +442,49 @@ export class PaddockRoom {
         botId: second.profile.id,
         text: secondText,
         dueAt: Date.now() + 1_200 + this.rng() * 2_500,
+        replyTo: { id: message.id, authorName: first.profile.name, text: firstText },
+      });
+    });
+    return true;
+  }
+
+  /**
+   * Two bots can close a real deal on their own: one card leaves each
+   * collection, then the pair plays the exchange out in the chat. The swap
+   * also lands in the game activity feed, so the paddock never fakes a trade.
+   */
+  private maybeTradeBetweenBots(now: number): boolean {
+    const quietSince = Math.max(this.startedAt, this.lastHumanMessageAt);
+    if (now - quietSince < 15_000) return false;
+    if (now - this.lastBotTradeAt < 60_000) return false;
+    if (this.rng() > 0.6) return false;
+    const online = this.onlineBots().filter((bot) => !bot.typingText);
+    if (online.length < 2) return false;
+    const first = online[Math.floor(this.rng() * online.length)];
+    const others = online.filter((bot) => bot.profile.id !== first.profile.id);
+    const second = others[Math.floor(this.rng() * others.length)];
+    if (!second) return false;
+    const state = gameStore.getSnapshot().state;
+    // One of your outgoing offers already locks the bot inventories.
+    if (state.trades.some((trade) => trade.direction === 'outgoing' && trade.status === 'proposed')) {
+      return false;
+    }
+    const firstCollector = collectorForPaddockBot(first.profile, state);
+    const secondCollector = collectorForPaddockBot(second.profile, state);
+    if (!firstCollector || !secondCollector) return false;
+    const result = gameStore.tradeBetweenCollectors(firstCollector.id, secondCollector.id);
+    if (!result.ok || !result.data) return false;
+
+    const { aCard, bCard } = result.data;
+    this.lastBotTradeAt = now;
+    this.addEvent({ author: second.profile, kind: 'trade', text: '', card: aCard }, now);
+    const firstText = `${second.profile.name}, je te prends ${bCard.name} et je te laisse ${aCard.name}. Bon deal ?`;
+    const secondText = `Bon deal. ${aCard.name} est à moi, ${bCard.name} est à toi.`;
+    this.startBotTyping(first, firstText, now, undefined, (message) => {
+      this.pending.push({
+        botId: second.profile.id,
+        text: secondText,
+        dueAt: Date.now() + 1_400 + this.rng() * 2_600,
         replyTo: { id: message.id, authorName: first.profile.name, text: firstText },
       });
     });

@@ -14,9 +14,32 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.23.0';
+export const APP_VERSION = '2.24.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.24.0',
+    date: '2026-12-10',
+    title: 'Les bots échangent entre eux',
+    summary:
+      'Deux bots peuvent maintenant conclure un vrai échange dans le paddock, et la discussion suit le fil du marché.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Quand le salon est calme, deux bots échangent une carte de valeur proche.',
+          'Les deux collections changent vraiment : la carte part chez l’un et l’autre carte part chez l’autre.',
+          'L’échange apparaît dans le salon, dans l’activité du paddock et dans votre activité de jeu.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le bouton des offres dit « Échanger » et ouvre l’échange au centre de l’écran.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.23.0',
     date: '2026-12-10',
