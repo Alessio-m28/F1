@@ -1992,6 +1992,49 @@ input[type='range']::-moz-range-thumb {
     0 0 22px -10px rgba(255, 255, 255, 0.5);
 }
 
+/* The stamp that lands on a variant after the flip. */
+.variant-stamp {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 13px 6px;
+  border: 2.5px solid color-mix(in srgb, var(--variant, #fff) 78%, #ffffff);
+  border-radius: 9px;
+  background: rgba(4, 6, 10, 0.42);
+  color: var(--variant, #fff);
+  box-shadow:
+    0 0 20px color-mix(in srgb, var(--variant, #fff) 45%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--variant, #fff) 18%, transparent);
+  text-transform: uppercase;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6));
+}
+.variant-stamp::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--variant, #fff) 45%, transparent);
+  border-radius: 6px;
+  opacity: 0.6;
+}
+.variant-stamp-kicker {
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  opacity: 0.8;
+}
+.variant-stamp-label {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--variant, #fff) 60%, transparent);
+}
+
 /* One of One: the red seal of a single copy. */
 .card-variant-one-of-one .card-variant-layer {
   background:

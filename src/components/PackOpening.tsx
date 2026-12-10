@@ -151,6 +151,9 @@ export function PackOpening({
         : `Il ne reste que ${state.packs.available} ouverture${state.packs.available !== 1 ? 's' : ''} pour ce lot de ${batchSize}.`;
   const [phase, setPhase] = useState<Phase>('pack');
   const [cards, setCards] = useState<CardDef[]>([]);
+  // Variants rolled with the draw, keyed by card id so the reveal can stamp
+  // the right finish on the right card after the flip.
+  const [variantByCard, setVariantByCard] = useState<Record<string, VariantKey>>({});
   const [index, setIndex] = useState(0);
   const [statsOpen, setStatsOpen] = useState(false);
   const [flipped, setFlipped] = useState(false);
@@ -365,6 +368,12 @@ export function PackOpening({
       (a, b) => byRarityAsc(a, b) || a.baseValue - b.baseValue || a.name.localeCompare(b.name, 'fr'),
     );
     setCards(drawn);
+    const finishes: Record<string, VariantKey> = {};
+    result.data.cards.forEach((card, cardIndex) => {
+      const finish = result.data?.variants[cardIndex];
+      if (finish && !finishes[card.id]) finishes[card.id] = finish;
+    });
+    setVariantByCard(finishes);
     // A five-card pack shows one face at a time: warm every photo now so a
     // later turn never waits on the network or on a decode.
     preloadCardArt(drawn);
@@ -1240,7 +1249,19 @@ export function PackOpening({
                             }
                             aria-hidden={!faceUp}
                           >
-                            <CardVisual card={active} size="md" price={priceOf(active, ctx)} interactive={false} eager />
+                            <CardVisual
+                              card={active}
+                              size="md"
+                              price={priceOf(active, ctx)}
+                              interactive={false}
+                              eager
+                              variant={variantByCard[active.id]}
+                            />
+                            {/* The finish lands as a stamp half a second after
+                                the card turns, never during the flip itself. */}
+                            {flipped && variantByCard[active.id] && (
+                              <VariantStamp variant={variantByCard[active.id]} still={still} />
+                            )}
                             {/* Both light layers stay mounted and invisible: mounting
                                 them at the flip added new layers to the face while
                                 it was turning, which flashed black on slow GPUs. */}
@@ -1824,6 +1845,39 @@ function LegendaryStatsPanel({ card, onReveal }: { card: CardDef; onReveal: () =
           Voir la carte <ChevronRight className="h-4 w-4" />
         </Button>
       </motion.div>
+    </motion.div>
+  );
+}
+
+/**
+ * The rubber stamp of a variant. It lands half a second after the card has
+ * turned, with one shockwave ring, then stays on the face like a real seal.
+ */
+function VariantStamp({ variant, still }: { variant: VariantKey; still: boolean }) {
+  const finish = VARIANT_BY_KEY[variant];
+  return (
+    <motion.div
+      className="pointer-events-none absolute inset-0 z-[9] flex items-center justify-center pb-12"
+      initial={still ? false : { opacity: 0, scale: 1.7, rotate: -22 }}
+      animate={{ opacity: 1, scale: 1, rotate: -11 }}
+      transition={
+        still ? { duration: 0 } : { delay: 0.5, type: 'spring', stiffness: 300, damping: 17, mass: 0.65 }
+      }
+      aria-hidden
+    >
+      {!still && (
+        <motion.span
+          className="absolute h-36 w-36 rounded-full border-2"
+          style={{ borderColor: finish.color }}
+          initial={{ opacity: 0, scale: 0.55 }}
+          animate={{ opacity: [0, 0.75, 0], scale: 1.6 }}
+          transition={{ delay: 0.5, duration: 0.55, ease: 'easeOut' }}
+        />
+      )}
+      <span className="variant-stamp" style={{ '--variant': finish.color } as React.CSSProperties}>
+        <span className="variant-stamp-kicker">Variante</span>
+        <strong className="variant-stamp-label">{finish.label}</strong>
+      </span>
     </motion.div>
   );
 }

@@ -14,9 +14,33 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.25.0';
+export const APP_VERSION = '2.26.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.26.0',
+    date: '2026-12-10',
+    title: 'Le tampon des variantes',
+    summary:
+      'Une variante n’est plus seulement une étiquette : après le retournement de la carte, un tampon vient marquer la finition sur l’image.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Retournez une carte variante : un demi-seconde plus tard, un tampon coloré se pose sur l’image.',
+          'Le tampon porte le nom de la finition (Chrome, Gold, Rainbow, Carbon, Signature, Vintage, Black Edition, One of One).',
+          'Un anneau d’onde accompagne l’impact du tampon.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Le cadre de la variante s’affiche aussi sur la carte pendant la révélation.',
+          'Le tampon reste en place après son atterrissage.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.25.0',
     date: '2026-12-10',
