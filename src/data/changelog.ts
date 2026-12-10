@@ -14,9 +14,34 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.31.0';
+export const APP_VERSION = '2.32.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.32.0',
+    date: '2026-12-10',
+    title: 'Variantes visibles, tampon obligatoire',
+    summary:
+      'Le tampon des variantes ne peut plus être passé, et la finition apparaît dans le catalogue, la collection et le récapitulatif du booster.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'Le tampon d’une variante se joue en entier : un clic rapide, la touche Entrée ou « Tout révéler » ne peuvent plus le couper.',
+          '« Tout révéler » s’arrête sur une carte variante pour laisser le tampon se poser, puis la révélation continue.',
+          'Le catalogue affiche la meilleure finition possédée, avec un filtre Variantes pour retrouver ces cartes.',
+          'L’album de collection affiche aussi la meilleure variante possédée sur la carte.',
+          'Le récapitulatif du booster montre la variante de chaque carte, son badge et le nombre de variantes.',
+        ],
+      },
+      {
+        kind: 'improved',
+        items: [
+          'Pendant le tampon, les boutons se bloquent et le texte indique que la variante se pose.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.31.0',
     date: '2026-12-10',

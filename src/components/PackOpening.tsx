@@ -102,6 +102,8 @@ const DEAL_FIRST_CARD_MS = DEAL_ENTRY_DELAY * 1000 + 90;
 const SEAL_THRESHOLD = 0.52;
 /** Let the tape finish its exit and hold the open pack for a beat. */
 const SEAL_HOLD_MS = 920;
+/** The variant stamp owns the reveal for this long; no action can cut it. */
+const STAMP_LOCK_MS = 1500;
 
 const PACK_SPARKS = [
   { left: '4%', top: '22%', size: 3, delay: 0 },
@@ -167,6 +169,9 @@ export function PackOpening({
   // The card face appears first; its glow, particles and shine mount one beat
   // later so the flip itself never shares a frame with a layer explosion.
   const [revealFx, setRevealFx] = useState(false);
+  // A variant stamp lands after the flip. The ceremony locks until it has
+  // landed: a fast tap, a key or a bulk skip cannot cut it.
+  const [stampLock, setStampLock] = useState(false);
 
   useEffect(() => {
     if (!flipped) {
@@ -304,6 +309,23 @@ export function PackOpening({
     () => cards.filter((card) => RARITIES[card.rarity].order >= RARITIES.epic.order).length,
     [cards],
   );
+  const variantCount = useMemo(
+    () => cards.filter((card) => variantByCard[card.id]).length,
+    [cards, variantByCard],
+  );
+  const bestVariant = bestCard ? variantByCard[bestCard.id] : undefined;
+
+  useEffect(() => {
+    const card = cards[index];
+    const finish = flipped && card ? variantByCard[card.id] : undefined;
+    if (!finish || still) {
+      setStampLock(false);
+      return undefined;
+    }
+    setStampLock(true);
+    const timer = window.setTimeout(() => setStampLock(false), STAMP_LOCK_MS);
+    return () => window.clearTimeout(timer);
+  }, [flipped, index, cards, variantByCard, still]);
 
   const clearTimers = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -581,9 +603,38 @@ export function PackOpening({
     timers.current.push(window.setTimeout(() => landCard(active), order >= 5 ? 220 : 170));
   };
 
-  /** Skips the rest of the turn-overs and jumps straight to the full summary. */
+  /**
+   * Skips the rest of the turn-overs and jumps to the full summary. A variant
+   * is the exception: the skip stops on it and lets its stamp land first.
+   */
   const revealAll = () => {
-    if (phase !== 'reveal' || cards.length === 0) return;
+    if (phase !== 'reveal' || cards.length === 0 || stampLock) return;
+    if (!still) {
+      const current = cards[index];
+      if (!flipped && current && variantByCard[current.id]) {
+        revealCard();
+        return;
+      }
+      const nextVariant = cards.findIndex((card, i) => i > index && variantByCard[card.id]);
+      if (nextVariant !== -1) {
+        ensureBoosterAudio();
+        playPop();
+        vibrate([10, 24, 12]);
+        clearTimers();
+        setStatsOpen(false);
+        setCharging(false);
+        setRevealFx(false);
+        setFlipped(false);
+        setIndex(nextVariant);
+        timers.current.push(
+          window.setTimeout(() => {
+            const card = cards[nextVariant];
+            if (card) landCard(card);
+          }, 160),
+        );
+        return;
+      }
+    }
     ensureBoosterAudio();
     playPop();
     vibrate([10, 24, 12]);
@@ -596,6 +647,7 @@ export function PackOpening({
   };
 
   const advance = () => {
+    if (stampLock) return;
     if (!flipped) {
       revealCard();
       return;
@@ -615,7 +667,7 @@ export function PackOpening({
   };
 
   const jumpToIndex = (target: number) => {
-    if (target < 0 || target === index) return;
+    if (stampLock || target < 0 || target === index) return;
     setStatsOpen(false);
     setFlipped(false);
     setRevealFx(false);
@@ -1324,10 +1376,17 @@ export function PackOpening({
                         </>
                       ) : (
                         <>
-                          <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
-                            {index + 1 >= cards.length
-                              ? 'Touche la carte pour terminer'
-                              : 'Touche la carte pour passer à la suivante'}
+                          <p
+                            className={cx(
+                              'mt-3 font-mono text-[9px] uppercase tracking-[0.2em]',
+                              stampLock ? 'text-[#ffd77a]' : 'text-white/35',
+                            )}
+                          >
+                            {stampLock
+                              ? 'Le tampon de la variante se pose…'
+                              : index + 1 >= cards.length
+                                ? 'Touche la carte pour terminer'
+                                : 'Touche la carte pour passer à la suivante'}
                           </p>
 
                           <motion.div
@@ -1397,10 +1456,10 @@ export function PackOpening({
                                 <Sparkles className="h-4 w-4" />
                               </button>
                             )}
-                            <Button variant="secondary" size="md" onClick={revealAll} className="flex-1">
+                            <Button variant="secondary" size="md" onClick={revealAll} disabled={stampLock} className="flex-1">
                               <Sparkles className="h-3.5 w-3.5" /> Tout révéler
                             </Button>
-                            <Button variant="primary" size="md" onClick={advance} className="flex-1">
+                            <Button variant="primary" size="md" onClick={advance} disabled={stampLock} className="flex-1">
                               {index + 1 >= cards.length
                                 ? 'Terminer'
                                 : rarityAtLeast(active.rarity, 'legendary')
@@ -1438,7 +1497,14 @@ export function PackOpening({
                 </h2>
                 <p className="mt-1 text-[12px] text-muted">
                   {cards.length} cartes ajoutées à votre collection
-                  {packsOpened > 1 && ` · ${packsOpened} boosters`} · valeur estimée{' '}
+                  {packsOpened > 1 && ` · ${packsOpened} boosters`}
+                  {variantCount > 0 && (
+                    <span className="text-[#ffd77a]">
+                      {' '}
+                      · {variantCount} variante{variantCount > 1 ? 's' : ''}
+                    </span>
+                  )}{' '}
+                  · valeur estimée{' '}
                   <AnimatedNumber value={totalValue} format={(next) => formatCredits(next)} className="num text-white" />
                 </p>
               </div>
@@ -1462,10 +1528,18 @@ export function PackOpening({
                     Meilleur tirage
                   </span>
                   <span className="max-w-[170px] truncate text-[11px] text-white">{bestCard.name}</span>
+                  {bestVariant && (
+                    <span
+                      className="card-variant-chip"
+                      style={{ '--variant': VARIANT_BY_KEY[bestVariant].color } as React.CSSProperties}
+                    >
+                      {VARIANT_BY_KEY[bestVariant].short}
+                    </span>
+                  )}
                 </motion.div>
               )}
 
-              <SummaryGrid cards={cards} />
+              <SummaryGrid cards={cards} variants={variantByCard} />
 
               <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button
@@ -1651,7 +1725,7 @@ function SummaryConfetti({ seed, color }: { seed: string; color: string }) {
  * in small batches: the reveal reads as a cascade and no frame pays for the
  * whole pack at once.
  */
-function SummaryGrid({ cards }: { cards: CardDef[] }) {
+function SummaryGrid({ cards, variants }: { cards: CardDef[]; variants: Record<string, VariantKey> }) {
   // The recap always reads rarest → least rare, whatever order the reveal
   // used. Tie-break on market value then name so the grid is deterministic.
   const ordered = useMemo(
@@ -1675,7 +1749,7 @@ function SummaryGrid({ cards }: { cards: CardDef[] }) {
   return (
     <div className="stagger-in grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
       {ordered.slice(0, visible).map((card, i) => (
-        <SummaryCard key={`${card.id}-sum-${i}`} card={card} />
+        <SummaryCard key={`${card.id}-sum-${i}`} card={card} variant={variants[card.id]} />
       ))}
     </div>
   );
@@ -1686,12 +1760,32 @@ function SummaryGrid({ cards }: { cards: CardDef[] }) {
  * layers; a 100-card summary does not need them, and mounting 100 of them was
  * the second half of the freeze after a bulk opening.
  */
-function SummaryCard({ card }: { card: CardDef }) {
+function SummaryCard({ card, variant }: { card: CardDef; variant?: VariantKey }) {
   const rarity = RARITIES[card.rarity];
+  const finish = variant ? VARIANT_BY_KEY[variant] : undefined;
   return (
-    <div className="relative aspect-[3/4.15] overflow-hidden rounded-[10px] border border-white/10 bg-[#080a0e]">
+    <div
+      className="relative aspect-[3/4.15] overflow-hidden rounded-[10px] border bg-[#080a0e]"
+      style={
+        finish
+          ? {
+              borderColor: `color-mix(in srgb, ${finish.color} 60%, transparent)`,
+              boxShadow: `0 0 22px -10px ${finish.color}`,
+            }
+          : { borderColor: 'rgba(255,255,255,0.1)' }
+      }
+      title={finish ? `Variante ${finish.label} — ${finish.hint}` : undefined}
+    >
       <CardArt card={card} />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent" />
+      {finish && (
+        <span
+          className="card-variant-chip absolute left-1.5 top-1.5 z-10"
+          style={{ '--variant': finish.color } as React.CSSProperties}
+        >
+          {finish.short}
+        </span>
+      )}
       <span
         className="absolute right-1.5 top-1.5 rounded px-1.5 py-[2px] font-mono text-[7px] font-bold uppercase tracking-[0.06em]"
         style={{ background: rarity.color, color: '#06080d' }}
@@ -1703,6 +1797,11 @@ function SummaryCard({ card }: { card: CardDef }) {
           {EDITIONS[card.edition].short}
         </p>
         <p className="display mt-0.5 line-clamp-2 text-[11px] uppercase leading-[1.05] text-white">{card.name}</p>
+        {finish && (
+          <p className="mt-0.5 font-mono text-[7px] uppercase tracking-[0.12em]" style={{ color: finish.color }}>
+            Variante {finish.label}
+          </p>
+        )}
       </div>
     </div>
   );

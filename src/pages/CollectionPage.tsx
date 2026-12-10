@@ -13,7 +13,7 @@ import { AnimatedNumber, EASE } from '../components/motion';
 import { Button, EmptyState, Panel, ProgressBar, Segmented, inputClass, selectClass, cx } from '../components/ui';
 import { useGame } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
-import { buildGoals, completion, duplicateSaleGroups, uniqueOwned } from '../services/collection';
+import { bestOwnedVariants, buildGoals, completion, duplicateSaleGroups, uniqueOwned } from '../services/collection';
 import { buildMarketContext, collectionValue, priceOf } from '../services/economy';
 import { gameStore } from '../services/game';
 import { committedCardUids } from '../services/world';
@@ -55,6 +55,7 @@ export default function CollectionPage() {
 
   const ctx = useMemo(() => buildMarketContext(state), [state]);
   const unique = useMemo(() => uniqueOwned(state), [state]);
+  const bestVariants = useMemo(() => bestOwnedVariants(state.collection), [state.collection]);
   const stats = useMemo(() => completion(state), [state]);
   const goals = useMemo(() => buildGoals(state), [state]);
   const value = useMemo(() => collectionValue(state.collection, ctx), [state.collection, ctx]);
@@ -385,7 +386,13 @@ export default function CollectionPage() {
                   : (shown as Array<{ card: (typeof CATALOG)[number]; entry?: { count: number; favorite: boolean } }>).map(({ card, entry }) =>
                       entry ? (
                         <Link key={card.id} to={`/card/${card.id}`} className="defer-card focus-ring relative block">
-                          <CardVisual card={card} price={priceOf(card, ctx)} favorite={entry.favorite} quantity={entry.count} />
+                          <CardVisual
+                            card={card}
+                            price={priceOf(card, ctx)}
+                            favorite={entry.favorite}
+                            quantity={entry.count}
+                            variant={bestVariants.get(card.id)}
+                          />
                         </Link>
                       ) : (
                         <Link

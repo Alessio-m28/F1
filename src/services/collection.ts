@@ -1,10 +1,14 @@
 import { CATALOG, CARD_BY_ID, CATEGORY_LABEL_PLURAL, CATEGORY_ORDER, CHAMPIONSHIP_YEARS } from '../data/catalog';
 import { RARITIES, RARITY_ORDER, byRarityDesc } from '../data/rarities';
 import type { CardDef, RarityKey } from '../data/types';
+import { CARD_VARIANTS, type VariantKey } from '../data/variants';
 import { drivers } from '../data/drivers';
 import { duplicateBuybackPrice, type CardMarketContext } from './economy';
 import type { GameState, OwnedCard } from './gameTypes';
 import { committedCardUids } from './world';
+
+/** Finish order, reused to keep the rarest copy when a card has several. */
+const VARIANT_RANK = new Map(CARD_VARIANTS.map((variant, index) => [variant.key, index]));
 
 /** Collection analytics and progression goals. */
 
@@ -40,6 +44,21 @@ export function uniqueOwned(state: GameState): Map<string, UniqueEntry> {
 
 export function ownedCardIds(state: GameState): Set<string> {
   return new Set(state.collection.map((c) => c.cardId));
+}
+
+/**
+ * The rarest finish owned for each card id. The catalog and the album show one
+ * tile per card, so they carry the best copy the player has.
+ */
+export function bestOwnedVariants(collection: OwnedCard[]): Map<string, VariantKey> {
+  const best = new Map<string, VariantKey>();
+  for (const owned of collection) {
+    if (!owned.variant) continue;
+    const rank = VARIANT_RANK.get(owned.variant) ?? -1;
+    const current = best.get(owned.cardId);
+    if (!current || rank > (VARIANT_RANK.get(current) ?? -1)) best.set(owned.cardId, owned.variant);
+  }
+  return best;
 }
 
 export interface DuplicateSaleGroup {
