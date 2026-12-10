@@ -14,9 +14,26 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.33.0';
+export const APP_VERSION = '2.34.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.34.0',
+    date: '2026-12-10',
+    title: 'Le logo du site devient l’icône',
+    summary:
+      'L’onglet du navigateur, l’écran d’accueil du téléphone et les notifications reprennent le logo F1 LEGENDS affiché en haut du site.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'La favicon montre le F argenté et le 1 rouge du logo, avec l’arc rouge au-dessus.',
+          'Même logo sur la tuile sombre à damier, pour rester lisible dans un petit onglet.',
+          'L’icône du téléphone, l’icône Apple et les notifications utilisent cette nouvelle image.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.33.0',
     date: '2026-12-10',
