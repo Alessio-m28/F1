@@ -175,7 +175,6 @@ export default function PacksPage() {
                     </div>
 
                     <h2 className="display mt-1.5 text-[24px] uppercase leading-none text-white">{pack.name}</h2>
-                    <p className="mt-2 max-w-[48ch] text-[12px] leading-relaxed text-muted">{pack.description}</p>
 
                     <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                       <Spec label="Cartes" value={String(pack.cards)} />

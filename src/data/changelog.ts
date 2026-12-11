@@ -14,9 +14,25 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.34.0';
+export const APP_VERSION = '2.35.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.35.0',
+    date: '2026-12-11',
+    title: 'Fiches de booster plus courtes',
+    summary:
+      'Les fiches Classique et ULTRA vont droit au but : le nom, les chiffres et les boutons, sans le paragraphe de présentation.',
+    groups: [
+      {
+        kind: 'improved',
+        items: [
+          'Les descriptions sous les noms des boosters Classique et ULTRA sont retirées.',
+          'Les caractéristiques (cartes, garantie, éligibles, prix) et les chances restent affichées.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.34.0',
     date: '2026-12-10',
