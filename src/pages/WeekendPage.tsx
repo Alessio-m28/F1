@@ -54,7 +54,7 @@ export default function WeekendPage() {
           : won?.card
             ? `${won.card.name}, finition Signature, ajoutée à votre collection.`
             : 'Récompense ajoutée.';
-    push({ tone: 'success', title: `${stage.name} terminée`, description });
+    push({ tone: 'success', title: `Manche terminée : ${stage.name}`, description });
   };
 
   return (
