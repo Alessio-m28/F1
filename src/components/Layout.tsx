@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router
 import {
   ArrowLeftRight,
   Award,
+  Flag,
   Gavel,
   Gift,
   History,
@@ -30,6 +31,7 @@ import { msUntilNextPack } from '../services/packs';
 import { unclaimedCount } from '../services/achievements';
 import { claimableMissions } from '../services/missions';
 import { claimableAdventCount } from '../services/advent';
+import { claimableWeekendCount } from '../services/weekend';
 import { useGame, useNow } from '../hooks/useGame';
 import { usePrefs } from '../hooks/prefs';
 import { useAchievementWatch } from '../hooks/useAchievements';
@@ -53,6 +55,7 @@ const ROUTE_ACCENT: Record<string, string> = {
   achievements: '#ffcc4d',
   missions: '#ffd166',
   advent: '#ffd166',
+  weekend: '#ff2d20',
 };
 
 /* Page camera moves live in the shared motion system (routeVariants). */
@@ -70,6 +73,7 @@ const KNOWN_SECTIONS = new Set([
   'achievements',
   'missions',
   'advent',
+  'weekend',
 ]);
 
 const NAV = [
@@ -85,6 +89,7 @@ const NAV = [
   { to: '/stats', label: 'Statistiques', icon: LineChart },
   { to: '/achievements', label: 'Succès', icon: Award },
   { to: '/missions', label: 'Missions', icon: Target },
+  { to: '/weekend', label: 'Grand Prix du week-end', icon: Flag },
   { to: '/advent', label: 'Calendrier de l’avent', icon: Gift },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Collection Meme', icon: Laugh },
@@ -108,6 +113,7 @@ const MORE_NAV = [
   { to: '/stats', label: 'Stats', icon: LineChart },
   { to: '/achievements', label: 'Succès', icon: Award },
   { to: '/missions', label: 'Missions', icon: Target },
+  { to: '/weekend', label: 'Grand Prix', icon: Flag },
   { to: '/advent', label: 'Calendrier', icon: Gift },
   { to: '/hall', label: 'Panthéon', icon: Trophy },
   { to: '/memes', label: 'Memes', icon: Laugh },
@@ -201,6 +207,7 @@ export function Layout() {
   const claimableAchievements = unclaimedCount(state);
   const claimableMissionCount = claimableMissions(state).length;
   const adventGiftCount = claimableAdventCount(state);
+  const weekendGiftCount = claimableWeekendCount(state);
   useAchievementWatch();
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, restDelta: 0.001 });
@@ -254,7 +261,9 @@ export function Layout() {
                   ? claimableMissionCount
                   : item.to === '/advent'
                     ? adventGiftCount
-                    : undefined
+                    : item.to === '/weekend'
+                      ? weekendGiftCount
+                      : undefined
             }
           />
         ))}
@@ -270,7 +279,9 @@ export function Layout() {
                   ? claimableMissionCount
                   : item.to === '/advent'
                     ? adventGiftCount
-                    : undefined
+                    : item.to === '/weekend'
+                      ? weekendGiftCount
+                      : undefined
             }
           />
         ))}

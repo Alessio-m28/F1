@@ -9,7 +9,7 @@ export interface OwnedCard {
   uid: string;
   cardId: string;
   acquiredAt: number;
-  source: 'pack' | 'market' | 'auction' | 'trade' | 'pack-open' | 'starter' | 'advent';
+  source: 'pack' | 'market' | 'auction' | 'trade' | 'pack-open' | 'starter' | 'advent' | 'weekend';
   favorite: boolean;
   /** Rare finish rolled at the drop. Absent on normal cards. */
   variant?: VariantKey;
@@ -214,6 +214,16 @@ export interface MissionState {
   bonusPacks: number;
 }
 
+export interface WeekendState {
+  /** `GP-W-2026-12-07`: the Monday that started the week. */
+  key: string;
+  startedAt: number;
+  /** Counters captured when the week started; progress is the difference. */
+  baseline: Record<MissionMetric, number>;
+  /** Stage ids whose reward is already in the wallet. */
+  claimed: string[];
+}
+
 export interface PackTimerState {
   available: number;
   /** Epoch ms of the last accrual anchor. */
@@ -253,6 +263,7 @@ export interface GameState {
   packsFullNotified?: boolean;
   lastMarketTick: number;
   missions: MissionState;
+  weekend: WeekendState;
   advent: AdventState;
   openedPacks: Array<{ id: string; packId: string; at: number; cardIds: string[] }>;
 }
@@ -269,6 +280,12 @@ export interface GameStoreApi {
     data?: { cards: CardDef[]; packsOpened: number; variants: Array<VariantKey | null> };
   };
   claimMission(scope: MissionScope, id: string): { ok: boolean; error?: string; data?: { bonusPacks: number } };
+  /** Claims one finished stage of the weekend Grand Prix. */
+  claimWeekendStage(id: string): {
+    ok: boolean;
+    error?: string;
+    data?: { credits: number; bonusPacks: number; card?: CardDef };
+  };
   /** Opens one door of the advent calendar (1..24). */
   claimAdventGift(day: number): {
     ok: boolean;

@@ -44,6 +44,16 @@ import {
   sanitizeMissions,
   withMissions,
 } from './missions';
+import { WEEKEND_STAGE_BY_ID, type WeekendStageId } from '../data/weekend';
+import {
+  createWeekend,
+  sanitizeWeekend,
+  stageClaimed,
+  stageDone,
+  weekendCard,
+  weekendRewardLabel,
+  withWeekend,
+} from './weekend';
 import { duplicateSaleGroups } from './collection';
 import { friendCode, normalizeFriendCode } from './friends';
 import { FRIEND_GIFT_MAX_CARDS, decodeFriendGift, encodeFriendGift, type FriendGift } from './giftCodes';
@@ -97,6 +107,11 @@ const clone = (state: GameState): GameState => ({
   watchedListings: [...state.watchedListings],
   openedPacks: [...state.openedPacks],
   packs: { ...state.packs },
+  weekend: {
+    ...state.weekend,
+    baseline: { ...state.weekend.baseline },
+    claimed: [...state.weekend.claimed],
+  },
   advent: { year: state.advent.year, claimed: [...state.advent.claimed] },
   missions: {
     bonusPacks: state.missions.bonusPacks,
@@ -149,6 +164,7 @@ export function createInitialState(now = Date.now()): GameState {
       weekly: createPeriod('weekly', stats, now),
       bonusPacks: 0,
     },
+    weekend: createWeekend(stats, now),
     advent: { year: adventYear(now), claimed: [] },
     achievements: [],
     notifications: [],
@@ -269,6 +285,7 @@ export function sanitizeState(input: Partial<GameState> | null, now = Date.now()
   state.activity = (Array.isArray(input.activity) ? input.activity : []).slice(0, 60);
   state.stats = { ...emptyStats(), ...(input.stats ?? {}) };
   state.missions = sanitizeMissions(input.missions, state.stats, now);
+  state.weekend = sanitizeWeekend(input.weekend, state.stats, now);
   state.advent = sanitizeAdvent(input.advent, now);
   const seenAchievements = new Set<string>();
   state.achievements = (Array.isArray(input.achievements) ? input.achievements : [])
@@ -394,7 +411,10 @@ class GameStore {
       // Backfill silently on load: the watcher uses this first snapshot as its
       // baseline, so old progress never triggers a wall of toasts. The update
       // and full-reserve notices are stored in the save, not toasted.
-      const loaded = withNotifications(withAchievements(withMissions(world.state, now), now), now);
+      const loaded = withNotifications(
+        withAchievements(withWeekend(withMissions(world.state, now), now), now),
+        now,
+      );
       this.setSnapshot({ state: loaded, ready: true, error: null });
       if (!saved || world.changed || loaded !== world.state) this.scheduleSave(0);
     } catch {
@@ -426,7 +446,7 @@ class GameStore {
     // Every mutation goes through here, so achievements and notification
     // triggers are checked against the new state before it is published.
     const now = Date.now();
-    const next = withNotifications(withAchievements(withMissions(state, now), now), now);
+    const next = withNotifications(withAchievements(withWeekend(withMissions(state, now), now), now), now);
     this.setSnapshot({ ...this.snapshot, state: next, error: this.saveError });
     this.scheduleSave(250);
   }
@@ -720,6 +740,41 @@ class GameStore {
     );
     this.commit(next);
     return { ok: true, data: { bonusPacks: mission.reward } };
+  }
+
+  /* -------------------------------------------------------- weekend grand prix */
+
+  claimWeekendStage(id: string): ActionResult<{ credits: number; bonusPacks: number; card?: CardDef }> {
+    const state = this.snapshot.state;
+    const now = Date.now();
+    const stage = WEEKEND_STAGE_BY_ID.get(id as WeekendStageId);
+    if (!stage) return { ok: false, error: 'Cette manche n’existe pas.' };
+    if (stageClaimed(state, stage)) return { ok: false, error: 'Cette récompense a déjà été récupérée.' };
+    if (!stageDone(state, stage)) return { ok: false, error: 'Cette manche n’est pas encore terminée.' };
+
+    const next = clone(state);
+    next.weekend.claimed = [...next.weekend.claimed, stage.id];
+    let credits = 0;
+    let bonusPacks = 0;
+    let card: CardDef | undefined;
+
+    if (stage.reward.kind === 'credits') {
+      credits = stage.reward.credits;
+      next.credits += credits;
+    } else if (stage.reward.kind === 'pack') {
+      bonusPacks = stage.reward.packs;
+      next.missions.bonusPacks += bonusPacks;
+    } else {
+      card = weekendCard(now);
+      addOwnedCard(next, card.id, 'weekend', now, undefined, 'signature');
+    }
+
+    addActivity(next, 'system', `Grand Prix du week-end, ${stage.name} : ${weekendRewardLabel(stage)}.`, {
+      amount: credits || undefined,
+      cardId: card?.id,
+    });
+    this.commit(next);
+    return { ok: true, data: { credits, bonusPacks, card } };
   }
 
   /**
@@ -1304,8 +1359,9 @@ class GameStore {
       this.commit(result.state);
       return;
     }
-    // Roll daily and weekly missions even when nothing else moves.
-    if (withMissions(result.state, now) !== result.state) this.commit(result.state);
+    // Roll daily and weekly missions and the weekend GP even when nothing else
+    // moves, so a new week starts its event without waiting for an action.
+    if (withWeekend(withMissions(result.state, now), now) !== result.state) this.commit(result.state);
   }
 
   exportBackup(): string {

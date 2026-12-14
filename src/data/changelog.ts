@@ -14,9 +14,28 @@ export interface ChangelogEntry {
 }
 
 /** Version affichée dans le jeu. La première entrée du journal doit la reprendre. */
-export const APP_VERSION = '2.35.0';
+export const APP_VERSION = '2.36.0';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.36.0',
+    date: '2026-12-11',
+    title: 'Grand Prix du week-end',
+    summary:
+      'Un événement hebdomadaire arrive : un circuit, trois manches et un classement contre les collectionneurs. Il se renouvelle chaque lundi.',
+    groups: [
+      {
+        kind: 'new',
+        items: [
+          'La page Grand Prix du week-end suit trois manches : essais, sprint et course.',
+          'Chaque manche a un objectif simple (boosters, ventes, achats) et verse des points au classement.',
+          'Manche 1 : 3 000 F1C. Manche 2 : un booster bonus. Manche 3 : une carte exclusive en finition Signature.',
+          'Le classement place votre nom face aux dix collectionneurs du jeu, avec une position mise à jour en direct.',
+          'Le circuit tourne chaque lundi, avec un nouveau tracé, de nouvelles manches et de nouvelles récompenses.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.35.0',
     date: '2026-12-11',
